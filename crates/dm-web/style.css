@@ -167,7 +167,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .venn .venn-shape { fill: var(--panel); }
 .venn-region[role="button"] { cursor: pointer; }
 .venn-region:focus { outline: none; }
-.venn-region[role="button"]:hover .venn-shape { fill: var(--accent-soft); }
+.venn-region[role="button"]:not(.hl):not(.ok):not(.bad):hover .venn-shape { fill: var(--accent-soft); }
+.venn-region[role="button"].hl:hover .venn-shape, .venn-region[role="button"].ok:hover .venn-shape, .venn-region[role="button"].bad:hover .venn-shape { filter: brightness(0.94); }
 .venn-region.hl .venn-shape { fill: var(--accent-soft); fill: color-mix(in srgb, var(--accent) 28%, var(--panel)); }
 .venn-region.ok .venn-shape { fill: var(--ok-soft); fill: color-mix(in srgb, var(--ok) 28%, var(--panel)); }
 .venn-region.bad .venn-shape { fill: var(--warm-soft); fill: color-mix(in srgb, var(--warm) 30%, var(--panel)); }

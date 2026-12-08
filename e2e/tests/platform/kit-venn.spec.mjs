@@ -141,3 +141,31 @@ test('two sets: read-only diagram with four regions, classes and no focus', asyn
   await app.expectNoRawDollar();
   await app.expectClean();
 });
+
+test('two sets: Tab never stops on a read-only region', async ({ app }) => {
+  await app.open(ROUTE);
+  await region(app, 7).focus();
+  for (let i = 0; i < 6; i++) {
+    await app.page.keyboard.press('Tab');
+    const id = await activeId(app);
+    expect(id ?? '').not.toMatch(/^kit-venn2-region-/);
+  }
+  await app.expectClean();
+});
+
+test('three sets: hovering keeps the shade visible and clicking shows at once', async ({ app }) => {
+  await app.open(ROUTE);
+  const fill = (m) => region(app, m).locator('.venn-shape').evaluate((el) => getComputedStyle(el).fill);
+  const svg = app.byTestId('kit-venn');
+  await svg.scrollIntoViewIfNeeded();
+  const s = (await svg.boundingBox()).width / 560;
+  const at = { x: 195 * s, y: 105 * s };
+  await svg.hover({ position: at });
+  const hoverUnshaded = await fill(1);
+  await svg.click({ position: at }); // the pointer stays over the region
+  await expect(region(app, 1)).toHaveClass(/hl/);
+  expect(await fill(1)).not.toBe(hoverUnshaded);
+  await svg.click({ position: at });
+  await expect(region(app, 1)).not.toHaveClass(/hl/);
+  await app.expectClean();
+});

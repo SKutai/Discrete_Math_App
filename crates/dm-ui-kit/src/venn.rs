@@ -11,6 +11,8 @@
 //! Labels are plain text (not TeX); long labels are shortened on screen (8 characters) and shown
 //! in full in the `aria-label`s and `<title>`s.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 
@@ -56,15 +58,35 @@ pub fn mask_of(n: usize, memberships: &[bool]) -> u8 {
 }
 
 /// The labels actually used: at most 3, padded to at least 2, and a blank label becomes the
-/// default `A`, `B`, `C`.
+/// default `A`, `B`, `C` (the next unused one when the slot's own default is already a label).
 pub fn normalize_labels(labels: &[String]) -> Vec<String> {
     let n = set_count(labels.len());
-    (0..n)
-        .map(|i| match labels.get(i).map(|s| s.trim()) {
-            Some(s) if !s.is_empty() => s.to_string(),
-            _ => ["A", "B", "C"][i].to_string(),
+    let given: Vec<Option<String>> = (0..n)
+        .map(|i| {
+            labels
+                .get(i)
+                .map(|s| s.trim())
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
         })
-        .collect()
+        .collect();
+    let mut out: Vec<String> = Vec::with_capacity(n);
+    for (i, g) in given.iter().enumerate() {
+        out.push(match g {
+            Some(s) => s.clone(),
+            None => {
+                // The default for this slot, unless a given or earlier label already uses it.
+                let taken =
+                    |d: &str| given.iter().flatten().any(|s| s == d) || out.iter().any(|s| s == d);
+                let pick = std::iter::once(["A", "B", "C"][i])
+                    .chain(["A", "B", "C"])
+                    .find(|d| !taken(d))
+                    .unwrap_or(["A", "B", "C"][i]);
+                pick.to_string()
+            }
+        });
+    }
+    out
 }
 
 /// Spoken name of a region, built from the full labels: `in A and B, not C`, `in A, B and C`,
@@ -261,7 +283,13 @@ pub fn VennSvg(
     };
     let labels = normalize_labels(&sets);
     let n = labels.len();
-    let safe = safe_id(&testid);
+    static NEXT_VENN: AtomicUsize = AtomicUsize::new(0);
+    // A per-instance suffix keeps clipPath ids unique even when two diagrams share a testid.
+    let safe = format!(
+        "{}-{}",
+        safe_id(&testid),
+        NEXT_VENN.fetch_add(1, Ordering::Relaxed)
+    );
     let interactive = on_region.is_some();
     let active = RwSignal::new(0u8);
     let (bx0, by0, bx1, by1) = VENN_BOX;
@@ -332,6 +360,17 @@ pub fn VennSvg(
                 }
             };
             let cls = move || format!("venn-region {}", shade.with(|l| shade_class(n, l, mask)));
+            let pressed = move || {
+                if interactive {
+                    Some(if shade.with(|l| shade_class(n, l, mask)).is_empty() {
+                        "false"
+                    } else {
+                        "true"
+                    })
+                } else {
+                    None
+                }
+            };
             let activate = move || {
                 if let Some(cb) = on_region {
                     cb.run(mask);
@@ -345,8 +384,13 @@ pub fn VennSvg(
                     tabindex=tab
                     data-testid=format!("{}-region-{mask}", testid)
                     data-mask=mask.to_string()
-                    on:focus=move |_| active.set(mask)
-                    on:click=move |_| activate()
+                    aria-pressed=pressed
+                    on:click=move |_| {
+                        if interactive {
+                            active.set(mask);
+                        }
+                        activate();
+                    }
                     on:keydown=move |ev| {
                         if !interactive || ev.ctrl_key() || ev.meta_key() || ev.alt_key() {
                             return;
@@ -502,6 +546,11 @@ mod tests {
     fn labels_are_normalized() {
         assert_eq!(normalize_labels(&[]), labels(&["A", "B"]));
         assert_eq!(normalize_labels(&labels(&["X"])), labels(&["X", "B"]));
+        assert_eq!(normalize_labels(&labels(&["B"])), labels(&["B", "A"]));
+        assert_eq!(
+            normalize_labels(&labels(&["B", "", "A"])),
+            labels(&["B", "C", "A"])
+        );
         assert_eq!(normalize_labels(&labels(&["", "  "])), labels(&["A", "B"]));
         assert_eq!(
             normalize_labels(&labels(&["a", "b", "c", "d", "e"])),
