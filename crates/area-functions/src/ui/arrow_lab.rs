@@ -289,11 +289,16 @@ pub fn ArrowLab() -> impl IntoView {
         selected.set(None);
     };
 
+    // While the text is invalid the diagram is stale: dot clicks must not rewrite the fields.
     let click_left = move |i: usize| {
+        if shown.get_untracked().error.is_some() {
+            return;
+        }
         selected.update(|s| *s = if *s == Some(i) { None } else { Some(i) });
     };
     let click_right = move |j: usize| {
-        if let (Some(i), Some(m)) = (selected.get_untracked(), shown.get_untracked().model) {
+        let sh = shown.get_untracked();
+        if let (Some(i), Some(m), None) = (selected.get_untracked(), sh.model, sh.error) {
             let t = toggled_text(&m, i, j);
             p_text.set(t.clone());
             if let Some(el) = p_ref.get() {
