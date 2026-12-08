@@ -35,14 +35,31 @@ fn engine_message(e: EngineError) -> String {
     format!("This pair is too large to work with exactly ({e}). Try smaller numbers.")
 }
 
+/// True when the text is an optionally signed run of digits (so only its size is the problem).
+fn is_integer_text(text: &str) -> bool {
+    let t = text.trim();
+    let t = t.strip_prefix(['+', '-', '\u{2212}']).unwrap_or(t);
+    !t.is_empty() && t.chars().all(|c| c.is_ascii_digit())
+}
+
+fn too_large(name: &str) -> String {
+    format!("{name} is too large: use a whole number with absolute value below 9 \u{d7} 10^18 so the exact arithmetic stays safe.")
+}
+
 fn compute(m_text: &str, n_text: &str) -> Outcome {
     let Some(m) = parse_lab_int(m_text) else {
-        return Outcome::Error(
-            "Enter m as a whole number (it may be negative or zero), for example -17.".to_string(),
-        );
+        return Outcome::Error(if is_integer_text(m_text) {
+            too_large("m")
+        } else {
+            "Enter m as a whole number (it may be negative or zero), for example -17.".to_string()
+        });
     };
     let Some(n) = parse_lab_int(n_text) else {
-        return Outcome::Error("Enter n as a positive whole number, for example 5.".to_string());
+        return Outcome::Error(if is_integer_text(n_text) {
+            too_large("n")
+        } else {
+            "Enter n as a positive whole number, for example 5.".to_string()
+        });
     };
     let (m, n) = (i128::from(m), i128::from(n));
     if n == 0 {
@@ -265,6 +282,24 @@ mod tests {
         match compute(m, n) {
             Outcome::Ok(md) => *md,
             Outcome::Error(e) => panic!("unexpected error {e}"),
+        }
+    }
+
+    #[test]
+    fn huge_integers_get_a_too_large_message() {
+        for (m, n) in [
+            ("1234567890123456789012345", "5"),
+            ("-1234567890123456789012345", "5"),
+            ("7", "1234567890123456789012345"),
+        ] {
+            match compute(m, n) {
+                Outcome::Error(msg) => assert!(msg.contains("too large"), "{msg}"),
+                Outcome::Ok(_) => panic!("expected error"),
+            }
+        }
+        match compute("abc", "5") {
+            Outcome::Error(msg) => assert!(msg.contains("whole number")),
+            Outcome::Ok(_) => panic!("expected error"),
         }
     }
 

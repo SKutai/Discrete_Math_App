@@ -123,7 +123,7 @@ fn detail(md: &Model, n: u64) -> Detail {
             witness: format!("{n} cannot be paid: there are no a, b ≥ 0 with {c}a + {d}b = {n}."),
             arrow: None,
             why: format!(
-                "Counterexample: {n} ≤ F = {f}. For b = 0, 1, … the leftover {n} − {d}b is {values}{more}, and none of these is a multiple of {c}, so {c}a = {n} − {d}b has no solution with a, b ≥ 0. This is why the induction cannot start before {start}.",
+                "Counterexample: {n} ≤ F = {f}. For b = 0, 1, … the leftover {n} − {d}b is {values}{more}, and none of these is a multiple of {c}, so {c}a = {n} − {d}b has no solution with a, b ≥ 0. So no claim \"every amount from s on\" with s ≤ {n} is true; the largest such amount, F = {f}, is why the induction starts at {start}.",
                 f = md.f.unwrap_or(0),
                 values = values.join(", "),
                 start = md.start

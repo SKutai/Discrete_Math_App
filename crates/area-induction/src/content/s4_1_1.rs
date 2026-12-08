@@ -81,7 +81,7 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::section(SECTION, 91)),
         Block::definition(
             "Congruence and compatibility (recalled)",
-            r"For an integer $n > 0$, $a \equiv b \pmod n$ means $n \mid (a - b)$. In particular $a \equiv 0 \pmod n$ means $n \mid a$. The relation is reflexive, symmetric and transitive: if $n \mid a - b$ and $n \mid b - c$ then $n \mid (a - b) + (b - c) = a - c$. It is also compatible with sums and products: if $a \equiv b$ and $c \equiv d \pmod n$, then $a + c \equiv b + d$ and $ac \equiv bd \pmod n$, because $(a + c) - (b + d) = (a - b) + (c - d)$ and $ac - bd = a(c - d) + d(a - b)$ are both multiples of $n$.",
+            r"For an integer $n > 0$, $a \equiv b \mod n$ means $n \mid (a - b)$. In particular $a \equiv 0 \mod n$ means $n \mid a$. The relation is reflexive, symmetric and transitive: if $n \mid a - b$ and $n \mid b - c$ then $n \mid (a - b) + (b - c) = a - c$. It is also compatible with sums and products: if $a \equiv b$ and $c \equiv d \mod n$, then $a + c \equiv b + d$ and $ac \equiv bd \mod n$, because $(a + c) - (b + d) = (a - b) + (c - d)$ and $ac - bd = a(c - d) + d(a - b)$ are both multiples of $n$.",
         )
         .cite(Cite::item("3.2", "Example 3.2.0.2", 68)),
         Block::definition(
@@ -92,9 +92,9 @@ fn lesson() -> Vec<Block> {
         Block::result(
             ResultKind::Lemma,
             Some("Powers of ten modulo 3"),
-            r"For every integer $n \ge 0$, $10^n \equiv 1 \pmod 3$.",
+            r"For every integer $n \ge 0$, $10^n \equiv 1 \mod 3$.",
             Some(
-                r"Induction on $n$, starting at $0$. Base case: $10^0 = 1 \equiv 1 \pmod 3$. Hypothesis: assume that for some $k \ge 0$, $10^k \equiv 1 \pmod 3$. Goal: $10^{k+1} \equiv 1 \pmod 3$. Multiply both sides of the hypothesis by $10$ (compatibility with products): $$10^{k+1} \equiv 1 \cdot 10 = 10 \pmod 3 \quad \text{(IH)}.$$ Since $3 \mid 10 - 1 = 9$, we have $10 \equiv 1 \pmod 3$, so by transitivity $10^{k+1} \equiv 1 \pmod 3$. By induction the lemma holds for every $n \ge 0$.",
+                r"Induction on $n$, starting at $0$. Base case: $10^0 = 1 \equiv 1 \mod 3$. Hypothesis: assume that for some $k \ge 0$, $10^k \equiv 1 \mod 3$. Goal: $10^{k+1} \equiv 1 \mod 3$. Multiply both sides of the hypothesis by $10$ (compatibility with products): $$10^{k+1} \equiv 1 \cdot 10 = 10 \mod 3 \quad \text{(IH)}.$$ Since $3 \mid 10 - 1 = 9$, we have $10 \equiv 1 \mod 3$, so by transitivity $10^{k+1} \equiv 1 \mod 3$. By induction the lemma holds for every $n \ge 0$.",
             ),
         )
         .cite(Cite::item(SECTION, "Lemma 4.1.1.1", 91)),
@@ -104,7 +104,7 @@ fn lesson() -> Vec<Block> {
             Some("The divisibility-by-3 test"),
             r"Let $n \ge 0$ be an integer with decimal digits $a_k, \ldots, a_0$, that is, $n = a_k 10^k + a_{k-1} 10^{k-1} + \cdots + a_1 \cdot 10 + a_0$ with each $a_i \in \{0, \ldots, 9\}$. Then $3 \mid n$ if and only if $3 \mid a_k + \cdots + a_1 + a_0$.",
             Some(
-                r"No new induction is needed; it is hidden in the Lemma. By the Lemma, $10^i \equiv 1 \pmod 3$ for every $i \ge 0$, so $a_i 10^i \equiv a_i \pmod 3$, and adding these $k + 1$ congruences gives $n \equiv a_k + \cdots + a_0 \pmod 3$. Therefore $3 \mid n$ exactly when $n \equiv 0 \pmod 3$, exactly when $a_k + \cdots + a_0 \equiv 0 \pmod 3$, exactly when $3$ divides the digit sum.",
+                r"No new induction is needed; it is hidden in the Lemma. By the Lemma, $10^i \equiv 1 \mod 3$ for every $i \ge 0$, so $a_i 10^i \equiv a_i \mod 3$, and adding these $k + 1$ congruences gives $n \equiv a_k + \cdots + a_0 \mod 3$. Therefore $3 \mid n$ exactly when $n \equiv 0 \mod 3$, exactly when $a_k + \cdots + a_0 \equiv 0 \mod 3$, exactly when $3$ divides the digit sum.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 4.1.1.2", 92)),
@@ -154,7 +154,7 @@ fn lesson() -> Vec<Block> {
         Block::practice("flaw-division-set"),
         Block::example(
             Some("The same pattern modulo 9 and modulo 11"),
-            r"The proof of the Lemma works for any modulus once you know what $10$ is congruent to. For every $k \ge 0$, $10^k \equiv 1 \pmod 9$: the base case is $10^0 = 1$, and the step is $10^{k+1} \equiv 1 \cdot 10 \pmod 9$ by (IH) with $10 \equiv 1 \pmod 9$ because $9 \mid 9$. So $9 \mid n$ exactly when $9$ divides the digit sum. Your turn: show $10^k \equiv (-1)^k \pmod{11}$ for every $k \ge 0$ (hint: what is $10$ congruent to modulo $11$?), and deduce that $11 \mid n$ exactly when $11 \mid a_0 - a_1 + a_2 - \cdots + (-1)^k a_k$, where $a_0$ is the units digit. Check: for $918082$ the digits from the right are $2, 8, 0, 8, 1, 9$ and $2 - 8 + 0 - 8 + 1 - 9 = -22$, a multiple of $11$; indeed $918082 = 11 \cdot 83462$.",
+            r"The proof of the Lemma works for any modulus once you know what $10$ is congruent to. For every $k \ge 0$, $10^k \equiv 1 \mod 9$: the base case is $10^0 = 1$, and the step is $10^{k+1} \equiv 1 \cdot 10 \mod 9$ by (IH) with $10 \equiv 1 \mod 9$ because $9 \mid 9$. So $9 \mid n$ exactly when $9$ divides the digit sum. Your turn: show $10^k \equiv (-1)^k \mod 11$ for every $k \ge 0$ (hint: what is $10$ congruent to modulo $11$?), and deduce that $11 \mid n$ exactly when $11 \mid a_0 - a_1 + a_2 - \cdots + (-1)^k a_k$, where $a_0$ is the units digit. Check: for $918082$ the digits from the right are $2, 8, 0, 8, 1, 9$ and $2 - 8 + 0 - 8 + 1 - 9 = -22$, a multiple of $11$; indeed $918082 = 11 \cdot 83462$.",
         )
         .cite(Cite::item("4.1.2", "Exercises 4.1.2.32 and 4.1.2.33", 96)),
     ]
@@ -172,41 +172,41 @@ fn pb1() -> Puzzle {
     Puzzle {
         id: "lemma-ten-power",
         title: "Powers of ten are 1 modulo 3",
-        claim: r"For every integer $n \ge 0$, $10^n \equiv 1 \pmod 3$.",
+        claim: r"For every integer $n \ge 0$, $10^n \equiv 1 \mod 3$.",
         cite: Some(Cite::item(SECTION, "Lemma 4.1.1.1", 91)),
         steps: vec![
             step("s1", r"We use induction on $n$, starting at $n = 0$.", &[]),
-            step("s2", r"Base case: $10^0 = 1 \equiv 1 \pmod 3$.", &["s1"]),
+            step("s2", r"Base case: $10^0 = 1 \equiv 1 \mod 3$.", &["s1"]),
             step(
                 "s3",
-                r"Hypothesis: assume that for some $k \ge 0$, $10^k \equiv 1 \pmod 3$.",
+                r"Hypothesis: assume that for some $k \ge 0$, $10^k \equiv 1 \mod 3$.",
                 &["s1"],
             ),
             step(
                 "s4",
-                r"Multiplying this congruence by $10$ gives $10^{k+1} \equiv 10 \pmod 3$ (IH).",
+                r"Multiplying this congruence by $10$ gives $10^{k+1} \equiv 10 \mod 3$ (IH).",
                 &["s3"],
             ),
             step(
                 "s5",
-                r"Since $3 \mid 9 = 10 - 1$, we have $10 \equiv 1 \pmod 3$, so $10^{k+1} \equiv 1 \pmod 3$.",
+                r"Since $3 \mid 9 = 10 - 1$, we have $10 \equiv 1 \mod 3$, so $10^{k+1} \equiv 1 \mod 3$.",
                 &["s4"],
             ),
             step(
                 "s6",
-                r"Hence $10^n \equiv 1 \pmod 3$ for every $n \ge 0$ by induction.",
+                r"Hence $10^n \equiv 1 \mod 3$ for every $n \ge 0$ by induction.",
                 &["s2", "s5"],
             ),
         ],
         distractors: vec![
             distractor(
                 "d1",
-                r"Since $10 \equiv 0 \pmod 3$, we get $10^{k+1} \equiv 0 \pmod 3$.",
+                r"Since $10 \equiv 0 \mod 3$, we get $10^{k+1} \equiv 0 \mod 3$.",
                 r"$10 - 1 = 9$ is a multiple of $3$, but $10$ itself is not, so $10 \equiv 1$, not $0$.",
             ),
             distractor(
                 "d2",
-                r"Assume that for every $k \ge 0$, $10^k \equiv 1 \pmod 3$.",
+                r"Assume that for every $k \ge 0$, $10^k \equiv 1 \mod 3$.",
                 r"The hypothesis is about one value $k$; assuming it for every $k$ assumes the very statement to be proved.",
             ),
         ],
@@ -332,11 +332,7 @@ fn pb4() -> Puzzle {
         claim: r"If $n = a_k 10^k + \cdots + a_1 \cdot 10 + a_0$ with decimal digits $a_i$ and $n \ge 0$, then $3 \mid n$ if and only if $3 \mid a_0 + a_1 + \cdots + a_k$.",
         cite: Some(Cite::item(SECTION, "Proposition 4.1.1.2", 92)),
         steps: vec![
-            step(
-                "s1",
-                r"$3 \mid n$ if and only if $n \equiv 0 \pmod 3$.",
-                &[],
-            ),
+            step("s1", r"$3 \mid n$ if and only if $n \equiv 0 \mod 3$.", &[]),
             step(
                 "s2",
                 r"Write $n = a_k 10^k + \cdots + a_1 \cdot 10 + a_0$.",
@@ -344,29 +340,29 @@ fn pb4() -> Puzzle {
             ),
             step(
                 "s3",
-                r"By the Lemma, $10^i \equiv 1 \pmod 3$, so $a_i 10^i \equiv a_i \pmod 3$ for each $i$.",
+                r"By the Lemma, $10^i \equiv 1 \mod 3$, so $a_i 10^i \equiv a_i \mod 3$ for each $i$.",
                 &["s2"],
             ),
             step(
                 "s4",
-                r"Adding these congruences gives $n \equiv a_k + \cdots + a_0 \pmod 3$.",
+                r"Adding these congruences gives $n \equiv a_k + \cdots + a_0 \mod 3$.",
                 &["s3"],
             ),
             step(
                 "s5",
-                r"So $n \equiv 0 \pmod 3$ if and only if $3$ divides the digit sum.",
+                r"So $n \equiv 0 \mod 3$ if and only if $3$ divides the digit sum.",
                 &["s1", "s4"],
             ),
         ],
         distractors: vec![
             distractor(
                 "d1",
-                r"Each $10^i \equiv 0 \pmod 3$, so $n \equiv 0$ always.",
+                r"Each $10^i \equiv 0 \mod 3$, so $n \equiv 0$ always.",
                 r"No power of $10$ is divisible by $3$; the Lemma says $10^i \equiv 1$.",
             ),
             distractor(
                 "d2",
-                r"Apply the Lemma to the digits: $a_i \equiv 1 \pmod 3$ for every digit $a_i$.",
+                r"Apply the Lemma to the digits: $a_i \equiv 1 \mod 3$ for every digit $a_i$.",
                 r"The Lemma is about powers of ten, not digits; the digits are arbitrary. Replacing $10^i$ by $1$ leaves the digit sum.",
             ),
         ],
@@ -461,7 +457,7 @@ fn gen_gcd(seed: u64) -> Question {
             answer: i64::try_from(d).unwrap_or(1),
         },
         explanation: format!(
-            "Work with $|m|$ and $|n|$, since the gcd ignores signs. Euclid's algorithm gives {}; the last nonzero remainder is ${d}$. Working backwards gives ${d} = {} \\cdot {} + {} \\cdot {}$.",
+            "Work with $|m|$ and $|n|$, since the gcd ignores signs. Euclid's algorithm gives {}; the divisor in the last line, which divides exactly, is ${d}$. Working backwards gives ${d} = {} \\cdot {} + {} \\cdot {}$.",
             steps.join(", "),
             par(s),
             par(m),
@@ -601,7 +597,7 @@ fn gen_digit_test(seed: u64) -> Question {
             format!(r"$11 \nmid {alt}$")
         };
         format!(
-            r"Number the digits from the right: the alternating sum is ${expr} = {alt}$, and {verdict}, so by the test for $11$ (because $10^i \equiv (-1)^i \pmod{{11}}$) we get $11 {} {n}$.",
+            r"Number the digits from the right: the alternating sum is ${expr} = {alt}$, and {verdict}, so by the test for $11$ (because $10^i \equiv (-1)^i \mod {{11}}$) we get $11 {} {n}$.",
             if divides { r"\mid" } else { r"\nmid" }
         )
     };
@@ -651,12 +647,12 @@ fn gen_flaw_division(_seed: u64) -> Question {
         &[
             r"Fix $m$ and $n > 0$ and let $S = \{m - nx : x \in \mathbb{Z}\}$.",
             r"$S \ne \varnothing$ since $m = m - n \cdot 0 \in S$.",
-            r"By well-ordering, $S$ has a least element $r = m - nq$, so $m = nq + r$.",
+            r"By well-ordering, $S$ has a least element $r = m - nq$, a natural number, so $r \ge 0$ and $m = nq + r$.",
             r"If $r \ge n$, then $r - n = m - n(q + 1) \in S$ is smaller than $r$, a contradiction; so $r < n$.",
             r"Hence $0 \le r < n$ and $m = nq + r$.",
         ],
         2,
-        r"Step 3 is broken. $S$ is not a subset of $\mathbb{N}$: letting $x$ grow, $m - nx$ takes arbitrarily negative values, so $S$ has no least element and well-ordering does not apply. This is also why step 5 gets $0 \le r$ for free, which nothing justifies. The correct proof keeps only the values $m - nx \ge 0$ (and then needs a witness such as $x = -|m|$ for nonemptiness, since $m \in S$ only when $m \ge 0$).",
+        r"Step 3 is broken. $S$ is not a subset of $\mathbb{N}$: letting $x$ grow, $m - nx$ takes arbitrarily negative values, so $S$ has no least element and well-ordering does not apply. Step 3 is also where $r \ge 0$ slipped in; steps 4 and 5 only use what step 3 claimed. The correct proof keeps only the values $m - nx \ge 0$ (and then needs a witness such as $x = -|m|$ for nonemptiness, since $m \in S$ only when $m \ge 0$).",
     )
 }
 
