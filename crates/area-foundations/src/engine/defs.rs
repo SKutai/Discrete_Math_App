@@ -368,7 +368,7 @@ mod tests {
 
     fn naive_divisors(n: i64) -> Vec<u64> {
         let m = n.unsigned_abs();
-        (1..=m).filter(|d| m % d == 0).collect()
+        (1..=m).filter(|d| m.is_multiple_of(*d)).collect()
     }
 
     #[test]
@@ -496,7 +496,7 @@ mod tests {
                 assert!(c
                     .common
                     .iter()
-                    .all(|d| m as u64 % d == 0 && n as u64 % d == 0));
+                    .all(|d| (m as u64).is_multiple_of(*d) && (n as u64).is_multiple_of(*d)));
             }
         }
         assert_eq!(gcd_by_def(84, 36).map(|c| c.d), Ok(12));
