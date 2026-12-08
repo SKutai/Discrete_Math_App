@@ -153,16 +153,18 @@ pub fn DivisionExplorer() -> impl IntoView {
             });
             let lower = i128::from(n) * i128::from(q);
             let upper = lower + abs_n;
-            let ticks: Vec<Tick> = multiples_around(m, n, 2)
+            let wide = m.to_string().len().max(n.to_string().len()) > 8;
+            let reach: u8 = if wide { 1 } else { 2 };
+            let ticks: Vec<Tick> = multiples_around(m, n, reach)
                 .unwrap_or_default()
                 .into_iter()
-                .zip(-2i64..)
+                .zip(-i64::from(reach)..)
                 .map(|(value, k)| Tick {
                     value,
-                    label: value.to_string(),
+                    label: abbrev(value),
                     sublabel: {
                         let j = value / i128::from(n);
-                        format!("n·{}", paren(j))
+                        format!("n·{}", abbrev_paren(j))
                     },
                     strong: k == 0,
                 })
@@ -301,5 +303,32 @@ mod tests {
             Outcome::Error(e) => assert!(e.contains("requires n > 0")),
             Outcome::Ok { .. } => panic!("n = 0 must be an error"),
         }
+    }
+}
+
+/// Short tick label: plain up to 8 characters, else scientific (e.g. -9.22e18).
+fn abbrev(v: i128) -> String {
+    let s = v.to_string();
+    if s.len() <= 8 {
+        return s;
+    }
+    let (sign, digits) = match s.strip_prefix('-') {
+        Some(d) => ("-", d),
+        None => ("", s.as_str()),
+    };
+    format!(
+        "{sign}{}.{}e{}",
+        &digits[..1],
+        &digits[1..3],
+        digits.len() - 1
+    )
+}
+
+fn abbrev_paren(v: i128) -> String {
+    let a = abbrev(v);
+    if v < 0 {
+        format!("({a})")
+    } else {
+        a
     }
 }

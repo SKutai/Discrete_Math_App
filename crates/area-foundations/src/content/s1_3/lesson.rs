@@ -44,6 +44,8 @@ pub fn lesson() -> Vec<Block> {
         Block::lab(LAB_DIVISION),
         Block::practice("remainder"),
         Block::practice("possible-remainders"),
+        Block::practice("valid-pair"),
+        Block::practice("quotient-remainder"),
         Block::heading("Greatest common divisors"),
         Block::definition(
             "Divisor (recall)",
@@ -71,6 +73,7 @@ pub fn lesson() -> Vec<Block> {
             r"Take $m = 84$ and $n = 36$. The positive common divisors are $1, 2, 3, 4, 6, 12$, so $\gcd(84, 36) = 12$. One choice of coefficients is $s = 1$, $t = -2$: $$12 = 1 \cdot 84 + (-2) \cdot 36.$$ The coefficients are not unique: $s = 4$, $t = -9$ works as well, since $336 - 324 = 12$. Only $d$ is unique.",
         )
         .cite(Cite::item(SECTION, "Example 1.3.0.3", 24)),
+        Block::practice("gcd-bezout"),
         Block::result(
             ResultKind::Proposition,
             None,
@@ -79,7 +82,7 @@ pub fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Proposition 1.3.0.4", 24)),
         Block::remark(
-            r"The notes leave the proof of this proposition as Exercise 1.3.1.1; the puzzle below proves the direction “prime implies the alternative” in our own steps. Note that $n$ ranges over all integers: for $n = 0$ the first alternative holds, because $p \mid 0$, so $\gcd(p, 0)$ is never needed. For a negative $n$ we read $\gcd(p, n)$ as $\gcd(p, |n|)$.",
+            r"The notes leave the proof of this proposition as Exercise 1.3.1.1; the puzzle below proves the direction “prime implies the alternative” in our own steps. For the converse, suppose $p > 1$ is not prime. Then $p$ has a divisor $a$ with $1 < a < p$, so $p \nmid a$ and $\gcd(p, a) = a \ne 1$: the condition fails for $n = a$. Note that $n$ ranges over all integers: for $n = 0$ the first alternative holds, because $p \mid 0$, so $\gcd(p, 0)$ is never needed. For a negative $n$ we read $\gcd(p, n)$ as $\gcd(p, |n|)$.",
         )
         .cite(Cite::item(SECTION, "Exercise 1.3.1.1", 25)),
         Block::puzzle("gcd-prime-test"),
@@ -89,7 +92,7 @@ pub fn lesson() -> Vec<Block> {
             Some("Euclid's lemma"),
             r"Let $m$ and $n$ be integers and let $p$ be a prime. If $p \mid mn$, then $p \mid m$ or $p \mid n$.",
             Some(
-                r"Suppose $p \mid mn$. If $p \mid m$ we are done, so assume $p \nmid m$; it remains to show $p \mid n$. Then $m \ne 0$ (because $p \mid 0$), and by Proposition 1.3.0.4, $\gcd(p, m) = 1$, so Corollary 1.3.0.2 provides integers $s, t$ with $1 = sp + tm$. Multiplying by $n$ gives $n = spn + tmn$. The first summand is a multiple of $p$: $spn = p \cdot (sn)$, where $sn$ is an integer because integers are closed under products (Proposition 4.1.0.6). The second is too: from $mn = pk$ we get $tmn = p \cdot (tk)$. A common divisor of two integers divides their sum (Exercise 1.2.2.5, p. 21), hence $p \mid n$.",
+                r"Suppose $p \mid mn$. Split on whether $p \mid m$. If it does, the claim holds. Otherwise $p \nmid m$, and it remains to show $p \mid n$. In that case $m \ne 0$ (because $p \mid 0$), and by Proposition 1.3.0.4, $\gcd(p, m) = 1$, so Corollary 1.3.0.2 provides integers $s, t$ with $1 = sp + tm$. Multiplying by $n$ gives $n = spn + tmn$. The first summand is a multiple of $p$: $spn = p \cdot (sn)$, where $sn$ is an integer because integers are closed under products (Proposition 4.1.0.6). The second is too: from $mn = pk$ we get $tmn = p \cdot (tk)$. A common divisor of two integers divides their sum (Exercise 1.2.2.5, p. 21), hence $p \mid n$.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 1.3.0.5", 24)),
@@ -97,9 +100,9 @@ pub fn lesson() -> Vec<Block> {
             r"Euclid's lemma needs a prime. For the composite number $6$ we have $6 \mid 2 \cdot 3$, yet $6 \nmid 2$ and $6 \nmid 3$. The proof breaks at its first step: $\gcd(6, 2) = 2$, not $1$.",
         ),
         Block::remark(
-            r"The proof uses a standard move for conclusions of the form “$A$ or $B$”: if $A$ holds there is nothing to do, so we may assume $A$ fails and must then prove $B$. The extra assumption ($p \nmid m$ above) is exactly what makes the argument work.",
+            r"The proof uses a standard move for conclusions of the form “$A$ or $B$”: to prove a disjunction it suffices to show that whenever $A$ fails, $B$ holds. The extra assumption ($p \nmid m$ above) is exactly what makes the argument work.",
         )
-        .cite(Cite::section(SECTION, 25)),
+        .cite(Cite::section(SECTION, 24)),
         Block::puzzle("euclid-lemma"),
         Block::result(
             ResultKind::Proposition,
@@ -125,6 +128,6 @@ pub fn lesson() -> Vec<Block> {
         Block::remark(
             r"If $p = q$, then $pm + qn = p(m + n)$ is a multiple of $p$, so it is never $1$ (a prime is greater than $1$). If $p \ne q$, then $p \nmid q$, so $\gcd(p, q) = 1$ by Proposition 1.3.0.4, and Corollary 1.3.0.2 gives the integers. So the answer depends on whether the two primes are equal.",
         ),
-        Block::practice("valid-pair"),
+        Block::practice("solvable-one"),
     ]
 }

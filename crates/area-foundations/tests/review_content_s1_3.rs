@@ -166,7 +166,6 @@ fn lesson_cites_every_numbered_item_of_the_section() {
 }
 
 #[test]
-#[ignore = "finding: the paragraph about Exercise 1.3.1.2 says 'the generator below' but the practice block that follows is valid-pair, not solvable-one"]
 fn exercise_1_3_1_2_is_followed_by_its_own_generator() {
     let l = s1_3::lesson::lesson();
     let last = l.last().unwrap();
@@ -174,7 +173,6 @@ fn exercise_1_3_1_2_is_followed_by_its_own_generator() {
 }
 
 #[test]
-#[ignore = "finding: generators quotient-remainder, gcd-bezout and solvable-one are not embedded in the lesson"]
 fn every_generator_is_embedded_in_the_lesson() {
     let l = s1_3::lesson::lesson();
     for g in s1_3::practice::generators() {

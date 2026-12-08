@@ -87,7 +87,7 @@ pub(super) fn euclid_lemma() -> Puzzle {
             },
             Step {
                 id: "case",
-                text: r"If $p \mid m$ we are done; so suppose $p \nmid m$ and show $p \mid n$.",
+                text: r"Split on $p \mid m$: if it holds the claim is true; otherwise $p \nmid m$ and it remains to show $p \mid n$.",
                 after: &["assume"],
             },
             Step {
@@ -165,7 +165,7 @@ pub(super) fn coprime_product() -> Puzzle {
             },
             Step {
                 id: "bezout",
-                text: r"As $\gcd(m, n) = 1$, Corollary 1.3.0.2 gives integers $s, t$ with $1 = sm + tn$.",
+                text: r"No common prime factor means $\gcd(m, n) = 1$ (a recalled fact), so Corollary 1.3.0.2 gives integers $s, t$ with $1 = sm + tn$.",
                 after: &["assume"],
             },
             Step {

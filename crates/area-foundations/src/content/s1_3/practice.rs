@@ -104,7 +104,7 @@ fn gen_valid_pair(seed: u64) -> Question {
     let correct = pairs.iter().position(|p| *p == (q, r)).unwrap_or(0);
     Question {
         prompt: format!(
-            r"Which pair $(q, r)$ is the one the Division Algorithm gives for $m = {m}$ and $n = {n}$?"
+            r"Which pair $(q, r)$ satisfies $m = n \cdot q + r$ and $0 \le r < n$ for $m = {m}$ and $n = {n}$?"
         ),
         kind: QuestionKind::MultipleChoice {
             options: pairs

@@ -136,7 +136,7 @@ test.skip('review: narrow viewport keeps the lab inside the page [finding d2-2]'
 
 // FINDING d2-1 (minor): with 19-digit values the number-line tick labels overlap and are clipped
 // at the SVG edges (see review-s1_3-min.png). Fix: abbreviate long tick labels.
-test.skip('review: number-line tick labels do not overlap for huge values [finding d2-1]', async ({ app }) => {
+test('review: number-line tick labels do not overlap for huge values [finding d2-1]', async ({ app }) => {
   await app.open(ROUTE);
   await app.fill('div-a', '-9223372036854775808');
   await app.fill('div-b', '7');
