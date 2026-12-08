@@ -179,7 +179,7 @@ fn number_line(c: &Calc) -> AnyView {
             let tx = px.clamp(70.0, W - 70.0);
             let style = format!("fill:{colour};font-size:14px;font-weight:700");
             let stroke = format!("stroke:{colour};stroke-width:1;stroke-dasharray:3 3");
-            let fill = format!("fill:{colour};stroke:#fff;stroke-width:2");
+            let fill = format!("fill:{colour};stroke:var(--panel);stroke-width:2");
             view! {
                 <g>
                     <line x1=f1(px) y1=f1(y1) x2=f1(px) y2=f1(y2) style=stroke />

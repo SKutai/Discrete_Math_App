@@ -105,9 +105,9 @@ pub fn Bezout() -> impl IntoView {
                     .map(|&c| {
                         let is_max = Some(c) == max;
                         let style = if is_max {
-                            "display:inline-block;min-width:1.8em;text-align:center;padding:2px 8px;margin:2px 4px;border:3px solid #1d6b3a;border-radius:999px;font-weight:700;"
+                            "display:inline-block;min-width:1.8em;text-align:center;padding:2px 8px;margin:2px 4px;border:3px solid var(--ok);border-radius:999px;font-weight:700;"
                         } else {
-                            "display:inline-block;min-width:1.8em;text-align:center;padding:2px 8px;margin:2px 4px;border:1px solid #9aa3ad;border-radius:999px;"
+                            "display:inline-block;min-width:1.8em;text-align:center;padding:2px 8px;margin:2px 4px;border:1px solid var(--muted);border-radius:999px;"
                         };
                         view! {
                             <li style="display:inline;list-style:none;">

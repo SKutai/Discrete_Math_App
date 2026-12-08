@@ -4,7 +4,7 @@ import { test as liveTest, expect } from '../../lib/fixtures.mjs';
 // The bezout lab is switched off (READY = false) until the Labs tab no longer has two
 // `aside.why` panels that break division-explorer.spec / review-s1_3.spec (strict mode).
 // Set LIVE = true together with READY = true.
-const LIVE = false;
+const LIVE = true;
 const test = LIVE ? liveTest : liveTest.skip;
 
 const ROUTE = '#/s/1.3/labs';
