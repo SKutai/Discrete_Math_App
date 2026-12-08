@@ -217,6 +217,9 @@ pub fn TruthGrid(
                                         if nav(&ev) {
                                             return;
                                         }
+                                        if ev.ctrl_key() || ev.meta_key() || ev.alt_key() {
+                                            return;
+                                        }
                                         if let Some(v) = key_value(&ev.key()) {
                                             ev.prevent_default();
                                             set_cell(i, j, v);

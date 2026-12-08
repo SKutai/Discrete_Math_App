@@ -188,7 +188,7 @@ pub fn FormulaInput(
                 node_ref=input_ref
                 on:input=move |ev| value.set(event_target_value(&ev))
                 on:keydown=move |ev| {
-                    if ev.key() == "Enter" && !ev.is_composing() {
+                    if ev.key() == "Enter" && !ev.is_composing() && ev.key_code() != 229 {
                         if let Some(cb) = on_enter {
                             let text = ev
                                 .target()

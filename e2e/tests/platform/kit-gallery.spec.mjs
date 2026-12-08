@@ -72,6 +72,8 @@ test('truth grid: arrows move focus, t / f / Backspace edit, row highlight follo
   expect(await app.readText('kit-grid-cell-1-2')).toBe('—');
   await app.page.keyboard.press('Space');
   expect(await app.readText('kit-grid-cell-1-2')).toBe('T');
+  await app.page.keyboard.press('Control+f'); // modified keys must not edit the cell
+  expect(await app.readText('kit-grid-cell-1-2')).toBe('T');
   await app.page.keyboard.press('ArrowLeft');
   expect(await activeId(app)).toBe('kit-grid-cell-1-1');
   await app.page.keyboard.press('t'); // read-only cell: no change
