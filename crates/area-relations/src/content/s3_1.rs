@@ -112,7 +112,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::section(SECTION, 66)),
         Block::example(
-            Some("The order $\\ge$ on the real numbers"),
+            Some("The order ≥ on the real numbers"),
             r"Consider $(\mathbb{R}, \ge)$. It is reflexive because $x \ge x$ for every $x$. It is not symmetric: $5 \ge -2$, but $-2 \ge 5$ is false. It is antisymmetric: if $x \ge y$ and $y \ge x$ then $x = y$. It is transitive: if $x \ge y$ and $y \ge z$ then $x \ge z$. (For the last two facts we use the known behaviour of $\ge$, proved for the integers in the exercises of Chapter 1.)",
         )
         .cite(Cite::item(SECTION, "Example 3.1.0.6", 66)),
