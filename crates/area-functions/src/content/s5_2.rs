@@ -8,7 +8,7 @@
 use dm_kit::puzzle::{Distractor, Puzzle, Step};
 use dm_kit::{Block, Cite, LabInfo, PracticeGen, ResultKind, SectionBundle};
 
-use super::s5_2_practice::{gen_affine, gen_compose, gen_preimage};
+use super::s5_2_practice::{gen_affine, gen_compose, gen_inverse, gen_must, gen_preimage};
 
 pub const SECTION: &str = "5.2";
 pub const LAB_COMPOSE: &str = "fn-compose";
@@ -19,6 +19,8 @@ pub const PZ_PREUNION: &str = "pz-5.2-preunion";
 pub const PR_COMPOSE: &str = "pr-5.2-compose";
 pub const PR_PREIMAGE: &str = "pr-5.2-preimage";
 pub const PR_AFFINE: &str = "pr-5.2-affine";
+pub const PR_MUST: &str = "pr-5.2-must";
+pub const PR_INVERSE: &str = "pr-5.2-inverse";
 // TODO(P1): embed pz-5.2-preunion after block 15 and the fn-preimage lab after block 16
 // once they exist; add pr-5.2-must and pr-5.2-inverse.
 
@@ -51,6 +53,16 @@ pub fn section() -> SectionBundle {
                 id: PR_AFFINE,
                 title: "Compose two affine maps",
                 generate: gen_affine,
+            },
+            PracticeGen {
+                id: PR_MUST,
+                title: "What must follow from a composite?",
+                generate: gen_must,
+            },
+            PracticeGen {
+                id: PR_INVERSE,
+                title: "Invert a bijection",
+                generate: gen_inverse,
             },
         ],
     }
