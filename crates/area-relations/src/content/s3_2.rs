@@ -6,6 +6,8 @@
 //! element on the left (Definition 3.2.0.4); `ℤ_n := {[a]_n : 0 ≤ a ≤ n − 1}` is a set of sets
 //! (Definition 3.2.0.5); rationals are classes of pairs with `ad = bc`, and addition uses `bd`
 //! (the notes print `b·b` once, a typo). All prose is ours; the examples use other numbers.
+//! The "finite-classes" generator (G2.4) is deliberately not embedded in the §3.2 lesson: its explanation cites
+//! Proposition 3.3.0.3 from §3.3; it appears on the practice page.
 
 use dm_kit::lesson::ResultKind;
 use dm_kit::practice::{parse_int, parse_int_list, Grade, Question, QuestionKind};

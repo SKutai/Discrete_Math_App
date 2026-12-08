@@ -311,13 +311,19 @@ fn find_counterexample_grader_matches_brute_force() {
 fn common_multiple_matches_brute_force() {
     for seed in 0..100 {
         let q = gen("common-multiple", seed);
-        let i = q.prompt.find("\\dots, ").unwrap() + 7;
-        let n: i64 = q.prompt[i..]
-            .chars()
-            .take_while(|c| c.is_ascii_digit())
-            .collect::<String>()
-            .parse()
-            .unwrap();
+        let n: i64 = if q.prompt.contains("$2$ and $3$") {
+            3
+        } else if q.prompt.contains("$2, 3, 4$") {
+            4
+        } else {
+            let i = q.prompt.find("\\dots, ").unwrap() + 7;
+            q.prompt[i..]
+                .chars()
+                .take_while(|c| c.is_ascii_digit())
+                .collect::<String>()
+                .parse()
+                .unwrap()
+        };
         let l = (2..=n).fold(1i64, |l, k| l / gcd(l, k) * k);
         assert_eq!(q.answer_text(), l.to_string());
         for m in 1..=3000i64 {

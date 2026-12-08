@@ -427,7 +427,7 @@ pub fn classify(f: &FnTable) -> Classification {
 }
 
 /// The inverse of an injective `f`, as pairs `(b, a)` sorted by `b`, defined on `Im f`
-/// (Notes §5.1, Def 5.1.0.10 and Prop 5.1.0.11, p. 108). If `f` is not injective, the
+/// (Notes §5.1, Definition 5.1.0.10 and Proposition 5.1.0.11 (p. 108)). If `f` is not injective, the
 /// collision that prevents it is returned instead.
 pub fn inverse_on_image(f: &FnTable) -> Result<Vec<(usize, usize)>, (usize, usize, usize)> {
     if let Some(c) = collision(f) {

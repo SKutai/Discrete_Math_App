@@ -59,11 +59,25 @@ fn parse_value(label: &str, text: &str) -> Result<i64, String> {
         ));
     }
     parse_lab_int(text).ok_or_else(|| {
-        format!(
-            "{label}: “{}” is not a whole number. Use digits with an optional minus sign.",
-            echo(text)
-        )
+        if all_digits(text) {
+            format!(
+                "{label}: “{}” is too large for this lab; the size limit is about 9.2 × 10^18.",
+                echo(text)
+            )
+        } else {
+            format!(
+                "{label}: “{}” is not a whole number. Use digits with an optional minus sign.",
+                echo(text)
+            )
+        }
     })
+}
+
+/// Only digits, with an optional leading minus sign (so a valid integer that does not fit in i64).
+fn all_digits(text: &str) -> bool {
+    let t = text.trim();
+    let d = t.strip_prefix(['-', '\u{2212}']).unwrap_or(t);
+    !d.is_empty() && d.chars().all(|c| c.is_ascii_digit())
 }
 
 /// "n = 3" or "a = 4, b = 2, c = 2".
@@ -446,6 +460,16 @@ pub fn view() -> AnyView {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn twenty_five_digit_input_is_too_large_not_malformed() {
+        let e = parse_value("Value of p", "12345678901234567890123456").unwrap_err();
+        assert!(e.contains("too large"), "{e}");
+        assert!(e.contains("9.2 × 10^18"), "{e}");
+        assert!(!e.contains("not a whole number"));
+        let e = parse_value("Value of p", "12ab").unwrap_err();
+        assert!(e.contains("not a whole number"), "{e}");
+    }
+
     use super::*;
 
     fn t(s: &[&str]) -> Vec<String> {

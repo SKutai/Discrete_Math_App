@@ -158,7 +158,7 @@ test('review: "-0" is zero (no minus sign shown, equality)', async ({ app }) => 
   await expect(app.byTestId('abs-triangle-verdict')).toContainText('equal');
   const why = await app.byTestId('lab-abs-triangle').locator('aside.why').innerText();
   expect(why).not.toMatch(/[−-]0\b/);
-  await expect(app.byTestId('abs-triangle-case')).toContainText('Case 3 of Prop 1.2.1.1 (x ≥ 0 > y)');
+  await expect(app.byTestId('abs-triangle-case')).toContainText('Case 3 of Proposition 1.2.1.1 (x ≥ 0 > y)');
 });
 
 // FINDING d2-A (minor): at 390 px wide the page must not scroll horizontally. Un-skip after the fix is checked.

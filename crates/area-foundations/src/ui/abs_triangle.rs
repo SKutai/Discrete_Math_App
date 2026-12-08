@@ -2,7 +2,7 @@
 //!
 //! Test ids: inputs `abs-triangle-x`, `abs-triangle-y`; error `abs-triangle-error`;
 //! outputs `abs-triangle-sum`, `-abs-x`, `-abs-y`, `-lhs` (|x + y|), `-rhs`
-//! (|x| + |y|), `-gap`, `-verdict`, `-case` (sign case of Prop 1.2.1.1),
+//! (|x| + |y|), `-gap`, `-verdict`, `-case` (sign case of Proposition 1.2.1.1),
 //! `-product`, `-lemma`, `-why-text`; drawings `abs-triangle-line` (number line)
 //! and `abs-triangle-bars` (the two bars).
 
@@ -118,11 +118,11 @@ fn abs_sentence(name: &str, v: Rat) -> String {
 
 fn case_text(c: SignCase) -> &'static str {
     match c {
-        SignCase::BothNonNeg => "Case 1 of Prop 1.2.1.1 (x ≥ 0 and y ≥ 0)",
-        SignCase::BothNeg => "Case 2 of Prop 1.2.1.1 (x < 0 and y < 0)",
-        SignCase::Mixed { swapped: false } => "Case 3 of Prop 1.2.1.1 (x ≥ 0 > y)",
+        SignCase::BothNonNeg => "Case 1 of Proposition 1.2.1.1 (x ≥ 0 and y ≥ 0)",
+        SignCase::BothNeg => "Case 2 of Proposition 1.2.1.1 (x < 0 and y < 0)",
+        SignCase::Mixed { swapped: false } => "Case 3 of Proposition 1.2.1.1 (x ≥ 0 > y)",
         SignCase::Mixed { swapped: true } => {
-            "Case 3 of Prop 1.2.1.1 with x and y swapped (y ≥ 0 > x)"
+            "Case 3 of Proposition 1.2.1.1 with x and y swapped (y ≥ 0 > x)"
         }
     }
 }
@@ -373,7 +373,7 @@ pub fn AbsTriangle() -> impl IntoView {
                             <p>{abs_sentence("x + y", c.sum)}</p>
                             <p>{why_gap}</p>
                             <p class="lab-note">
-                                "Compare Notes §1.2, Theorem 1.2.1.3 (pp. 20–21) for the inequality and Proposition 1.2.1.1 (pp. 19–20) for the sign cases."
+                                "Compare Notes §1.2, Theorem 1.2.1.3 (p. 20) for the inequality and Proposition 1.2.1.1 (p. 19) for the sign cases."
                             </p>
                         </div>
                     </WhyPanel>
