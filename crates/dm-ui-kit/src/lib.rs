@@ -3,7 +3,7 @@
 //! * [`Math`], [`RichText`], [`rich_text`]: KaTeX typesetting of `$...$` text.
 //! * [`LessonView`]: renders a section's lesson blocks.
 //! * [`PuzzleWidget`], [`PracticeWidget`]: interactive puzzle and practice.
-//! * [`LabFrame`], [`WhyPanel`]: the frame every lab uses.
+//! * [`LabFrame`] (optional `id`, `testid`), [`VerdictLine`], [`WhyPanel`]: the frame every lab uses.
 //! * [`svg::NumberLine`]: an SVG number line.
 //! * [`Progress`]: progress in localStorage, provided through context.
 
@@ -16,7 +16,7 @@ mod progress;
 mod puzzle;
 pub mod svg;
 
-pub use lab::{LabFrame, WhyPanel};
+pub use lab::{lab_testid, LabFrame, VerdictLine, WhyPanel};
 pub use lesson::{LabResolver, LessonView};
 pub use math::{rich_text, Math, RichText};
 pub use practice::PracticeWidget;

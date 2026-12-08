@@ -9,6 +9,15 @@
 //     app.expectClean();                       // fails on console error / page error / .katex-error
 //   });
 //
+// More helpers on `app`:
+//   await app.type('lab-input', 'abc');        // focus the testid element (or its first input/textarea), select all,
+//                                              //   type key by key so input events fire; no Enter
+//   await app.typeEnter('lab-input', 'abc');   // same, then press Enter
+//   await app.readText('div-q');               // alias of app.text: normalised text (Unicode minus -> "-", spaces collapsed)
+//   await app.assertNoConsoleErrors();         // alias of expectClean(); also fails on page errors
+//   await app.expectNoRawDollar();             // fails if visible text in #app (outside <code>, <pre>, KaTeX MathML/annotation)
+//                                              //   still contains a "$" (an un-rendered TeX delimiter or a stray \$)
+//
 // `app` shares ONE page per worker (the app is loaded once; routes switch by location.hash),
 // and collects console errors + page errors per test. Use `freshApp` for a page with a clean
 // context (empty localStorage) loaded from scratch.
@@ -108,6 +117,41 @@ function makeApp(page, errors) {
       return t.replace(/[−‒–]/g, '-').replace(/\s+/g, ' ').trim();
     },
 
+    /** Focus a testid element (or its first input/textarea), select all, and type key by key. No Enter. */
+    async type(testid, text) {
+      let loc = page.getByTestId(testid);
+      const tag = await loc.evaluate((el) => el.tagName);
+      if (!['INPUT', 'TEXTAREA'].includes(tag)) loc = loc.locator('input, textarea').first();
+      await loc.click();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.press('Backspace');
+      if (text) await page.keyboard.type(String(text));
+    },
+
+    /** `type`, then press Enter. */
+    async typeEnter(testid, text) {
+      await app.type(testid, text);
+      await page.keyboard.press('Enter');
+    },
+
+    /** Alias of `text`. */
+    readText: (testid) => app.text(testid),
+
+    /** Alias of `expectClean` (console errors, page errors, .katex-error). */
+    assertNoConsoleErrors: () => app.expectClean(),
+
+    /** Fail if visible text in #app contains a "$" outside <code>, <pre>, .katex-mathml and <annotation>. */
+    async expectNoRawDollar() {
+      const hits = await page.evaluate(() => {
+        const root = document.querySelector('#app');
+        if (!root) return [];
+        const clone = root.cloneNode(true);
+        clone.querySelectorAll('code, pre, .katex-mathml, annotation, script, style').forEach((n) => n.remove());
+        return (clone.textContent || '').split(/\n+/).filter((l) => l.includes('$')).map((l) => l.trim().slice(0, 120));
+      });
+      expect(hits, 'raw "$" in visible text (un-rendered TeX delimiter or stray dollar)').toEqual([]);
+    },
+
     /** Number of rendered KaTeX errors on the page. */
     katexErrors: () => page.locator('.katex-error').count(),
 
@@ -124,6 +168,7 @@ function makeApp(page, errors) {
       const all = [...errors];
       if (k > 0) all.push(`${k} .katex-error element(s) on the page`);
       expect(all, 'console errors, page errors or KaTeX errors').toEqual([]);
+      await app.expectNoRawDollar();
     },
   };
   return app;
