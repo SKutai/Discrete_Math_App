@@ -179,12 +179,12 @@ pub fn HotelLab() -> impl IntoView {
                     Occ::Free => (
                         "free".to_string(),
                         "free",
-                        "background:#fff7d6;border:1px dashed #b58900;",
+                        "background:var(--warm-soft);color:var(--ink);border:1px dashed var(--warm);",
                     ),
                     Occ::New => (
                         "new".to_string(),
                         "new",
-                        "background:var(--accent-soft, #dbeafe);",
+                        "background:var(--accent-soft);color:var(--ink);",
                     ),
                     Occ::Old(g) => (format!("g{g}"), "old", ""),
                 };
