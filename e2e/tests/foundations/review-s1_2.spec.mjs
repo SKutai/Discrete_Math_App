@@ -8,7 +8,7 @@ async function overflow(app) {
   return app.page.evaluate(() => {
     const doc = document.documentElement;
     const bad = [];
-    const sel = '[data-testid="abs-triangle-line"], [data-testid="abs-triangle-bars"], aside.why, .lab-results, .lab-error, .controls, [data-testid="abs-triangle-lemma"], [data-testid="abs-triangle-verdict"]';
+    const sel = '[data-testid="abs-triangle-line"], [data-testid="abs-triangle-bars"], [data-testid="lab-abs-triangle"] aside.why, .lab-results, .lab-error, .controls, [data-testid="abs-triangle-lemma"], [data-testid="abs-triangle-verdict"]';
     for (const el of document.querySelectorAll(sel)) {
       if (el.scrollWidth > el.clientWidth + 1) bad.push(`${el.className.baseVal ?? el.className}[${el.dataset.testid || ''}]: scroll ${el.scrollWidth} > client ${el.clientWidth}`);
     }
@@ -65,7 +65,7 @@ for (const [name, x, y] of cases) {
     const ok = await app.byTestId('abs-triangle-verdict').count();
     expect(err + ok, 'exactly one of error / verdict').toBe(1);
     if (ok) {
-      await expect(app.page.locator('aside.why')).toBeVisible();
+      await expect(app.byTestId('lab-abs-triangle').locator('aside.why')).toBeVisible();
       await expect(app.byTestId('abs-triangle-why-text')).not.toBeEmpty();
       await expect(app.byTestId('abs-triangle-line')).toBeVisible();
       await expect(app.byTestId('abs-triangle-bars')).toBeVisible();
@@ -102,7 +102,7 @@ test('review: displayed numbers and the why agree with BigInt arithmetic (intege
       const exp = x >= 0 && y >= 0 ? 'Case 1' : x < 0 && y < 0 ? 'Case 2' : 'Case 3';
       expect(c, `x=${x} y=${y}`).toContain(exp);
       if (exp === 'Case 3') expect(c.includes('swapped')).toBe(x < 0);
-      const why = await app.page.locator('aside.why').innerText();
+      const why = await app.byTestId('lab-abs-triangle').locator('aside.why').innerText();
       if (x >= 0) expect(why).toContain(`|x| = x = ${x}`);
       else expect(why).toMatch(new RegExp(`\\|x\\| = [−-]x = ${-x}`));
       if (x * y < 0) expect(why).toContain('opposite signs');
@@ -119,7 +119,7 @@ test('review: why for a fraction pair is exact (-7/4, 1/2)', async ({ app }) => 
   await app.open(ROUTE);
   await app.fill('abs-triangle-x', '-7/4');
   await app.fill('abs-triangle-y', '1/2');
-  const why = app.page.locator('aside.why');
+  const why = app.byTestId('lab-abs-triangle').locator('aside.why');
   await expect(why).toContainText('7/4');
   await expect(why).toContainText(/x \+ y = [−-]5\/4 < 0/);
   await expect(why).toContainText(/\|x \+ y\| = 7\/4 − 1\/2 = 5\/4/);
@@ -156,7 +156,7 @@ test('review: "-0" is zero (no minus sign shown, equality)', async ({ app }) => 
   await app.fill('abs-triangle-x', '-0');
   await app.fill('abs-triangle-y', '-3');
   await expect(app.byTestId('abs-triangle-verdict')).toContainText('equal');
-  const why = await app.page.locator('aside.why').innerText();
+  const why = await app.byTestId('lab-abs-triangle').locator('aside.why').innerText();
   expect(why).not.toMatch(/[−-]0\b/);
   await expect(app.byTestId('abs-triangle-case')).toContainText('Case 3 of Prop 1.2.1.1 (x ≥ 0 > y)');
 });

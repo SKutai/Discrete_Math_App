@@ -490,7 +490,7 @@ fn power() -> Puzzle {
             Step {
                 id: "sup-take",
                 text: r"($\supseteq$) Let $X \in \mathcal P(A) \cap \mathcal P(B)$, so $X \subseteq A$ and $X \subseteq B$.",
-                after: &["plan"],
+                after: &["sub-done"],
             },
             Step {
                 id: "sup-elem",
@@ -548,7 +548,7 @@ fn disjoint() -> Puzzle {
             Step {
                 id: "take-x",
                 text: r"Conversely, let $x \in \bigcup A_i$.",
-                after: &["plan"],
+                after: &["easy"],
             },
             Step {
                 id: "least",
@@ -626,7 +626,7 @@ fn subset() -> Puzzle {
             Step {
                 id: "inj-assume",
                 text: r"Let $s, t \in S$ with $g(s) = g(t)$.",
-                after: &["define"],
+                after: &["is-function"],
             },
             Step {
                 id: "inj-done",
@@ -643,7 +643,7 @@ fn subset() -> Puzzle {
             Distractor {
                 id: "surjection",
                 text: r"Since $S \subseteq A$, there is a surjection $A \to S$, so $S$ is countable.",
-                why: r"the inclusion $S \subseteq A$ gives an injection $S \to A$, not a surjection $A \to S$, and countability is defined through an injection into $\mathbb N$.",
+                why: r"for $S = \varnothing \ne A$ there is no surjection $A \to S$ at all, and even when one exists this skips the argument: countability is defined through an injection into $\mathbb N$, which the proof must build.",
             },
             Distractor {
                 id: "finite",
@@ -701,23 +701,18 @@ mod tests {
 
     #[test]
     fn power_disjoint_subset_accept_every_valid_order() {
+        // Each inclusion (or sub-argument) is one block: no order may interleave two blocks,
+        // so each of these proofs has exactly one accepted order.
         let p = power();
-        assert!(
-            p.check(&[
+        assert_eq!(
+            crate::content::accepted_orders(&p),
+            vec![vec![
                 "plan", "sub-take", "sub-both", "sub-done", "sup-take", "sup-elem", "sup-done",
                 "conclude"
-            ])
-            .solved
+            ]]
         );
         assert!(
-            p.check(&[
-                "plan", "sup-take", "sup-elem", "sup-done", "sub-take", "sub-both", "sub-done",
-                "conclude"
-            ])
-            .solved
-        );
-        assert!(
-            p.check(&[
+            !p.check(&[
                 "plan", "sub-take", "sup-take", "sub-both", "sup-elem", "sub-done", "sup-done",
                 "conclude"
             ])
@@ -726,23 +721,24 @@ mod tests {
         assert!(!p.check(&["plan", "sub-take", "type-error"]).solved);
         assert!(!p.check(&["sub-take", "plan"]).solved);
         let d = disjoint();
-        assert!(
-            d.check(&[
+        assert_eq!(
+            crate::content::accepted_orders(&d),
+            vec![vec![
                 "plan", "easy", "take-x", "least", "props", "in-prime", "in-union", "conclude"
-            ])
-            .solved
+            ]]
         );
         assert!(
-            d.check(&[
-                "plan", "take-x", "least", "props", "in-prime", "in-union", "easy", "conclude"
+            !d.check(&[
+                "plan", "take-x", "least", "easy", "props", "in-prime", "in-union", "conclude"
             ])
             .solved
         );
         assert!(!d.check(&["plan", "take-x", "largest"]).solved);
         assert!(!d.check(&["plan", "take-x", "props", "least"]).solved);
         let s = subset();
-        assert!(
-            s.check(&[
+        assert_eq!(
+            crate::content::accepted_orders(&s),
+            vec![vec![
                 "take",
                 "inj",
                 "define",
@@ -750,20 +746,7 @@ mod tests {
                 "inj-assume",
                 "inj-done",
                 "conclude"
-            ])
-            .solved
-        );
-        assert!(
-            s.check(&[
-                "take",
-                "inj",
-                "define",
-                "inj-assume",
-                "inj-done",
-                "is-function",
-                "conclude"
-            ])
-            .solved
+            ]]
         );
         assert!(!s.check(&["take", "inj", "converse"]).solved);
         assert!(!s.check(&["take", "define", "inj"]).solved);
