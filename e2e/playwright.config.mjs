@@ -17,7 +17,8 @@ export default defineConfig({
   // Up to 8 gates may run at once on this machine: stay modest.
   workers: Number(process.env.DM_E2E_WORKERS || 2),
   retries: 0,
-  timeout: 60_000,
+  // above app.open()'s 60 s wait for the first render (a loaded machine can be slow)
+  timeout: 120_000,
   expect: { timeout: 10_000 },
   reporter: [['list']],
   use: {

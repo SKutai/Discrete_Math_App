@@ -3,8 +3,17 @@
 # Stages (each timed; stops at the first failure):
 #   a. fmt   b. test   c. wasm build (trunk, debug)   d. TeX validation   e. browser tests
 # Environment: DM_E2E_PORT (fixed port for the test server; default: OS-assigned),
-#              DM_E2E_WORKERS (Playwright workers, default 2), DM_E2E_CHANNEL=chrome (force Chrome).
+#              DM_E2E_WORKERS (Playwright workers, default 2; 4 when DM_GATE_CONTEXT=integration),
+#              DM_E2E_CHANNEL=chrome (force Chrome),
+#              DM_GATE_NICE (priority lowered by renice at start, default 10; 0 = leave alone),
+#              DM_GATE_CONTEXT=integration (set by integrate.sh: no renice, 4 Playwright workers).
 set -euo pipefail
+
+# Lower our own priority (children inherit it) so a lead's pre-check does not starve the integration
+# gate. Never for the gate run by integrate.sh, and never fatal.
+if [ "${DM_GATE_CONTEXT:-}" != "integration" ] && [ "${DM_GATE_NICE:-10}" != "0" ]; then
+  renice -n "${DM_GATE_NICE:-10}" -p $$ >/dev/null 2>&1 || true
+fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$ROOT"
@@ -57,6 +66,9 @@ stage_browser() {
   cd "$ROOT/e2e" || return 1
   # chromium (shared download cache) or the installed Chrome as fallback
   node ensure-browser.mjs >/dev/null || return 1
+  if [ -z "${DM_E2E_WORKERS:-}" ] && [ "${DM_GATE_CONTEXT:-}" = "integration" ]; then
+    export DM_E2E_WORKERS=4
+  fi
   npx playwright test || return 1
 }
 

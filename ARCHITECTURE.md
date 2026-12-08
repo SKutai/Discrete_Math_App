@@ -63,7 +63,7 @@ All paths absolute, no `cd` (`R=/Users/seraiah/Projects/Discrete_Math/Discrete_M
 | The `.app` | `bash $R/scripts/build-app.sh` (prints the path: `target/bundle/Discrete Math Lab.app`) |
 | Merge into main | `bash /Users/seraiah/Projects/Discrete_Math/Discrete_Math_App/scripts/integrate.sh lead/<role>` |
 
-**Gate (`scripts/check.sh`)** runs from any directory, resolves the repo from its own location, and stops at the first failing stage. Each stage is timed. With a warm `target/` the whole gate takes about 25 s; a cold build takes several minutes (run it in the background or with Bash `timeout: 600000`).
+**Gate (`scripts/check.sh`)** runs from any directory, resolves the repo from its own location, and stops at the first failing stage. Each stage is timed. With a warm `target/` the whole gate takes about 25 s; a cold build takes several minutes (run it in the background or with Bash `timeout: 600000`). Priority rule: check.sh lowers its own priority at start (`renice -n ${DM_GATE_NICE:-10}`, children inherit it; `DM_GATE_NICE=0` disables it), except when `DM_GATE_CONTEXT=integration`, which integrate.sh sets for its gate run; in that context Playwright also uses 4 workers unless `DM_E2E_WORKERS` is set. Each integrate.sh run appends its stage timing lines, prefixed with date, time and branch, to `coordination/locks/gate-times.log` (next to `integration.log`), and a signal during the gate writes a `killed` row to `integration.log`.
 - a. `cargo fmt --all -- --check`
 - b. `cargo test --workspace`: unit tests plus the registry invariants of every area (`sections_are_valid` in each `content/mod.rs`)
 - c. `trunk build` (debug) into `crates/dm-web/dist`

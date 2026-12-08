@@ -29,6 +29,7 @@ else
 fi
 LOCK_DIR="${DM_INT_LOCK_DIR:-/Users/seraiah/Projects/Discrete_Math/coordination/locks/main.lock}"
 LOG_FILE="${DM_INT_LOG:-$(dirname "$LOCK_DIR")/integration.log}"
+TIMES_FILE="${DM_INT_TIMES_LOG:-$(dirname "$LOG_FILE")/gate-times.log}"
 WORK_DIR="${DM_INT_WORK_DIR:-$(dirname "$MAIN_DIR")/worktrees/_integration}"
 GATE_CMD="${DM_INT_GATE_CMD:-$WORK_DIR/scripts/check.sh}"
 LOCK_WAIT="${DM_INT_LOCK_WAIT:-480}"
@@ -40,6 +41,28 @@ log() { echo "[integrate] $*"; }
 log_result() { # <old> <new> <result>
   mkdir -p "$(dirname "$LOG_FILE")"
   echo "$(date '+%F %T') $BRANCH $1..$2 $3" >> "$LOG_FILE" || true
+}
+
+# Append the gate's stage timing lines (and the total) to gate-times.log; never fatal.
+record_gate_times() { # <file with the gate's stdout>
+  [[ -f "$1" ]] || return 0
+  { mkdir -p "$(dirname "$TIMES_FILE")" \
+      && grep -E '^=== \[gate\] .*(: ok \(|ALL STAGES PASSED)' "$1" \
+        | sed "s|^|$(date '+%F %T') $BRANCH |" >> "$TIMES_FILE"; } 2>/dev/null || true
+  rm -f "$1" 2>/dev/null || true
+}
+
+# Set while the gate runs, so a signal during the gate is logged as `killed`.
+IN_GATE=0
+GATE_OUT=""
+# shellcheck disable=SC2329  # invoked via trap
+on_signal() {
+  if [[ "$IN_GATE" == 1 ]]; then
+    IN_GATE=0
+    log_result "-" "-" "killed"
+    [[ -n "$GATE_OUT" && -f "$GATE_OUT" ]] && rm -f "$GATE_OUT" || true
+  fi
+  exit 130
 }
 
 # --- preconditions that do not need the lock ---
@@ -63,7 +86,7 @@ release_lock() {
   fi
 }
 trap release_lock EXIT
-trap 'exit 130' INT TERM HUP
+trap on_signal INT TERM HUP
 
 # A lock is stale only if its holder is dead. A live holder is NEVER displaced, however long the
 # gate takes. Only a lock without a readable pid (holder died before writing info) ages out.
@@ -164,11 +187,19 @@ if [[ "$NEW" == "$OLD" ]]; then
   log "nothing new to merge ($BRANCH is already in main); skipping the gate"
 else
   log "running the gate in $WORK_DIR: $GATE_CMD"
-  if ! (cd "$WORK_DIR" && bash -c "$GATE_CMD"); then
+  GATE_OUT="$(mktemp "${TMPDIR:-/tmp}/dm-gate-out.XXXXXX" 2>/dev/null || echo /dev/null)"
+  IN_GATE=1
+  # The gate's stdout still reaches our stdout; a copy is kept to extract the stage timings
+  # (stderr is untouched). pipefail makes the pipeline fail exactly when the gate fails.
+  if ! (cd "$WORK_DIR" && DM_GATE_CONTEXT=integration bash -c "$GATE_CMD") | tee "$GATE_OUT"; then
+    IN_GATE=0
+    record_gate_times "$GATE_OUT"
     echo "GATE FAILED: main stays at ${OLD:0:10}; $BRANCH was NOT integrated. Fix it on your branch, merge main in, and retry." >&2
     log_result "${OLD:0:10}" "${NEW:0:10}" "gate-failed"
     exit 3
   fi
+  IN_GATE=0
+  record_gate_times "$GATE_OUT"
   if [[ -n "$(git_work status --porcelain --untracked-files=no)" ]]; then
     git_work status --short --untracked-files=no >&2
     echo "GATE FAILED: the gate modified tracked files (listed above), so the merge is not what was tested. Commit your Cargo.lock (and any generated tracked file) on your branch, merge main in, and retry. main stays at ${OLD:0:10}." >&2

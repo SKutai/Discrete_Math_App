@@ -78,7 +78,7 @@ function makeApp(page, errors) {
       await page.waitForFunction(
         () => { const a = document.querySelector('#app'); return !!a && (a.innerText.trim().length > 0 || !!a.querySelector('svg, canvas, img')); },
         undefined,
-        { timeout: 20_000 },
+        { timeout: 60_000, polling: 100 },
       );
       if (waitFor) await page.locator(waitFor).first().waitFor({ timeout: 10_000 });
       // let the reactive UI and KaTeX settle: wait for 120 ms without DOM mutations in #app (max 3 s)
