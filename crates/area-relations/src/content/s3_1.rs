@@ -150,7 +150,7 @@ fn lesson() -> Vec<Block> {
             r"Reflexivity depends on the set $A$, not only on the listed pairs. The relation $\{(1, 1), (2, 2)\}$ is reflexive on $A = \{1, 2\}$ but not on $A = \{1, 2, 3\}$, where $3 \not\mathrel{R} 3$. Always know the set.",
         ),
         Block::pitfall(
-            r"Take “$a$ divides $b$” on $\mathbb{N}$. Since $b \mid a$ is only written for $b \ne 0$, we have $0 \nmid 0$, so this relation is not reflexive, even though $a \mid a$ holds for every $a \ne 0$.",
+            r"Take “$a$ divides $b$” on $\mathbb{N}$. Since $a \mid b$ is only written for $a \ne 0$, the statement $0 \mid 0$ is not defined, so $0$ is not related to itself and the relation is not reflexive, even though $a \mid a$ holds for every $a \ne 0$.",
         )
         .cite(Cite::item("1.1", "Definition 1.1.0.5", 7)),
         Block::heading("Practice"),
