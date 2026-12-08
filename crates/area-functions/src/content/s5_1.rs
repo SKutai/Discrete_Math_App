@@ -105,7 +105,7 @@ fn lesson() -> Vec<Block> {
         // Block 8
         Block::example(
             Some("An image smaller than the codomain"),
-            r"Let $f \colon \mathbb Z \to \mathbb Z$, $f(n) = 3n + 1$. Then $D(f) = C(f) = \mathbb Z$, but $\operatorname{Im} f = \{ m \in \mathbb Z : m \equiv 1 \pmod 3 \} = \{\dots, -5, -2, 1, 4, 7, \dots\}$, so $\operatorname{Im} f \ne \mathbb Z$. For instance $0 \notin \operatorname{Im} f$: $3n + 1 = 0$ forces $n = -\tfrac13$, which is not an integer. (The printed example names a non-hit element by a stray letter; $0$ or $2$ is meant.)",
+            r"Let $f \colon \mathbb Z \to \mathbb Z$, $f(n) = 3n + 1$. Then $D(f) = C(f) = \mathbb Z$, but $\operatorname{Im} f = \{ m \in \mathbb Z : m \equiv 1 \mod 3 \} = \{\dots, -5, -2, 1, 4, 7, \dots\}$, so $\operatorname{Im} f \ne \mathbb Z$. For instance $0 \notin \operatorname{Im} f$: $3n + 1 = 0$ forces $n = -\tfrac13$, which is not an integer. (The printed example names a non-hit element by a stray letter; $0$ or $2$ is meant.)",
         )
         .cite(Cite::item(SECTION, "Example 5.1.0.6", 106)),
         // Block 9
@@ -185,10 +185,10 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Corollary 5.1.0.13", 109)),
         // Block 19
-        // TODO(dm-kit): no "(our addition)" marker exists in dm-kit; the flag is written into the text.
         Block::remark(
-            r"Our addition (a consequence of the definition, not a statement of the notes). Take $A = \emptyset$: the only subset of $\emptyset \times B = \emptyset$ is $\emptyset$, and both conditions of Definition 5.1.0.1 hold vacuously, so the empty relation is the one and only function $\emptyset \to B$, for every $B$. If instead $A \ne \emptyset$ and $B = \emptyset$, there is no function $A \to B$: the only relation is $\emptyset$ and it violates totality at every element of $A$. The arrow-diagram lab lets you try the empty domain.",
-        ),
+            r"This is a consequence of the definition, not a statement of the notes. Take $A = \emptyset$: the only subset of $\emptyset \times B = \emptyset$ is $\emptyset$, and both conditions of Definition 5.1.0.1 hold vacuously, so the empty relation is the one and only function $\emptyset \to B$, for every $B$. If instead $A \ne \emptyset$ and $B = \emptyset$, there is no function $A \to B$: the only relation is $\emptyset$ and it violates totality at every element of $A$. The arrow-diagram lab lets you try the empty domain.",
+        )
+        .our_addition(),
         // Block 20: embeds
         Block::heading("Try it yourself"),
         Block::lab(LAB_ARROW),
