@@ -38,6 +38,7 @@
 //!   (Set mode), `random::wrong_law(&mut Rng, &Expr) -> Expr` (plausible but never equivalent to its input),
 //!   `random::valid_law(&mut Rng, &Expr) -> Expr` (always equivalent). `Rng` is `dm_kit::rng::Rng`; deterministic per seed.
 
+pub mod builder;
 pub mod error;
 pub mod eval;
 pub mod expr;
