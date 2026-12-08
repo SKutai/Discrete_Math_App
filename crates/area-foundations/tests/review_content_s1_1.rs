@@ -169,7 +169,6 @@ fn every_puzzle_and_generator_is_embedded() {
 }
 
 #[test]
-#[ignore = "finding: the lesson example 'Parsing a false claim' (our version of Example 1.1.0.14(b)) cites p. 10, but part (b) is on p. 11 of the notes"]
 fn example_b_cites_page_11() {
     let ok = s1_1::lesson::lesson().iter().any(|b| {
         matches!(&b.kind, BlockKind::Example { title: Some(t), .. } if t.contains("false claim"))
@@ -179,7 +178,6 @@ fn example_b_cites_page_11() {
 }
 
 #[test]
-#[ignore = "finding: puzzle three-exceeds-minus-two, distractor wrong-direction: 'a negative result would refute the claim' is false (-2 - 3 not in N only shows -2 >= 3 fails, which is consistent with 3 > -2)"]
 fn wrong_direction_distractor_does_not_claim_refutation() {
     let p = s1_1::puzzles::puzzles()
         .into_iter()

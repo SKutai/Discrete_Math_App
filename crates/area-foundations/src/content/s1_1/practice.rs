@@ -206,7 +206,7 @@ fn gen_parity_witness(seed: u64) -> Question {
     let expl = explanation.clone();
     let mut q = Question::custom(
         format!(
-            "Is ${n}$ even or odd? Give the integer $k$ with $n = 2k$ (even) or $n = 2k + 1$ (odd). Type the word, then $k$, e.g. odd, 3."
+            "Is ${n}$ even or odd? Give the integer $k$ with ${n} = 2k$ (even) or ${n} = 2k + 1$ (odd). Type the word, then $k$, e.g. odd, 3."
         ),
         format!("{word}, {kk}"),
         explanation,
@@ -238,6 +238,14 @@ fn gen_parity_witness(seed: u64) -> Question {
 
 // ---------------------------------------------------------------- G-1.1-4
 
+fn tf(x: bool) -> &'static str {
+    if x {
+        "true"
+    } else {
+        "false"
+    }
+}
+
 fn gen_order(seed: u64) -> Question {
     let mut rng = Rng::new(seed.wrapping_add(3000));
     let a = rng.range(-20, 20);
@@ -251,8 +259,8 @@ fn gen_order(seed: u64) -> Question {
     let flags = [ab.ge, ab.gt, ba.ge, ba.gt];
     let correct: BTreeSet<usize> = (0..4).filter(|&i| flags[i]).collect();
     let explanation = format!(
-        "Here $a - b = {}$ and $b - a = {}$. A difference gives $\\ge$ when it is in $\\mathbb{{N}}$ (zero counts) and $>$ when it is in $\\mathbb{{N}}$ and not $0$.",
-        ab.diff, ba.diff
+        "Here $a - b = {}$ and $b - a = {}$. A difference gives $\\ge$ when it is in $\\mathbb{{N}}$ (zero counts) and $>$ when it is in $\\mathbb{{N}}$ and not $0$. So $a \\ge b$ is {}, $a > b$ is {}, $b \\ge a$ is {}, $b > a$ is {}.",
+        ab.diff, ba.diff, tf(ab.ge), tf(ab.gt), tf(ba.ge), tf(ba.gt)
     );
     Question {
         prompt: format!(

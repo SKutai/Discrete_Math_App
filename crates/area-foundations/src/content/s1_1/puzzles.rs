@@ -47,7 +47,7 @@ pub(super) fn order_by_definition() -> Puzzle {
             Distractor {
                 id: "wrong-direction",
                 text: r"Compute $-2 - 3 = -5 \notin \mathbb{N}$, so $3 > -2$.",
-                why: r"the definition of $a \ge b$ looks at $a - b$, and here $a = 3$; computing $b - a$ tests $-2 \ge 3$ instead, and a negative result would refute the claim, not prove it.",
+                why: r"the definition of $a \ge b$ looks at $a - b$, and here $a = 3$; computing $b - a$ tests $-2 \ge 3$, a different statement. That test failing does not refute $3 > -2$, and it cannot prove it either.",
             },
             Distractor {
                 id: "circular",

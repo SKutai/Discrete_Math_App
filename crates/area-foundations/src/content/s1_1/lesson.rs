@@ -16,6 +16,16 @@ pub fn lesson() -> Vec<Block> {
     b.extend(abs_and_claims());
     b.extend(crate::content::labs::embed(def_checker::ID));
     b.extend(crate::content::labs::embed(div_grid::ID));
+    b.push(Block::heading("Practice"));
+    for id in [
+        "divides",
+        "prime-composite",
+        "parity-witness",
+        "order-def",
+        "gcd-def",
+    ] {
+        b.push(Block::practice(id));
+    }
     b
 }
 
@@ -43,8 +53,8 @@ fn numbers_and_order() -> Vec<Block> {
         .cite(Cite::item(SECTION, "Definition 1.1.0.1", 5)),
         Block::result(
             ResultKind::Proposition,
-            Some("Axiom: sums of integers"),
-            r"The sum of two integers is an integer.",
+            Some("Sum of integers (an axiom)"),
+            r"Axiom: the sum of two integers is an integer.",
             None,
         )
         .cite(Cite::item(SECTION, "Axiom 1.1.0.2", 5)),
@@ -167,7 +177,7 @@ fn parity_and_gcd() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Definition 1.1.0.11", 9)),
         Block::remark(
-            r"The definition uses only “divides” and “$\le$”, and it has a built-in hypothesis just like “prime”: the clause about every common divisor $k$ lets you take an arbitrary positive common divisor. Written with the new symbol, the notes promise that there exists exactly one such $d$ ($\exists!\, d$), and that $d$ can be written as an integer combination of $m$ and $n$. The proof of that promise comes with Corollary 1.3.0.2 in Section 1.3.",
+            r"The definition uses only “divides” and “$\le$”, and, like “prime”, it contains a clause about every common divisor $k$: to use or to prove it, one fixes an arbitrary positive common divisor. Written with the new symbol, the notes promise that there exists exactly one such $d$ ($\exists!\, d$), and that $d$ can be written as an integer combination of $m$ and $n$. The proof of that promise comes with Corollary 1.3.0.2 in Section 1.3, and the notes defer the full justification to Chapter 4.",
         )
         .cite(Cite::item(SECTION, "Remark 1.1.0.12", 9)),
         Block::example(
@@ -201,7 +211,7 @@ fn abs_and_claims() -> Vec<Block> {
         Block::remark(
             r"Definitions are written with “if”, as in “$n$ is even if $n = 2k$ for some integer $k$”, but they are read as “if and only if”: an integer is even exactly when such a $k$ exists. This is the standard convention.",
         )
-        .cite(Cite::section(SECTION, 10)),
+        .our_addition(),
         Block::example(
             Some("Unfolding a claim (our claim; compare Notes §1.1, Example 1.1.0.14 (pp. 10-12))"),
             r"Claim: if $n$ is odd, then $7n + 1$ is even. The hypothesis is “$n$ is odd”; unfolded, $n = 2k + 1$ for some integer $k$. The conclusion is “$7n + 1$ is even”; unfolded, $7n + 1 = 2\ell$ for some integer $\ell$ that we have to produce. Seeing this, the proof almost writes itself: $7n + 1 = 7(2k + 1) + 1 = 14k + 8 = 2(7k + 4)$, so $\ell := 7k + 4$ works.",
@@ -212,7 +222,7 @@ fn abs_and_claims() -> Vec<Block> {
             Some("Parsing a false claim (our claim)"),
             r"Claim: if $p$ is prime, then $p + 2$ is prime. We can parse it even though it is false (take $p = 7$: $9 = 3 \cdot 3$). Hypothesis: “$p$ is prime”, which unfolds to $p > 1$ together with the built-in fact that every positive divisor of $p$ is $1$ or $p$. Conclusion: “$p + 2$ is prime”, which unfolds to $p + 2 > 1$ and the statement that every positive divisor $a$ of $p + 2$ is $1$ or $p + 2$. Parsing a claim is a separate skill from proving it, and it tells you what a proof or a counterexample would have to deliver.",
         )
-        .cite(Cite::item(SECTION, "Example 1.1.0.14", 10)),
+        .cite(Cite::item(SECTION, "Example 1.1.0.14", 11)),
         Block::example(
             Some("Where the built-in hypothesis sits (our claim)"),
             r"Claim: if $n$ is an integer with $1 < n < 25$ and $n$ is divisible by neither $2$ nor $3$, then $n$ is prime. Here “prime” is the conclusion, so its built-in hypothesis becomes part of what we do: we take an arbitrary integer $a > 0$ with $a \mid n$ and must show $a = 1$ or $a = n$. Compare the case of a hypothesis “$p$ is prime”: there the same sentence is something we are given and may use, not something we must prove.",

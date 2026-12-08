@@ -131,7 +131,7 @@ test('review: the why text is correct for the classic cases', async ({ app }) =>
 });
 
 // FINDING review-s1_1-F1 (major): for the "prime" definition with a prime n the why says "n is not prime".
-test.fixme('review-s1_1-F1: why for a prime n under "n is prime" must not say "is not prime"', async ({ app }) => {
+test('review-s1_1-F1: why for a prime n under "n is prime" must not say "is not prime"', async ({ app }) => {
   await app.open(ROUTE);
   await pick(app, 'prime');
   await app.fill('def-checker-input-a', '13');
@@ -140,7 +140,7 @@ test.fixme('review-s1_1-F1: why for a prime n under "n is prime" must not say "i
 });
 
 // FINDING review-s1_1-F2 (minor): with more than 60 common divisors the chip list is cut at 60 and the ringed gcd is never shown.
-test.fixme('review-s1_1-F2: the ringed gcd chip is visible even when there are more than 60 common divisors', async ({ app }) => {
+test('review-s1_1-F2: the ringed gcd chip is visible even when there are more than 60 common divisors', async ({ app }) => {
   await app.open(ROUTE);
   await pick(app, 'gcd');
   await app.fill('def-checker-input-a', '8648640');

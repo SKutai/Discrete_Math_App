@@ -17,7 +17,7 @@ use leptos::prelude::*;
 
 use crate::engine::defs::{
     abs_piecewise, classify, divides, gcd_by_def, order, parity, positive_divisors, AbsBranch,
-    Divides, NeitherReason, Parity, Primality, MAX_DIVISOR_INPUT, MAX_GCD_INPUT,
+    Divides, NeitherReason, Parity, Primality, MAX_GCD_INPUT,
 };
 
 /// The definitions of §1.1 the lab can check.
@@ -186,8 +186,7 @@ fn parse_field(label: &str, text: &str) -> Result<i64, String> {
 
 fn too_large(n: &str) -> Outcome {
     Outcome::Error(format!(
-        "{n} is larger than {}: this lab only searches for divisors up to 10^12. Try a smaller number.",
-        MAX_DIVISOR_INPUT
+        "{n} is larger than 10^12: this lab only searches for divisors up to 10^12. Try a smaller number."
     ))
 }
 
@@ -369,11 +368,6 @@ fn divisor_list(n: i64, title: String, ring: Option<u64>) -> Option<DivList> {
 }
 
 fn compute_prime(def: Def, n: i64) -> Outcome {
-    let word = if def == Def::Prime {
-        "prime"
-    } else {
-        "composite"
-    };
     match classify(n) {
         Primality::TooLarge => too_large(&fmt(n)),
         Primality::Neither { reason } => {
@@ -419,11 +413,14 @@ fn compute_prime(def: Def, n: i64) -> Outcome {
                         fmt(n),
                         fmt(n)
                     ),
-                    format!(
-                        "That is the definition of prime; composite requires n to be greater than 1 and not prime, so {} is not {word}.",
-                        fmt(n)
-                    )
-                    ,
+                    if def == Def::Prime {
+                        format!("That is the definition of prime, so {} is prime.", fmt(n))
+                    } else {
+                        format!(
+                            "Composite requires n > 1 and not prime; {} is prime, so it is not composite.",
+                            fmt(n)
+                        )
+                    },
                 ],
                 list,
             )
@@ -525,12 +522,12 @@ fn compute_gcd(m: i64, n: i64) -> Outcome {
                 .to_string(),
         ),
         Ok(g) => {
-            let listing = g
-                .common
-                .iter()
-                .map(u64::to_string)
-                .collect::<Vec<_>>()
-                .join(", ");
+            let strs: Vec<String> = g.common.iter().map(u64::to_string).collect();
+            let listing = if strs.len() > 20 {
+                format!("{}, …, {}", strs[..20].join(", "), strs[strs.len() - 1])
+            } else {
+                strs.join(", ")
+            };
             ok(
                 format!("gcd({}, {}) = {}", fmt(m), fmt(n), g.d),
                 format!(
@@ -627,25 +624,31 @@ pub fn DefChecker() -> impl IntoView {
         Outcome::Ok(r) => {
             let list = r.list.map(|l| {
                 let ring = l.ring;
-                let shown = l.items.len().min(60);
-                let hidden = l.items.len() - shown;
-                let chips = l.items[..shown]
+                let total = l.items.len();
+                let (shown, hidden) = if total > 60 { (59, total - 60) } else { (total, 0) };
+                let mut visible: Vec<u64> = l.items[..shown].to_vec();
+                if hidden > 0 {
+                    visible.push(l.items[total - 1]);
+                }
+                let last = visible.len() - 1;
+                let chips = visible
                     .iter()
-                    .map(|&v| {
+                    .enumerate()
+                    .map(|(idx, &v)| {
                         let ringed = ring == Some(v);
+                        let gap = (hidden > 0 && idx == last).then(|| view! { <span class="lab-note">{format!(" … ({hidden} more) … ")}</span> });
                         let style = if ringed {
                             "display:inline-block;min-width:1.6em;text-align:center;padding:2px 8px;margin:3px;border:3px solid #1f6f50;border-radius:999px;font-weight:700;"
                         } else {
                             "display:inline-block;min-width:1.6em;text-align:center;padding:2px 8px;margin:3px;border:1px solid #c9c3b6;border-radius:999px;"
                         };
-                        view! { <span style=style data-ring=ringed.to_string()>{v}</span> }
+                        view! { {gap}<span style=style data-ring=ringed.to_string()>{v}</span> }
                     })
                     .collect_view();
-                let more = (hidden > 0).then(|| view! { <span class="lab-note">{format!(" … and {hidden} more")}</span> });
                 view! {
                     <div data-testid="def-checker-divisors" role="group" aria-label=l.title.clone()>
                         <p class="lab-note">{l.title.clone()}{ring.map(|d| format!(" (ringed: the largest, {d})"))}</p>
-                        <p>{chips}{more}</p>
+                        <p>{chips}</p>
                     </div>
                 }
             });
