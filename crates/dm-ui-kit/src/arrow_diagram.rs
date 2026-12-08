@@ -3,7 +3,8 @@
 //!
 //! Labels are plain text (not TeX); long labels are shortened on screen and shown in full in the
 //! `aria-label` and the `<title>`. Arrowheads are small polygons computed here, so they take the
-//! colour of the arrow class in every browser.
+//! colour of the arrow class in every browser. Arrows inside one column, or from the first to the
+//! third column, are straight lines and may cross other nodes.
 
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
@@ -156,14 +157,14 @@ pub fn move_node(cur: (usize, usize), counts: &[usize], key: &str) -> (usize, us
         "Home" => (c, 0),
         "End" => (c, here - 1),
         "ArrowLeft" | "ArrowRight" => {
-            let nc = if key == "ArrowLeft" {
-                c.checked_sub(1)
+            let found = if key == "ArrowLeft" {
+                (0..c).rev().find(|&k| counts[k] > 0)
             } else {
-                Some(c + 1)
+                (c + 1..counts.len()).find(|&k| counts[k] > 0)
             };
-            match nc.and_then(|nc| counts.get(nc).map(|&n| (nc, n))) {
-                Some((nc, n)) if n > 0 => (nc, i.min(n - 1)),
-                _ => (c, i),
+            match found {
+                Some(nc) => (nc, i.min(counts[nc] - 1)),
+                None => (c, i),
             }
         }
         _ => (c, i),
@@ -236,27 +237,26 @@ pub fn ArrowDiagram(
         })
         .collect_view();
 
-    let focus_node = {
-        let testid = testid.clone();
-        move |c: usize, i: usize| {
-            let sel = format!("[data-testid=\"{testid}-node-{c}-{i}\"]");
-            if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
-                if let Ok(Some(el)) = doc.query_selector(&sel) {
-                    if let Ok(el) = el.dyn_into::<web_sys::SvgElement>() {
-                        let _ = el.focus();
-                    }
-                }
+    // Focus the node `(c, i)` of the diagram that contains the event's target.
+    let focus_node = |ev: &web_sys::KeyboardEvent, c: usize, i: usize| {
+        let root = ev
+            .current_target()
+            .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
+            .and_then(|e| e.closest("svg").ok().flatten());
+        let sel = format!("[data-node=\"{c},{i}\"]");
+        if let Some(Ok(Some(el))) = root.map(|r| r.query_selector(&sel)) {
+            if let Ok(el) = el.dyn_into::<web_sys::SvgElement>() {
+                let _ = el.focus();
             }
         }
     };
 
-    let node_views =
-        columns
-            .iter()
-            .enumerate()
-            .flat_map(|(c, col)| {
-                let count = col.len();
-                col.iter()
+    let node_views = columns
+        .iter()
+        .enumerate()
+        .flat_map(|(c, col)| {
+            let count = col.len();
+            col.iter()
                 .enumerate()
                 .map(|(i, node)| {
                     let (x, y) = node_center(ncols, c, i, count);
@@ -268,11 +268,18 @@ pub fn ArrowDiagram(
                         (x, y + NODE_R + 16.0, "middle")
                     };
                     let counts = counts.clone();
-                    let focus_node = focus_node.clone();
                     let shown = truncate_label(&node.label_tex, LABEL_MAX);
-                    let full = node.label_tex.clone();
+                    let title = if node.aria.is_empty() {
+                        node.label_tex.clone()
+                    } else {
+                        node.aria.clone()
+                    };
                     let aria = node.aria.clone();
-                    let role = if interactive { "button" } else { "presentation" };
+                    let role = if interactive {
+                        "button"
+                    } else {
+                        "presentation"
+                    };
                     let tab = move || {
                         if interactive {
                             Some(if active.get() == (c, i) { "0" } else { "-1" })
@@ -316,21 +323,21 @@ pub fn ArrowDiagram(
                                         ev.prevent_default();
                                         let (nc, ni) = move_node((c, i), &counts, &key);
                                         active.set((nc, ni));
-                                        focus_node(nc, ni);
+                                        focus_node(&ev, nc, ni);
                                     }
                                     _ => {}
                                 }
                             }
                         >
-                            <title>{full}</title>
+                            <title>{title}</title>
                             <circle cx=fnum(x) cy=fnum(y) r=fnum(NODE_R) />
                             <text x=fnum(tx) y=fnum(ty) text-anchor=anchor>{shown}</text>
                         </g>
                     }
                 })
                 .collect::<Vec<_>>()
-            })
-            .collect_view();
+        })
+        .collect_view();
 
     let arrow_testid = testid.clone();
     let arrow_counts = counts.clone();
@@ -474,6 +481,8 @@ mod tests {
         assert_eq!(move_node((1, 0), &counts, "End"), (1, 2));
         assert_eq!(move_node((0, 2), &[3, 1], "ArrowRight"), (1, 0));
         assert_eq!(move_node((0, 1), &[3, 0], "ArrowRight"), (0, 1));
+        assert_eq!(move_node((0, 1), &[3, 0, 2], "ArrowRight"), (2, 1));
+        assert_eq!(move_node((2, 1), &[3, 0, 2], "ArrowLeft"), (0, 1));
         assert_eq!(move_node((9, 9), &counts, "ArrowDown"), (9, 9));
         assert_eq!(move_node((0, 9), &counts, "x"), (0, 2));
         assert_eq!(move_node((0, 0), &[], "ArrowDown"), (0, 0));

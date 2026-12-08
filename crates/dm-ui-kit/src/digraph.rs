@@ -20,7 +20,8 @@ const LOOP_R: f64 = 12.0;
 const BEND: f64 = 22.0;
 const NODE_LABEL_MAX: usize = 4;
 
-/// A node of the digraph (label shown inside the dot).
+/// A node of the digraph (label shown inside the dot). `RelationDigraph` takes plain
+/// `labels: Vec<String>`; this type is for callers that keep node data.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DigraphNode {
     pub label: String,
@@ -214,16 +215,16 @@ pub fn RelationDigraph(
     let interactive = on_node.is_some();
     let svg_role = if interactive && n > 0 { "group" } else { "img" };
 
-    let focus_node = {
-        let testid = testid.clone();
-        move |i: usize| {
-            let sel = format!("[data-testid=\"{testid}-node-{i}\"]");
-            if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
-                if let Ok(Some(el)) = doc.query_selector(&sel) {
-                    if let Ok(el) = el.dyn_into::<web_sys::SvgElement>() {
-                        let _ = el.focus();
-                    }
-                }
+    // Focus node `i` of the diagram that contains the event's target.
+    let focus_node = |ev: &web_sys::KeyboardEvent, i: usize| {
+        let root = ev
+            .current_target()
+            .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
+            .and_then(|e| e.closest("svg").ok().flatten());
+        let sel = format!("[data-node=\"{i}\"]");
+        if let Some(Ok(Some(el))) = root.map(|r| r.query_selector(&sel)) {
+            if let Ok(el) = el.dyn_into::<web_sys::SvgElement>() {
+                let _ = el.focus();
             }
         }
     };
@@ -231,7 +232,6 @@ pub fn RelationDigraph(
     let node_views = (0..n)
         .map(|i| {
             let (x, y) = pos[i];
-            let focus_node = focus_node.clone();
             let shown = truncate_label(&names[i], NODE_LABEL_MAX);
             let full = names[i].clone();
             let role = if interactive { "button" } else { "presentation" };
@@ -255,6 +255,7 @@ pub fn RelationDigraph(
                     aria-label=format!("Node {}", full)
                     tabindex=tab
                     data-testid=format!("{}-node-{i}", testid)
+                    data-node=i.to_string()
                     on:focus=move |_| active.set(i)
                     on:click=move |_| activate()
                     on:keydown=move |ev| {
@@ -271,7 +272,7 @@ pub fn RelationDigraph(
                                 ev.prevent_default();
                                 let next = move_index(i, n, &key);
                                 active.set(next);
-                                focus_node(next);
+                                focus_node(&ev, next);
                             }
                             _ => {}
                         }
