@@ -1,1 +1,29 @@
-//! Shared UI.
+//! dm-ui-kit: the shared Leptos UI of Discrete Math Lab.
+//!
+//! * [`Math`], [`RichText`], [`rich_text`]: KaTeX typesetting of `$...$` text.
+//! * [`LessonView`]: renders a section's lesson blocks.
+//! * [`PuzzleWidget`], [`PracticeWidget`]: interactive puzzle and practice.
+//! * [`LabFrame`], [`WhyPanel`]: the frame every lab uses.
+//! * [`svg::NumberLine`]: an SVG number line.
+//! * [`Progress`]: progress in localStorage, provided through context.
+
+mod katex;
+mod lab;
+mod lesson;
+mod math;
+mod practice;
+mod progress;
+mod puzzle;
+pub mod svg;
+
+pub use lab::{LabFrame, WhyPanel};
+pub use lesson::{LabResolver, LessonView};
+pub use math::{rich_text, Math, RichText};
+pub use practice::PracticeWidget;
+pub use progress::Progress;
+pub use puzzle::PuzzleWidget;
+
+/// Parses a typed integer for labs: trims, accepts `+` and the Unicode minus.
+pub fn parse_lab_int(text: &str) -> Option<i64> {
+    dm_kit::practice::parse_int(text).ok()
+}

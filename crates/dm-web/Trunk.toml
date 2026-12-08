@@ -1,0 +1,14 @@
+# Run trunk in this directory:
+#   trunk build            -> ./dist (index.html at its root)
+#   trunk serve --port N   -> http://127.0.0.1:N
+
+[build]
+target = "index.html"
+dist = "dist"
+# Relative URLs: dist works from any path and from the desktop shell custom protocol.
+public_url = "./"
+
+[serve]
+addresses = ["127.0.0.1"]
+port = 8110
+open = false

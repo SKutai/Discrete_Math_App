@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Discrete Math Lab</title>
+    <!-- KaTeX is vendored (assets/katex) and copied to dist/katex: no CDN at runtime. -->
+    <link data-trunk rel="copy-dir" href="assets/katex" />
+    <link rel="stylesheet" href="katex/katex.min.css" />
+    <!-- Classic (blocking) script: defines the global `katex` before the wasm module runs. -->
+    <script src="katex/katex.min.js"></script>
+    <link data-trunk rel="css" href="style.css" />
+    <link data-trunk rel="rust" data-bin="dm-web" />
+  </head>
+  <body></body>
+</html>
