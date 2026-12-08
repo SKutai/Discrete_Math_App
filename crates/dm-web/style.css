@@ -73,14 +73,18 @@ input { background: var(--panel); color: var(--ink); }
 .brand { display: block; font-weight: 700; font-size: 1.1rem; margin: 0 8px 14px; color: var(--ink); text-decoration: none; }
 .chapter-title { margin: 14px 8px 6px; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .sidebar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.sidebar li a { display: grid; grid-template-columns: 34px 1fr 16px; gap: 6px; padding: 7px 8px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+.sidebar li a { display: grid; grid-template-columns: 48px 1fr 16px; gap: 6px; padding: 7px 8px; border-radius: 8px; color: var(--ink); text-decoration: none; }
 .sidebar li a:hover { background: var(--hover); }
 .sidebar li a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .sec-num { color: var(--muted); font-variant-numeric: tabular-nums; }
+.sidebar .sec-num { padding-right: 8px; white-space: nowrap; }
+.sidebar .sec-title { min-width: 0; overflow-wrap: anywhere; }
 .done { color: var(--ok); font-weight: 700; }
 
 /* Content */
-.content { padding: 24px 40px 80px; max-width: 1000px; }
+.content { padding: 24px 40px 80px; max-width: 1000px; min-width: 0; }
+.katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.section-progress { margin: 0 0 12px; color: var(--muted); font-size: 0.9rem; }
 .content:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 h1 { font-size: 1.7rem; margin: 4px 0 12px; }
 h3 { margin: 0 0 8px; }
@@ -122,6 +126,7 @@ h3 { margin: 0 0 8px; }
 .lab-note { color: var(--muted); font-size: 0.9rem; }
 .verdict { margin: 8px 0; font-weight: 600; }
 .why { margin-top: 12px; padding: 10px 14px; background: var(--ok-soft); border-radius: 8px; }
+.why p { overflow-wrap: anywhere; }
 .why h4 { margin: 0 0 4px; color: var(--ok); }
 
 /* Number line */
@@ -155,7 +160,13 @@ button:disabled { opacity: 0.45; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 button.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
 .actions { display: flex; gap: 8px; margin-top: 12px; }
-.option { display: flex; gap: 8px; align-items: baseline; margin: 6px 0; }
+/* Inline flow, not flex: an option mixes text and inline math, and as flex items every run of
+   text and every formula became its own non-wrapping column (page-wide overflow on #/s/4.1.1). */
+.option { display: block; margin: 6px 0; }
+.option input { margin-right: 8px; }
+/* Long inline formulas (a relation written out as one set, say) cannot wrap: scroll that block
+   sideways instead of widening the whole page. Vertical padding keeps tall formulas unclipped. */
+.question-prompt, .block-body { overflow-x: auto; overflow-y: hidden; padding-top: 3px; padding-bottom: 3px; }
 .typed { display: grid; gap: 4px; }
 .typed input { width: 260px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; }
 .hint { color: var(--muted); font-size: 0.9rem; }
