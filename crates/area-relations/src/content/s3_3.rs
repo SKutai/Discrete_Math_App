@@ -11,17 +11,19 @@
 use std::collections::BTreeSet;
 
 use dm_kit::lesson::ResultKind;
-use dm_kit::practice::{Grade, Question, QuestionKind};
+use dm_kit::practice::{parse_int, Grade, Question, QuestionKind};
 use dm_kit::puzzle::{Distractor, Puzzle, Step};
 use dm_kit::{Block, Cite, LabInfo, PracticeGen, Rng, SectionBundle};
 
 use crate::engine::{
-    check_partition, classes, relation_from_partition, same_partition, Partition,
+    check_partition, classes, relation_from_partition, same_partition, zn_add, zn_mul, Partition,
     PartitionViolation,
 };
 
 pub const SECTION: &str = "3.3";
 pub const LAB_RELATION_PARTITION: &str = "relation-partition";
+pub const LAB_PARTITION_CHECKER: &str = "partition-checker";
+pub const LAB_ZN_TABLES: &str = "zn-tables";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -31,12 +33,28 @@ pub fn section() -> SectionBundle {
         title: "Partitions",
         pages: (76, 79),
         lesson: lesson(),
-        labs: vec![LabInfo {
-            id: LAB_RELATION_PARTITION,
-            title: "Relation and partition",
-            description: r"Edit a relation on a small set and see whether it is an equivalence relation: if so, its classes appear as coloured blocks, and if not, the failing property is shown with a witness. In the other direction, move elements between blocks and watch the induced relation and its number of pairs $\sum_{A \in \Lambda} |A|^2$.",
-        }],
-        puzzles: vec![classes_partition(), partition_equivalence()],
+        labs: vec![
+            LabInfo {
+                id: LAB_RELATION_PARTITION,
+                title: "Relation and partition",
+                description: r"Edit a relation on a small set and see whether it is an equivalence relation: if so, its classes appear as coloured blocks, and if not, the failing property is shown with a witness. In the other direction, move elements between blocks and watch the induced relation and its number of pairs $\sum_{A \in \Lambda} |A|^2$.",
+            },
+            LabInfo {
+                id: LAB_PARTITION_CHECKER,
+                title: "Partition checker",
+                description: r"Choose a set $S$ and type a collection $\Lambda$ of blocks. The checker tests the three conditions of the definition of a partition and names every violation: an empty block, a block that is not a subset of $S$ (with the element that sticks out), two blocks that overlap (with a shared element), and elements of $S$ that no block contains.",
+            },
+            LabInfo {
+                id: LAB_ZN_TABLES,
+                title: "Addition and multiplication tables",
+                description: r"The addition and multiplication tables of $\mathbb{Z}_n$ for $n \le 12$, with representatives $0, \dots, n-1$. In the multiplication table the nonzero classes whose product is $[0]$ (zero divisors, an extra, not in the notes) are highlighted. Click a cell to see its computation.",
+            },
+        ],
+        puzzles: vec![
+            classes_partition(),
+            partition_equivalence(),
+            zn_addition_well_defined(),
+        ],
         practice: vec![
             PracticeGen {
                 id: "induced-partition",
@@ -52,6 +70,11 @@ pub fn section() -> SectionBundle {
                 id: "is-partition",
                 title: "Is it a partition?",
                 generate: gen_is_partition,
+            },
+            PracticeGen {
+                id: "zn-arithmetic",
+                title: "Arithmetic modulo n",
+                generate: gen_zn_arithmetic,
             },
         ],
     }
@@ -72,11 +95,11 @@ fn lesson() -> Vec<Block> {
         Block::heading("Partitions"),
         Block::definition(
             "Pairwise disjoint; partition",
-            r"Let $\Lambda$ be a collection of sets. Call its members pairwise disjoint when two different members never share an element. $\Lambda$ is a partition of a set $S$ when every member is a subset of $S$, distinct members never share an element, and every element of $S$ lies in some member (so $\bigcup_{A \in \Lambda} A = S$).",
+            r"Let $\Lambda$ be a collection of sets. Call its members pairwise disjoint when two different members never share an element. $\Lambda$ is a partition of a set $S$ when every member is a subset of $S$, distinct members never share an element, and every element of $S$ lies in some member (so $\bigcup_{A \in \Lambda} A = S$). (The notes word disjointness for every distinct pair $A, B \in \Lambda$ as: $A \cap B \ne \varnothing$ if and only if $A = B$.)",
         )
         .cite(Cite::item(SECTION, "Definition 3.3.0.2", 76)),
         Block::paragraph(
-            r"Unpacking: for distinct $A$ and $B$ the statement $A = B$ is false, so the “if and only if” says that $A \cap B \ne \varnothing$ is false too, that is, $A \cap B = \varnothing$. A collection $\Lambda$ of sets is therefore a partition of $S$ exactly when three things hold: (i) every member of $\Lambda$ is a subset of $S$; (ii) any two different members share no element; (iii) every element of $S$ lies in some member. The members of $\Lambda$ are called blocks. The collection may be finite or infinite: the congruence classes of an integer modulus are infinite sets, and there are finitely many of them.",
+            r"Unpacking the “if and only if” in the parenthetical form above: for distinct $A$ and $B$ the statement $A = B$ is false, so the equivalence says that $A \cap B \ne \varnothing$ is false too, that is, $A \cap B = \varnothing$. A collection $\Lambda$ of sets is therefore a partition of $S$ exactly when three things hold: (i) every member of $\Lambda$ is a subset of $S$; (ii) any two different members share no element; (iii) every element of $S$ lies in some member. The members of $\Lambda$ are called blocks. The collection may be finite or infinite: the congruence classes of an integer modulus are infinite sets, and there are finitely many of them.",
         )
         .cite(Cite::item(SECTION, "Definition 3.3.0.2", 76)),
         Block::remark(
@@ -125,6 +148,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Example 3.3.0.5", 77)),
         Block::lab(LAB_RELATION_PARTITION),
+        Block::lab(LAB_PARTITION_CHECKER),
         Block::heading("Congruence classes"),
         Block::paragraph(
             r"For an integer $n > 0$, congruence modulo $n$ is an equivalence relation, so by Proposition 3.3.0.3 its classes, called congruence classes, partition $\mathbb{Z}$. The set $\mathbb{Z}_n$ of these classes is a partition of $\mathbb{Z}$ with exactly $n$ blocks, $[0]_n, \dots, [n-1]_n$.",
@@ -143,10 +167,12 @@ fn lesson() -> Vec<Block> {
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 3.3.0.6", 77)),
+        Block::puzzle("zn-addition-well-defined"),
         Block::paragraph(
             r"Multiplication of classes, $[a] \cdot [b] := [a \cdot b]$, is handled by the same method (fix representatives, write the differences as multiples of $n$, and show the products differ by a multiple of $n$); you can try it as a challenge. For example modulo $7$: $[3] + [5] = [8] = [1]$, and replacing $3$ by $10$ and $5$ by $-2$ gives $[10 + (-2)] = [8] = [1]$ again.",
         )
         .cite(Cite::section(SECTION, 78)),
+        Block::lab(LAB_ZN_TABLES),
         Block::heading("Common mistakes"),
         Block::pitfall(
             r"Having the blocks disjoint is not enough: they must also cover $S$. And covering is not enough: they must not overlap. A collection can fail either way, or have a block that sticks out of $S$.",
@@ -159,6 +185,7 @@ fn lesson() -> Vec<Block> {
         Block::practice("induced-partition"),
         Block::practice("induced-relation"),
         Block::practice("is-partition"),
+        Block::practice("zn-arithmetic"),
     ]
 }
 
@@ -275,6 +302,59 @@ fn partition_equivalence() -> Puzzle {
                 id: "blocks-disjoint",
                 text: r"The blocks of a partition are disjoint, so $A \cap B = \varnothing$.",
                 why: r"Only distinct blocks are disjoint, and here $y$ lies in both $A$ and $B$, so $A \cap B \ne \varnothing$. Disjointness then forces $A$ and $B$ to be the same block rather than giving an empty intersection.",
+            },
+        ],
+    }
+}
+
+fn zn_addition_well_defined() -> Puzzle {
+    Puzzle {
+        id: "zn-addition-well-defined",
+        title: "Addition of classes is well-defined",
+        claim: r"Let $n > 0$. If $[a] = [a']$ and $[b] = [b']$ in $\mathbb{Z}_n$, then $[a + b] = [a' + b']$, so the rule $[a] + [b] := [a + b]$ gives the same class whichever representatives are used.",
+        cite: Some(Cite::item(SECTION, "Proposition 3.3.0.6", 77)),
+        steps: vec![
+            Step {
+                id: "assume",
+                text: r"Assume $[a] = [a']$ and $[b] = [b']$ in $\mathbb{Z}_n$. We must show $[a + b] = [a' + b']$: the sum may not depend on the representatives chosen.",
+                after: &[],
+            },
+            Step {
+                id: "congruent",
+                text: r"Two classes are equal exactly when their representatives are congruent (Proposition 3.2.0.7), so $a \equiv a' \mod n$ and $b \equiv b' \mod n$.",
+                after: &["assume"],
+            },
+            Step {
+                id: "multiples",
+                text: r"By the definition of congruence there are integers $k$ and $\ell$ with $a - a' = nk$ and $b - b' = n\ell$.",
+                after: &["congruent"],
+            },
+            Step {
+                id: "add",
+                text: r"Adding the two equations, $(a + b) - (a' + b') = (a - a') + (b - b') = nk + n\ell = n(k + \ell)$.",
+                after: &["multiples"],
+            },
+            Step {
+                id: "integer",
+                text: r"Since $k + \ell$ is an integer, $n$ divides $(a + b) - (a' + b')$, that is, $a + b \equiv a' + b' \mod n$.",
+                after: &["add"],
+            },
+            Step {
+                id: "conclude",
+                text: r"Using Proposition 3.2.0.7 once more, congruent representatives give equal classes: $[a + b] = [a' + b']$.",
+                after: &["integer"],
+            },
+        ],
+        distractors: vec![
+            Distractor {
+                id: "equal-representatives",
+                text: r"Since $[a] = [a']$ and $[b] = [b']$, we have $a = a'$ and $b = b'$, so $a + b = a' + b'$ and the two sums are trivially equal.",
+                why: r"Equal classes do not mean equal representatives. Modulo $5$ we have $[2] = [7]$ although $2 \ne 7$. The whole point of well-definedness is that different representatives may be used, so the proof may only use that they are congruent.",
+            },
+            Distractor {
+                id: "one-example",
+                text: r"Modulo $7$, take $a = 3$, $b = 5$ and $a' = 10$, $b' = -2$: both sums are congruent to $1$, so the addition is well-defined.",
+                why: r"One numerical check shows that the rule works for those representatives only. Well-definedness is a claim about every choice of representatives, so it needs an argument that does not depend on particular numbers.",
             },
         ],
     }
@@ -835,6 +915,85 @@ fn gen_is_partition(seed: u64) -> Question {
     }
 }
 
+// ---------------------------------------------------------------- G3.4
+
+fn paren(x: i64) -> String {
+    if x < 0 {
+        format!("({x})")
+    } else {
+        x.to_string()
+    }
+}
+
+/// `(a, b, n, is_sum)`: `n` in `2..=12`, `a, b` in `-30..=30`; the raw result `a + b` or `a * b`
+/// leaves `0..n` in most seeds (and always when a negative is involved).
+fn zn_parts(seed: u64) -> (i64, i64, i64, bool) {
+    let mut rng = Rng::new(seed.wrapping_add(7000));
+    let n = rng.range(2, 12);
+    let is_sum = rng.coin();
+    let a = rng.range(-30, 30);
+    let b = rng.range(-30, 30);
+    (a, b, n, is_sum)
+}
+
+fn gen_zn_arithmetic(seed: u64) -> Question {
+    let (a, b, n, is_sum) = zn_parts(seed);
+    let (op_tex, raw, r, cite) = if is_sum {
+        (
+            "+",
+            a + b,
+            zn_add(a, b, n).unwrap_or(0),
+            "Notes §3.3, Proposition 3.3.0.6, pp. 77-78",
+        )
+    } else {
+        (
+            r"\cdot",
+            a * b,
+            zn_mul(a, b, n).unwrap_or(0),
+            "Notes §3.3, p. 78 and Exercise 3.3.1.2",
+        )
+    };
+    let k = (raw - r) / n;
+    let explanation = format!(
+        r"By the definition of the operation, $[{a}]_{{{n}}} {op_tex} [{b}]_{{{n}}} = [{raw}]_{{{n}}}$ ({cite}). Since ${raw} = {} \cdot {n} + {r}$ with $0 \le {r} < {n}$, we get ${raw} \equiv {r} \mod {n}$, so the result is $[{r}]_{{{n}}}$.",
+        paren(k)
+    );
+    let ok_text = explanation.clone();
+    let prompt = format!(
+        r"In $\mathbb{{Z}}_{{{n}}}$ compute $[{a}] {op_tex} [{b}]$ (with $n = {n}$). The answer is a class $[r]$ with $0 \le r < {n}$. Type that one integer $r$.",
+    );
+    let mut q = Question::custom(prompt, r.to_string(), explanation, move |text| {
+        let x = match parse_int(text) {
+            Ok(x) => x,
+            Err(_) => return unreadable("Type a single integer, for example 4."),
+        };
+        let in_range = (0..n).contains(&x);
+        let same_class = (x as i128 - raw as i128).rem_euclid(n as i128) == 0;
+        if in_range && same_class {
+            return Grade {
+                correct: true,
+                feedback: format!("Correct. {ok_text}"),
+            };
+        }
+        let why = if same_class {
+            format!(
+                "{x} names the right class, but the answer must be the representative from $0$ to ${}$ (reduce modulo {n}), and {x} is outside that range.",
+                n - 1
+            )
+        } else {
+            format!("{x} is not in the class of {raw} modulo {n}.")
+        };
+        Grade {
+            correct: false,
+            feedback: format!("Not quite. {why} The answer is {r}. {ok_text}"),
+        }
+    });
+    if let QuestionKind::Custom { format_hint, .. } = &mut q.kind {
+        *format_hint = Some("Type one integer between 0 and n - 1.");
+    }
+    q
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -925,6 +1084,34 @@ mod tests {
             let mut v: Vec<&str> = order.to_vec();
             v.insert(4, d);
             assert!(!q.check(&v).solved, "{d}");
+        }
+
+        let w = zn_addition_well_defined();
+        let order = [
+            "assume",
+            "congruent",
+            "multiples",
+            "add",
+            "integer",
+            "conclude",
+        ];
+        assert!(w.check(&order).solved);
+        // The chain is strict: adding before the multiples exist is refused.
+        assert!(
+            !w.check(&[
+                "assume",
+                "congruent",
+                "add",
+                "multiples",
+                "integer",
+                "conclude"
+            ])
+            .solved
+        );
+        for d in ["equal-representatives", "one-example"] {
+            let mut v: Vec<&str> = order.to_vec();
+            v.insert(2, d);
+            assert!(!w.check(&v).solved, "{d}");
         }
     }
 
@@ -1225,8 +1412,10 @@ mod tests {
         }
         let s = section();
         assert!(s.lab(LAB_RELATION_PARTITION).is_some());
-        assert_eq!(s.puzzles.len(), 2);
-        assert_eq!(s.practice.len(), 3);
+        assert!(s.lab(LAB_PARTITION_CHECKER).is_some());
+        assert!(s.lab(LAB_ZN_TABLES).is_some());
+        assert_eq!(s.puzzles.len(), 3);
+        assert_eq!(s.practice.len(), 4);
     }
 
     #[test]
@@ -1282,6 +1471,80 @@ mod tests {
             check_partition(4, &[vec![0, 1], vec![2, 3, 4]]).unwrap_err()[..],
             [PartitionViolation::NotSubset { elem: 4, .. }]
         ));
+    }
+
+    #[test]
+    fn g34_grades_zn_arithmetic_against_the_engine() {
+        let g = section()
+            .practice
+            .into_iter()
+            .find(|g| g.id == "zn-arithmetic")
+            .unwrap();
+        let (mut sums, mut prods, mut neg) = (0, 0, 0);
+        for seed in 0..400u64 {
+            let q = (g.generate)(seed);
+            let (a, b, n, is_sum) = zn_parts(seed);
+            assert!((2..=12).contains(&n) && (-30..=30).contains(&a) && (-30..=30).contains(&b));
+            let want = if is_sum {
+                zn_add(a, b, n)
+            } else {
+                zn_mul(a, b, n)
+            }
+            .unwrap();
+            assert!((0..n).contains(&want));
+            if is_sum {
+                sums += 1
+            } else {
+                prods += 1
+            }
+            if a < 0 || b < 0 {
+                neg += 1
+            }
+            assert!(q.grade_text(&want.to_string()).correct, "{seed}");
+            assert!(q.grade_text(&format!(" +{want} ")).correct, "{seed}");
+            // every other integer in a wide range is wrong; the right class outside 0..n gets a hint
+            for x in -40..=40i64 {
+                let gr = q.grade_text(&x.to_string());
+                assert_eq!(gr.correct, x == want, "{seed} {x}");
+                if !gr.correct {
+                    assert!(gr.feedback.starts_with("Not quite."));
+                    if (x - want).rem_euclid(n) == 0 {
+                        assert!(gr.feedback.contains("reduce modulo"), "{}", gr.feedback);
+                    }
+                }
+            }
+            for bad in ["", "abc", "1.5", "1e3", "99999999999999999999999999", "[3]"] {
+                let gr = q.grade_text(bad);
+                assert!(
+                    !gr.correct && gr.feedback.starts_with("Could not read"),
+                    "{bad}"
+                );
+            }
+            assert!(!q.prompt.contains("--"));
+        }
+        assert!(sums > 100 && prods > 100 && neg > 200);
+    }
+
+    #[test]
+    fn g34_explanation_arithmetic_is_true_for_many_seeds() {
+        for seed in 0..5000u64 {
+            let q = gen_zn_arithmetic(seed);
+            let (a, b, n, is_sum) = zn_parts(seed);
+            let raw = if is_sum { a + b } else { a * b };
+            let r = raw.rem_euclid(n);
+            assert!(q.grade_text(&r.to_string()).correct, "{seed}");
+            let k = (raw - r) / n;
+            assert_eq!(k * n + r, raw);
+            let want = format!("${raw} = {} \\cdot {n} + {r}$", paren(k));
+            let g = q.grade_text(&r.to_string());
+            assert!(g.feedback.contains(&want), "{seed}: {}", g.feedback);
+            let cite = if is_sum {
+                "Proposition 3.3.0.6"
+            } else {
+                "Exercise 3.3.1.2"
+            };
+            assert!(g.feedback.contains(cite), "{seed}");
+        }
     }
 
     #[test]

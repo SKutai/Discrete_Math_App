@@ -81,6 +81,43 @@ fn parse_side(
     end: usize,
     what: &str,
 ) -> Result<Relation, ClaimError> {
+    let (mut start, mut end) = (start, end);
+    // Trim one trailing comma ("If H, then K").
+    let mut e2 = end;
+    while e2 > start && chars[e2 - 1].is_whitespace() {
+        e2 -= 1;
+    }
+    if e2 > start && chars[e2 - 1] == ',' {
+        end = e2 - 1;
+    }
+    // Strip one pair of brackets around the whole statement.
+    let mut s2 = start;
+    while s2 < end && chars[s2].is_whitespace() {
+        s2 += 1;
+    }
+    let mut e3 = end;
+    while e3 > s2 && chars[e3 - 1].is_whitespace() {
+        e3 -= 1;
+    }
+    if e3 > s2 + 1 && chars[s2] == '(' && chars[e3 - 1] == ')' {
+        let mut depth = 0i32;
+        let mut wraps = true;
+        for (i, &c) in chars.iter().enumerate().take(e3).skip(s2) {
+            if c == '(' {
+                depth += 1;
+            } else if c == ')' {
+                depth -= 1;
+                if depth == 0 && i != e3 - 1 {
+                    wraps = false;
+                    break;
+                }
+            }
+        }
+        if wraps && depth == 0 {
+            start = s2 + 1;
+            end = e3 - 1;
+        }
+    }
     let text: String = chars[start..end].iter().collect();
     if text.trim().is_empty() {
         return Err(err(
@@ -328,9 +365,9 @@ mod tests {
         assert_eq!(Triple::nth(8).b, set(&[1]));
         // identically true hypothesis: all 512 satisfy it
         assert_eq!(run("A = A ⇒ A ⊆ A").hyp_true, 512);
-        // a hypothesis that never holds
+        // a hypothesis that holds only for A = ∅
         let r = run("A ⊆ B ∩ ∅ ⇒ ∅ ⊆ ∅");
-        assert!(r.hyp_true < 512);
+        assert_eq!(r.hyp_true, 64);
     }
 
     #[test]
