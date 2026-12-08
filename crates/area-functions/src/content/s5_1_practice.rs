@@ -182,7 +182,7 @@ pub fn gen_classify(seed: u64) -> Question {
         correct.insert(2);
     }
     let inj = match c.collision {
-        None => "no two inputs share an output, so $f$ is injective".to_string(),
+        None => "No two inputs share an output, so $f$ is injective".to_string(),
         Some((a, b, v)) => format!(
             "$f({}) = f({}) = {}$ but ${} \\ne {}$, so $f$ is not injective",
             a + 1,

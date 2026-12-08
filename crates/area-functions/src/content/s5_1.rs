@@ -351,7 +351,7 @@ fn shift() -> Puzzle {
             Step {
                 id: "zero-target",
                 text: r"Not surjective: $0 \in \mathbb N$, so $0$ is an element of the codomain that we must test.",
-                after: &["inj-done"],
+                after: &[],
             },
             Step {
                 id: "no-preimage",
@@ -419,7 +419,7 @@ fn halving() -> Puzzle {
             Step {
                 id: "noninj-pick",
                 text: r"Not injective: we compare the inputs $1$ and $2$.",
-                after: &["surj-check"],
+                after: &["wd"],
             },
             Step {
                 id: "val-one",
@@ -499,66 +499,97 @@ mod tests {
     }
 
     #[test]
-    fn shift_and_halving_accept_every_valid_order() {
-        // Each half is one block: no order may interleave the two halves.
+    fn shift_and_halving_accept_both_block_orders() {
+        // The two halves of each proof are independent, so either may come first.
         let t = shift();
-        assert_eq!(
-            crate::content::accepted_orders(&t),
-            vec![vec![
-                "inj-assume",
-                "inj-done",
-                "zero-target",
-                "no-preimage",
-                "not-onto",
-                "conclude"
-            ]]
-        );
+        let inj_first = [
+            "inj-assume",
+            "inj-done",
+            "zero-target",
+            "no-preimage",
+            "not-onto",
+            "conclude",
+        ];
+        let onto_first = [
+            "zero-target",
+            "no-preimage",
+            "not-onto",
+            "inj-assume",
+            "inj-done",
+            "conclude",
+        ];
+        assert!(t.check(&inj_first).solved);
+        assert!(t.check(&onto_first).solved);
+        // Steps inside one half keep their order, and the conclusion comes last.
         assert!(
             !t.check(&[
-                "zero-target",
-                "inj-assume",
                 "no-preimage",
-                "inj-done",
+                "zero-target",
                 "not-onto",
+                "inj-assume",
+                "inj-done",
                 "conclude"
             ])
             .solved
         );
+        assert!(!t.check(&["inj-assume", "inj-done", "conclude"]).solved);
         assert!(!t.check(&["inj-assume", "one-value"]).solved);
         assert!(!t.check(&["conclude", "inj-assume"]).solved);
+        for d in ["one-value", "infinite-onto", "four-missed"] {
+            let mut o = inj_first.to_vec();
+            o.insert(1, d);
+            assert!(!t.check(&o).solved, "distractor {d} accepted");
+        }
+        assert!(crate::content::accepted_orders(&t).len() >= 2);
+
         let q = halving();
-        let orders = crate::content::accepted_orders(&q);
-        assert_eq!(orders.len(), 2);
-        assert!(
-            q.check(&[
-                "wd",
-                "surj-assume",
-                "surj-pick",
-                "surj-check",
-                "noninj-pick",
-                "val-two",
-                "val-one",
-                "noninj-done",
-                "conclude"
-            ])
-            .solved
-        );
+        let surj_first = [
+            "wd",
+            "surj-assume",
+            "surj-pick",
+            "surj-check",
+            "noninj-pick",
+            "val-two",
+            "val-one",
+            "noninj-done",
+            "conclude",
+        ];
+        let noninj_first = [
+            "wd",
+            "noninj-pick",
+            "val-one",
+            "val-two",
+            "noninj-done",
+            "surj-assume",
+            "surj-pick",
+            "surj-check",
+            "conclude",
+        ];
+        assert!(q.check(&surj_first).solved);
+        assert!(q.check(&noninj_first).solved);
+        assert!(crate::content::accepted_orders(&q).len() >= 2);
+        // Inside a half, the order still matters; "wd" still comes first.
         assert!(
             !q.check(&[
                 "wd",
                 "surj-assume",
+                "surj-check",
+                "surj-pick",
                 "noninj-pick",
                 "val-one",
-                "surj-pick",
                 "val-two",
-                "surj-check",
                 "noninj-done",
                 "conclude"
             ])
             .solved
         );
-        assert!(!q.check(&["wd", "values-differ"]).solved);
         assert!(!q.check(&["surj-pick", "wd"]).solved);
+        for d in ["values-differ", "integer-outputs", "halves-equal"] {
+            let mut o = surj_first.to_vec();
+            o.insert(1, d);
+            assert!(!q.check(&o).solved, "distractor {d} accepted");
+        }
+        assert!(!q.check(&["wd", "values-differ"]).solved);
     }
 
     #[test]
