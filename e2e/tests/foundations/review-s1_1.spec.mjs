@@ -8,7 +8,7 @@ async function overflow(app) {
   return app.page.evaluate(() => {
     const doc = document.documentElement;
     const bad = [];
-    const sel = '[data-testid="lab-def-checker"], aside.why, .lab-results, .lab-error, [data-testid="def-checker-certificate"], [data-testid="def-checker-verdict"], [data-testid="def-checker-divisors"], .controls, .def-picker, .def-statement';
+    const sel = '[data-testid="lab-def-checker"], [data-testid="lab-def-checker"] aside.why, .lab-results, .lab-error, [data-testid="def-checker-certificate"], [data-testid="def-checker-verdict"], [data-testid="def-checker-divisors"], .controls, .def-picker, .def-statement';
     for (const el of document.querySelectorAll(sel)) {
       if (el.scrollWidth > el.clientWidth + 1) bad.push(`${el.className || el.tagName}: scroll ${el.scrollWidth} > client ${el.clientWidth}`);
     }
@@ -42,7 +42,7 @@ for (const key of [...two, ...one]) {
         expect(msg.length).toBeGreaterThan(15);
         expect(msg).not.toMatch(/undefined|NaN|panick|unwrap/i);
       } else {
-        await expect(app.page.locator('aside.why')).toBeVisible();
+        await expect(app.byTestId('lab-def-checker').locator('aside.why')).toBeVisible();
         expect((await app.text('def-checker-why-text')).length).toBeGreaterThan(20);
         expect(await app.text('def-checker-certificate')).not.toMatch(/undefined|NaN/);
       }

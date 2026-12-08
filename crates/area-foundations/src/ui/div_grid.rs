@@ -184,8 +184,8 @@ fn DivGrid() -> impl IntoView {
 
     view! {
         <LabFrame info=info>
-            <p class="lab-note">"Rows are the divisor b, columns the integer a. ✓ means b | a, a dot means b ∤ a, a dash means the statement is not defined (b = 0). Click a cell or move with the arrow keys; Home and End jump to the ends of the row."</p>
-            <div style="overflow-x:auto;">
+            <p class="lab-note">"Rows are the divisor b, columns the integer a. ✓ means b | a, a dot means b does not divide a, a dash means the statement is not defined (b = 0). Click a cell or move with the arrow keys; Home and End jump to the ends of the row."</p>
+            <div style="overflow-x:auto;max-width:100%;min-width:0;">
                 <div class="truth-grid" role="grid" data-testid="div-grid" aria-label="Divisibility grid: rows b from −6 to 6, columns a from −12 to 12"
                     style="display:block;width:max-content;">
                     <div class="grid-row" role="row">
