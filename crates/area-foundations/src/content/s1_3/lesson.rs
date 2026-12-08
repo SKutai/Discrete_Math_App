@@ -77,6 +77,7 @@ pub fn lesson() -> Vec<Block> {
             r"Take $m = 84$ and $n = 36$. The positive common divisors are $1, 2, 3, 4, 6, 12$, so $\gcd(84, 36) = 12$. One choice of coefficients is $s = 1$, $t = -2$: $$12 = 1 \cdot 84 + (-2) \cdot 36.$$ The coefficients are not unique: $s = 4$, $t = -9$ works as well, since $336 - 324 = 12$. Only $d$ is unique.",
         )
         .cite(Cite::item(SECTION, "Example 1.3.0.3", 24)),
+        Block::lab(crate::content::labs::bezout::ID),
         Block::practice("gcd-bezout"),
         Block::result(
             ResultKind::Proposition,

@@ -81,3 +81,15 @@ test('bezout: Tab order is m, n, p, q', async ({ app }) => {
     await expect(app.byTestId(id)).toBeFocused();
   }
 });
+
+test('bezout: large coprime pairs give a clean page with no failed row', async ({ app }) => {
+  await app.open(ROUTE);
+  const MIN = '-9223372036854775808', MAX = '9223372036854775807', MAXM1 = '9223372036854775806';
+  for (const [m, n] of [[MIN, MAX], [MAX, MAXM1]]) {
+    await app.fill('bezout-m', m);
+    await app.fill('bezout-n', n);
+    await expect.poll(() => app.text('bezout-d')).toBe('1');
+    expect(await app.text('bezout-family')).not.toContain('✗');
+    await app.expectClean();
+  }
+});

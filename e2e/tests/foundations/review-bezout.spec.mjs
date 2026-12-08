@@ -46,7 +46,7 @@ for (const [i, text] of strange.entries()) {
 }
 
 // FINDING B1: ui/bezout.rs:131 i128 overflow panic for large coprime inputs; unskip after fix
-test.skip('review: extremes give exact certificates', async ({ app }) => {
+test('review: extremes give exact certificates', async ({ app }) => {
   await app.open(ROUTE);
   const cases = [['-9223372036854775808', '-9223372036854775808'], ['-9223372036854775808', '9223372036854775807'], ['9223372036854775807', '9223372036854775806'], ['10000000', '10000000'], ['10000001', '5'], ['8648640', '-8648640']];
   for (const [m, n] of cases) {
@@ -103,7 +103,7 @@ test('review: p, q mode with extremes, signs and Enter', async ({ app }) => {
 });
 
 // FINDING B1 (same panic with the MIN/MAX input)
-test.skip('review: narrow viewport has no horizontal overflow', async ({ app }) => {
+test('review: narrow viewport has no horizontal overflow', async ({ app }) => {
   await app.page.setViewportSize({ width: 375, height: 800 });
   await app.open(ROUTE);
   await app.fill('bezout-m', '-9223372036854775808');
@@ -113,7 +113,7 @@ test.skip('review: narrow viewport has no horizontal overflow', async ({ app }) 
 });
 
 // FINDING M1: lesson 1.3 never embeds the bezout lab (Block::lab missing)
-test.skip('review: lab is also embedded in the lesson and typed input persists across tabs', async ({ app }) => {
+test('review: lab is also embedded in the lesson and typed input persists across tabs', async ({ app }) => {
   await app.open('#/s/1.3');
   await expect(app.byTestId('lab-bezout')).toHaveCount(1);
   await app.fill('bezout-m', '30');

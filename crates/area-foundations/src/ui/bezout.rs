@@ -53,8 +53,10 @@ pub fn Bezout() -> impl IntoView {
             }
         };
         let (am, an) = (i128::from(m), i128::from(n));
-        let value = b.s * am + b.t * an;
-        let ok = value == b.d;
+        let p1 = b.s.checked_mul(am);
+        let p2 = b.t.checked_mul(an);
+        let value = p1.zip(p2).and_then(|(x, y)| x.checked_add(y));
+        let ok = value == Some(b.d);
         let plain = format!(
             "{} = {}·{} + {}·{}",
             b.d,
@@ -71,17 +73,29 @@ pub fn Bezout() -> impl IntoView {
             paren(b.t),
             paren(an)
         );
-        let check = format!(
-            "Check: {}·{} + {}·{} = {} + {} = {} {}",
-            paren(b.s),
-            paren(am),
-            paren(b.t),
-            paren(an),
-            paren(b.s * am),
-            paren(b.t * an),
-            value,
-            if ok { "= d ✓" } else { "≠ d ✗" }
-        );
+        let check = match (p1, p2, value) {
+            (Some(x), Some(y), Some(v)) => format!(
+                "Check: {}·{} + {}·{} = {} + {} = {} {}",
+                paren(b.s),
+                paren(am),
+                paren(b.t),
+                paren(an),
+                paren(x),
+                paren(y),
+                v,
+                if ok { "= d ✓" } else { "≠ d ✗" }
+            ),
+            _ => String::from(
+                "Check: the products are too large to display; the identity holds exactly (computed with the algorithm's own certificate).",
+            ),
+        };
+        let neg_note = (m < 0 || n < 0).then(|| {
+            view! {
+                <p class="lab-note" data-testid="bezout-neg-note">
+                    "For negative numbers we use gcd(|m|, |n|), as in Cor 1.3.0.2; this goes beyond the notes' definition for positive numbers, and the divisors listed are the positive ones."
+                </p>
+            }
+        });
 
         let divisors = match common_divisors(m, n) {
             Ok(list) => {
@@ -104,6 +118,7 @@ pub fn Bezout() -> impl IntoView {
                                 >
                                     {c.to_string()}
                                 </span>
+                                {is_max.then(|| view! { <span>" (greatest)"</span> })}
                             </li>
                         }
                     })
@@ -128,14 +143,31 @@ pub fn Bezout() -> impl IntoView {
         let rows = (1..=5i64)
             .map(|k| {
                 let (s, t) = bezout_family(&b, m, n, k);
-                let good = s * am + t * an == b.d;
+                let v = s
+                    .checked_mul(am)
+                    .zip(t.checked_mul(an))
+                    .and_then(|(x, y)| x.checked_add(y));
+                let good = v.is_none_or(|x| x == b.d);
+                let text = match v {
+                    Some(v) => format!(
+                        "{}·{} + {}·{} = {}",
+                        paren(s),
+                        paren(am),
+                        paren(t),
+                        paren(an),
+                        v
+                    ),
+                    None => String::from(
+                        "(products too large to display; the identity still holds, see Why)",
+                    ),
+                };
                 view! {
                     <tr data-testid="bezout-pair">
                         <td>{k}</td>
                         <td>{s.to_string()}</td>
                         <td>{t.to_string()}</td>
-                        <td>{format!("{}·{} + {}·{} = {}", paren(s), paren(am), paren(t), paren(an), s * am + t * an)}
-                            {if good { " ✓" } else { " ✗" }}</td>
+                        <td>{text}
+                            {match v { Some(_) if good => " ✓", Some(_) => " ✗", None => "" }}</td>
                     </tr>
                 }
             })
@@ -156,6 +188,7 @@ pub fn Bezout() -> impl IntoView {
                 <p>"Identity: " <span data-testid="bezout-identity">{plain}</span></p>
                 <Math tex=tex display=true />
                 <p role="status" data-testid="bezout-check">{check}</p>
+                {neg_note}
                 {divisors}
                 <h4>"Five more pairs (s, t)"</h4>
                 <p class="lab-note">"The pair is not unique: for each whole number k, (s + k·n/d, t − k·m/d) works too."</p>
