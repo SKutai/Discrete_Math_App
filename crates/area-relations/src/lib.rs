@@ -4,6 +4,7 @@
 //! * `content`: lessons, puzzles and practice generators as dm-kit data.
 //! * `ui`: lab views (Leptos), behind the `ui` feature.
 
+pub mod checker;
 pub mod content;
 pub mod engine;
 pub mod explorer;
