@@ -9,7 +9,7 @@
 
 use dm_kit::practice::{Question, QuestionKind};
 use dm_kit::puzzle::{Distractor, Puzzle, Step};
-use dm_kit::{Block, Cite, PracticeGen, ResultKind, Rng, SectionBundle};
+use dm_kit::{Block, Cite, LabInfo, PracticeGen, ResultKind, Rng, SectionBundle};
 
 use crate::engine::eval::eval;
 use crate::engine::expr::{Expr, Mode};
@@ -21,6 +21,9 @@ use crate::engine::table::{rows, RowOrder};
 
 pub const SECTION: &str = "1.6";
 
+/// Lab id of the √2 near-miss lab.
+pub const LAB_SQRT2: &str = "sqrt2-near-miss";
+
 pub fn section() -> SectionBundle {
     SectionBundle {
         id: SECTION,
@@ -29,7 +32,11 @@ pub fn section() -> SectionBundle {
         title: "Contradiction",
         pages: (43, 46),
         lesson: lesson(),
-        labs: vec![],
+        labs: vec![LabInfo {
+            id: LAB_SQRT2,
+            title: "√2 near-miss and descent",
+            description: "Type a fraction a/b and see how far its square is from 2: the number $a^2 - 2b^2$ is never 0. Follow the contradiction argument step by step, then test which whole numbers $m$ have a rational square root.",
+        }],
         puzzles: vec![
             sqrt2_irrational(),
             irrational_times_rational(),
@@ -216,6 +223,7 @@ fn lesson() -> Vec<Block> {
             Some("Near misses"),
             example_71,
         ),
+        Block::lab(LAB_SQRT2),
         Block::puzzle("sqrt2-irrational"),
         Block::puzzle("irrational-times-rational"),
         Block::heading("No smallest positive real number"),
