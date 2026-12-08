@@ -7,7 +7,7 @@
 use std::collections::BTreeSet;
 
 use crate::lesson::{Block, BlockKind};
-use crate::practice::Question;
+use crate::practice::{Question, QuestionKind};
 use crate::puzzle::Puzzle;
 
 /// A lab listed in a section. Its view lives in the area crate's `ui` module.
@@ -131,6 +131,11 @@ impl SectionBundle {
         for g in &self.practice {
             for seed in CHECK_SEEDS {
                 let q = (g.generate)(seed);
+                p.extend(
+                    typed_question_problems(&q)
+                        .into_iter()
+                        .map(|m| format!("§{s}: practice {} seed {seed}: {m}", g.id)),
+                );
                 if !q.grade(&q.correct_answer()).correct {
                     p.push(format!(
                         "§{s}: practice {} seed {seed}: own answer graded wrong",
@@ -146,6 +151,34 @@ impl SectionBundle {
         }
         p
     }
+}
+
+/// For Custom and TokenSet questions: the sample answer must be non-empty
+/// (Custom) and accepted by `grade_text`.
+pub fn typed_question_problems(q: &Question) -> Vec<String> {
+    let mut p = Vec::new();
+    match &q.kind {
+        QuestionKind::Custom { sample_answer, .. } => {
+            if sample_answer.trim().is_empty() {
+                p.push("custom question has an empty sample_answer".to_string());
+            }
+            if !q.grade_text(sample_answer).correct {
+                p.push(format!(
+                    "custom grader rejects its sample {sample_answer:?}"
+                ));
+            }
+        }
+        QuestionKind::TokenSet { .. } => {
+            let t = q.answer_text();
+            if !q.grade_text(&t).correct {
+                p.push(format!(
+                    "token-set question rejects its own answer text {t:?}"
+                ));
+            }
+        }
+        _ => {}
+    }
+    p
 }
 
 fn dupes<'a>(s: &str, what: &str, ids: impl Iterator<Item = &'a str>, p: &mut Vec<String>) {

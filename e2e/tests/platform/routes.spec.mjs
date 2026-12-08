@@ -25,6 +25,7 @@ test.describe('every route renders cleanly', () => {
       await app.screenshot(normalizeRoute(hash));
       // the fixture additionally fails the test on console/page errors and .katex-error
       await app.expectClean();
+      await app.expectNoRawDollar(); // also run by expectClean; explicit so the sweep never loses it
     });
   }
 });

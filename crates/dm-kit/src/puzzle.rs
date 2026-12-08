@@ -52,6 +52,10 @@ pub enum StepFeedback {
     DoesNotBelong,
     /// A proof step that was not submitted.
     Missing,
+    /// In the proof and its dependencies are fine, but it belongs to a step
+    /// group whose steps are not next to each other. Only produced by
+    /// [`GroupedPuzzle::check`].
+    GroupSplit,
 }
 
 /// Result of [`Puzzle::check`].
@@ -147,6 +151,10 @@ impl Puzzle {
                 None => "This step does not belong here (it is repeated or unknown).".to_string(),
             },
             StepFeedback::Missing => "Missing: the proof needs this step.".to_string(),
+            StepFeedback::GroupSplit => {
+                "This step belongs with others that must stay together: put them next to each other."
+                    .to_string()
+            }
         }
     }
 
@@ -207,6 +215,99 @@ impl Puzzle {
             p.push(format!(
                 "puzzle {}: intended order violates its dependencies",
                 self.id
+            ));
+        }
+        p
+    }
+}
+
+/// A [`Puzzle`] plus step groups (added beside `Puzzle` so struct literals of
+/// `Puzzle` in area crates keep compiling).
+///
+/// Each group is a list of proof-step ids that must be contiguous among the
+/// learner's submitted steps. Order inside a group is governed only by the
+/// steps' `after` dependencies, and whole groups may swap when dependencies
+/// allow.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GroupedPuzzle {
+    pub puzzle: Puzzle,
+    pub groups: Vec<&'static [&'static str]>,
+}
+
+impl GroupedPuzzle {
+    pub fn new(puzzle: Puzzle) -> Self {
+        GroupedPuzzle {
+            puzzle,
+            groups: Vec::new(),
+        }
+    }
+
+    /// Builder: sets the groups.
+    pub fn with_groups(mut self, groups: Vec<&'static [&'static str]>) -> Self {
+        self.groups = groups;
+        self
+    }
+
+    /// Like [`Puzzle::check`], then marks the submitted members of every
+    /// split group (an otherwise `Correct` step) as [`StepFeedback::GroupSplit`].
+    pub fn check<S: AsRef<str>>(&self, order: &[S]) -> PuzzleCheck {
+        let mut result = self.puzzle.check(order);
+        for group in &self.groups {
+            let positions: Vec<usize> = order
+                .iter()
+                .enumerate()
+                .filter(|(_, id)| group.contains(&id.as_ref()))
+                .map(|(i, _)| i)
+                .collect();
+            let (Some(first), Some(last)) = (positions.first(), positions.last()) else {
+                continue;
+            };
+            if last - first + 1 == positions.len() {
+                continue;
+            }
+            for &i in &positions {
+                if let Some((_, f)) = result.steps.get_mut(i) {
+                    if *f == StepFeedback::Correct {
+                        *f = StepFeedback::GroupSplit;
+                    }
+                }
+            }
+        }
+        result.solved = result
+            .steps
+            .iter()
+            .all(|(_, f)| *f == StepFeedback::Correct);
+        result
+    }
+
+    /// Problems of the puzzle plus: group ids must be proof steps, groups
+    /// disjoint and non-empty, and the intended order must satisfy them.
+    pub fn problems(&self) -> Vec<String> {
+        let mut p = self.puzzle.problems();
+        let mut seen = BTreeSet::new();
+        for g in &self.groups {
+            if g.is_empty() {
+                p.push(format!("puzzle {}: empty group", self.puzzle.id));
+            }
+            for id in *g {
+                if !self.puzzle.steps.iter().any(|s| s.id == *id) {
+                    p.push(format!(
+                        "puzzle {}: group member {id} is not a proof step",
+                        self.puzzle.id
+                    ));
+                }
+                if !seen.insert(*id) {
+                    p.push(format!(
+                        "puzzle {}: step {id} is in more than one group (or twice in one)",
+                        self.puzzle.id
+                    ));
+                }
+            }
+        }
+        if !self.check(&self.puzzle.intended_order()).solved {
+            p.push(format!(
+                "puzzle {}: intended order violates its groups",
+                self.puzzle.id
             ));
         }
         p
@@ -309,6 +410,112 @@ mod tests {
         let mut q = sample();
         q.steps[1].after = &["nope"];
         assert!(q.problems().iter().any(|m| m.contains("unknown")));
+    }
+
+    fn grouped() -> GroupedPuzzle {
+        // a; then {b, c} in either order; then d.
+        GroupedPuzzle::new(sample()).with_groups(vec![&["b", "c"]])
+    }
+
+    #[test]
+    fn groups_contiguity_and_swap() {
+        let g = grouped();
+        assert!(g.problems().is_empty());
+        assert!(g.check(&["a", "b", "c", "d"]).solved);
+        assert!(g.check(&["a", "c", "b", "d"]).solved);
+        // Distractor between group members splits the group.
+        let r = g.check(&["a", "b", "x", "c", "d"]);
+        assert!(!r.solved);
+        assert_eq!(r.steps[1].1, GroupSplit);
+        assert_eq!(r.steps[3].1, GroupSplit);
+        assert!(g.puzzle.message(&GroupSplit, "b").contains("together"));
+        // Ungrouped puzzle accepts that same order's proof steps as Correct.
+        assert_eq!(
+            g.puzzle.check(&["a", "b", "x", "c", "d"]).steps[1].1,
+            Correct
+        );
+    }
+
+    #[test]
+    fn groups_whole_groups_swap() {
+        let p = Puzzle {
+            id: "g",
+            title: "t",
+            claim: "c",
+            cite: None,
+            steps: vec![
+                Step {
+                    id: "a",
+                    text: "A",
+                    after: &[],
+                },
+                Step {
+                    id: "b",
+                    text: "B",
+                    after: &[],
+                },
+                Step {
+                    id: "c",
+                    text: "C",
+                    after: &[],
+                },
+                Step {
+                    id: "d",
+                    text: "D",
+                    after: &[],
+                },
+            ],
+            distractors: vec![],
+        };
+        let g = GroupedPuzzle::new(p).with_groups(vec![&["a", "b"], &["c", "d"]]);
+        assert!(g.problems().is_empty());
+        for ord in [
+            ["a", "b", "c", "d"],
+            ["b", "a", "d", "c"],
+            ["c", "d", "a", "b"],
+            ["d", "c", "b", "a"],
+        ] {
+            assert!(g.check(&ord).solved, "{ord:?}");
+        }
+        for ord in [
+            ["a", "c", "b", "d"],
+            ["a", "c", "d", "b"],
+            ["c", "a", "d", "b"],
+        ] {
+            assert!(!g.check(&ord).solved, "{ord:?}");
+        }
+        // Brute force: solved iff each pair is adjacent.
+        let ids = ["a", "b", "c", "d"];
+        for i in 0..24 {
+            let (mut pool, mut ord, mut k) = (ids.to_vec(), vec![], i);
+            for n in (1..=4).rev() {
+                ord.push(pool.remove(k % n));
+                k /= n;
+            }
+            let pos = |x| ord.iter().position(|y| *y == x).unwrap() as i32;
+            let adj = (pos("a") - pos("b")).abs() == 1 && (pos("c") - pos("d")).abs() == 1;
+            assert_eq!(g.check(&ord).solved, adj, "{ord:?}");
+        }
+    }
+
+    #[test]
+    fn group_problems() {
+        let g = GroupedPuzzle::new(sample()).with_groups(vec![&["b", "zzz"]]);
+        assert!(g.problems().iter().any(|m| m.contains("not a proof step")));
+        let g = GroupedPuzzle::new(sample()).with_groups(vec![&["a", "b"], &["b", "c"]]);
+        assert!(g.problems().iter().any(|m| m.contains("more than one")));
+        // Intended order a,b,c,d splits {a, d}.
+        let g = GroupedPuzzle::new(sample()).with_groups(vec![&["a", "d"]]);
+        assert!(g
+            .problems()
+            .iter()
+            .any(|m| m.contains("violates its groups")));
+        let g = GroupedPuzzle::new(sample()).with_groups(vec![&[]]);
+        assert!(!g.problems().is_empty());
+        // Missing members and empty submissions never panic.
+        let g = grouped();
+        assert!(!g.check(&["b"]).solved);
+        assert!(!g.check::<&str>(&[]).solved);
     }
 
     #[test]

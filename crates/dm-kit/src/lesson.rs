@@ -109,11 +109,17 @@ pub enum BlockKind {
 pub struct Block {
     pub kind: BlockKind,
     pub cite: Option<Cite>,
+    /// Marks material that is not from the notes ("(our addition)").
+    pub ours: bool,
 }
 
 impl Block {
     pub const fn new(kind: BlockKind) -> Self {
-        Block { kind, cite: None }
+        Block {
+            kind,
+            cite: None,
+            ours: false,
+        }
     }
     pub const fn heading(text: &'static str) -> Self {
         Self::new(BlockKind::Heading(text))
@@ -162,6 +168,12 @@ impl Block {
     /// Attaches a notes citation.
     pub const fn cite(mut self, cite: Cite) -> Self {
         self.cite = Some(cite);
+        self
+    }
+
+    /// Marks the block as our own addition (not in the notes).
+    pub const fn our_addition(mut self) -> Self {
+        self.ours = true;
         self
     }
 
@@ -218,6 +230,10 @@ mod tests {
         assert_eq!(Block::display_math("x").texts(), vec!["$$x$$"]);
         assert!(Block::lab("l").texts().is_empty());
         assert_eq!(Block::example(None, "e").texts(), vec!["e"]);
+        const OURS: Block = Block::remark("r").our_addition();
+        assert!(OURS.ours);
+        assert!(!Block::remark("r").ours);
+        assert_eq!(OURS.texts(), vec!["r"]);
         assert_eq!(ResultKind::Corollary.label(), "Corollary");
     }
 }
