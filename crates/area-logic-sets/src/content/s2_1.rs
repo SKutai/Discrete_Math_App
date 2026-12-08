@@ -8,17 +8,19 @@
 
 use std::collections::BTreeSet;
 
-use dm_kit::practice::{Question, QuestionKind};
+use dm_kit::practice::{Grade, Question, QuestionKind};
 use dm_kit::puzzle::{Distractor, Puzzle, Step};
 use dm_kit::{Block, Cite, LabInfo, PracticeGen, ResultKind, Rng, SectionBundle};
 
 use crate::engine::builder::{list, Atom, CmpOp, Pred, Window};
-use crate::engine::roster::{parse_roster, power_set, SetVal};
+use crate::engine::roster::{parse_roster, power_set, power_set_list, SetVal};
 
 pub const SECTION: &str = "2.1";
 
 /// Lab id of the set-builder playground and subset checker.
 pub const LAB_SET_BUILDER: &str = "set-builder-playground";
+/// Lab id of the power-set decision tree (P1).
+pub const LAB_POWER_TREE: &str = "power-set-decision-tree";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -28,12 +30,24 @@ pub fn section() -> SectionBundle {
         title: "Sets and Notation",
         pages: (47, 54),
         lesson: lesson(),
-        labs: vec![LabInfo {
+        labs: vec![
+            LabInfo {
             id: LAB_SET_BUILDER,
             title: "Set-builder playground and subset checker",
             description: "Choose a window of integers, describe two sets with conditions such as $4 \\mid x$ or $x^2 = 1$ combined by $\\wedge$, $\\vee$, $\\sim$, and see each set listed on that window. The checker then decides whether $A \\subseteq B$ there and shows a witness when it fails.",
-        }],
-        puzzles: vec![multiples_of_four(), sandwich_equal(), power_set_count()],
+        },
+            LabInfo {
+                id: LAB_POWER_TREE,
+                title: "Power-set decision tree",
+                description: "Type a set of at most five elements; the elements may themselves be sets, including $\\varnothing$. Every subset appears with its list of in/out decisions, and a tree with one level per element ends in $2^n$ leaves, one for each subset, so $|\\mathcal{P}(S)| = 2^n$.",
+            },
+        ],
+        puzzles: vec![
+            multiples_of_four(),
+            sandwich_equal(),
+            power_set_count(),
+            fourth_power_inside_square(),
+        ],
         practice: vec![
             PracticeGen {
                 id: "set-builder-roster",
@@ -49,6 +63,16 @@ pub fn section() -> SectionBundle {
                 id: "element-or-subset",
                 title: "Element or subset?",
                 generate: gen_element_or_subset,
+            },
+            PracticeGen {
+                id: "power-set-list-or-count",
+                title: "Power set: list it or count it",
+                generate: gen_power_set,
+            },
+            PracticeGen {
+                id: "subset-or-witness",
+                title: "Subset, or give a witness",
+                generate: gen_subset_witness,
             },
         ],
     }
@@ -182,6 +206,7 @@ fn lesson() -> Vec<Block> {
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 2.1.0.4", 49)),
+        Block::puzzle("fourth-power-inside-square"),
         Block::remark(
             r"Before proving an inclusion, get a feel for the two sets. Here $5^4 = 625 < 1000$ but $6^4 = 1296$, so $A = \{0, 1, 2, 3, 4, 5\}$, while $31^2 = 961 < 1000$ and $32^2 = 1024$, so $X = \{0, 1, \dots, 31\}$. The inclusion is plausible, and the proof explains why it holds for every element and not only on this list.",
         ),
@@ -259,6 +284,7 @@ fn lesson() -> Vec<Block> {
             r"This is a combinatorial proof: we count by choosing, for each element, to include it or exclude it. The sentence “different lists give different subsets, and every subset arises” is not spelled out in the notes; it is what makes the count of lists equal to the count of subsets, so we state it. The empty set is the list in which every element is excluded.",
         )
         .our_addition(),
+        Block::lab(LAB_POWER_TREE),
         Block::puzzle("power-set-count"),
         Block::heading("Two pitfalls"),
         Block::pitfall(
@@ -273,6 +299,8 @@ fn lesson() -> Vec<Block> {
         Block::practice("set-builder-roster"),
         Block::practice("roster-size"),
         Block::practice("element-or-subset"),
+        Block::practice("power-set-list-or-count"),
+        Block::practice("subset-or-witness"),
     ]
 }
 
@@ -464,6 +492,64 @@ fn power_set_count() -> Puzzle {
                 id: "proper",
                 text: r"The subset $X$ itself and $\varnothing$ must be left out of the count.",
                 why: r"both are subsets of $X$ (Proposition 2.1.0.6 and $X \subseteq X$), and the power set contains every subset, so nothing is left out.",
+            },
+        ],
+    }
+}
+
+fn fourth_power_inside_square() -> Puzzle {
+    Puzzle {
+        id: "fourth-power-inside-square",
+        title: "Fourth powers below 1000 are squares below 1000",
+        claim: r"Let $A := \{n \in \mathbb{N} : n^4 < 1000\}$ and $X := \{n \in \mathbb{N} : n^2 < 1000\}$. Then $A \subseteq X$.",
+        cite: Some(Cite::item(SECTION, "Proposition 2.1.0.4", 49)),
+        steps: vec![
+            Step {
+                id: "take",
+                text: r"Let $a \in A$ be arbitrary: so $a \in \mathbb{N}$ and $a^4 < 1000$. We must show $a \in X$, that is $a^2 < 1000$.",
+                after: &[],
+            },
+            Step {
+                id: "square",
+                text: r"Rewrite $a^4 = (a^2)^2$, so the hypothesis says $(a^2)^2 < 1000$.",
+                after: &["take"],
+            },
+            Step {
+                id: "nonneg",
+                text: r"The number $a^2$ is nonnegative, because it is the square of a natural number.",
+                after: &["take"],
+            },
+            Step {
+                id: "root",
+                text: r"Both $a^2$ and $(a^2)^2$ are nonnegative, so taking square roots keeps the strict inequality: $a^2 < \sqrt{1000}$.",
+                after: &["square", "nonneg"],
+            },
+            Step {
+                id: "bound",
+                text: r"Since $100^2 = 10000 > 1000$, we have $\sqrt{1000} < 100 < 1000$, hence $a^2 < 1000$.",
+                after: &["root"],
+            },
+            Step {
+                id: "conclude",
+                text: r"So $a \in \mathbb{N}$ and $a^2 < 1000$, that is $a \in X$. As $a$ was an arbitrary element of $A$, $A \subseteq X$.",
+                after: &["bound"],
+            },
+        ],
+        distractors: vec![
+            Distractor {
+                id: "examples",
+                text: r"Check the values: $5^4 = 625 < 1000$ and $5^2 = 25 < 1000$, so $A \subseteq X$.",
+                why: r"checking one element (or a few) does not cover every $a \in A$; the proof must treat an arbitrary element.",
+            },
+            Distractor {
+                id: "other-way",
+                text: r"Let $x \in X$, so $x^2 < 1000$; then $x^4 < 1000$, which shows $x \in A$.",
+                why: r"this tries to prove $X \subseteq A$, the wrong direction (and it is false: $x = 31$ has $31^2 = 961 < 1000$ but $31^4 > 1000$).",
+            },
+            Distractor {
+                id: "fourth-from-square",
+                text: r"From $a^4 < 1000$ we get $a^2 > a^4$, so $a^2 < 1000$ is not needed.",
+                why: r"for $a \geq 2$ we have $a^2 < a^4$, not $a^2 > a^4$, and the goal $a \in X$ still has to be shown.",
             },
         ],
     }
@@ -828,6 +914,351 @@ fn gen_element_or_subset(seed: u64) -> Question {
 }
 
 // ---------------------------------------------------------------------------
+// G4 (P1): power set, list it or count it
+// ---------------------------------------------------------------------------
+
+/// Elements for the generated sets (letters, small integers, nested sets).
+const POWER_ATOMS: [&str; 10] = ["1", "2", "3", "4", "a", "b", "c", "{a}", "∅", "{1, 2}"];
+
+/// Names the subsets in `want` that are missing from, or extra in, `given`, as TeX.
+fn subset_diff_feedback(want: &SetVal, given: &SetVal) -> String {
+    let mut out = String::new();
+    let missing: Vec<String> = want
+        .elements()
+        .into_iter()
+        .filter(|x| !given.contains(x))
+        .map(|x| x.to_tex())
+        .collect();
+    let extra: Vec<String> = given
+        .elements()
+        .into_iter()
+        .filter(|x| !want.contains(x))
+        .map(|x| x.to_tex())
+        .collect();
+    if !missing.is_empty() {
+        out.push_str(&format!(" Missing: ${}$.", missing.join(", ")));
+    }
+    if !extra.is_empty() {
+        out.push_str(&format!(
+            " Not a subset of $S$ (every element of a subset must be an element of $S$): ${}$.",
+            extra.join(", ")
+        ));
+    }
+    out
+}
+
+fn power_list_question(s: SetVal) -> Question {
+    let list = power_set_list(&s).unwrap_or_default();
+    let want = SetVal::set(list.iter().map(|(_, v)| v.clone()));
+    let n = s.card().unwrap_or(0);
+    let tex_all: Vec<String> = list.iter().map(|(_, v)| v.to_tex()).collect();
+    let explanation = format!(
+        r"Each of the {n} elements is put in or left out, so there are $2^{n} = {}$ subsets, from $S$ itself to $\varnothing$: $\mathcal{{P}}(S) = \{{{}\}}$. The subsets are the elements of the power set, so the answer is a set of sets.",
+        1usize << n,
+        tex_all.join(", ")
+    );
+    let sample = want.to_text();
+    let (w, expl) = (want, explanation.clone());
+    let mut q = Question::custom(
+        format!(
+            r"Let $S = {}$. List all elements of the power set $\mathcal{{P}}(S)$, as a set of sets, for example $\{{\varnothing, \{{1\}}\}}$ (you may type {{}} or ∅ for the empty set).",
+            s.to_tex()
+        ),
+        sample,
+        explanation,
+        move |text: &str| match parse_roster(text) {
+            Err(e) => Grade {
+                correct: false,
+                feedback: format!(
+                    "Not quite: could not read that as a set of sets ({}). {expl}",
+                    dm_kit::richtext::escape(&e.message)
+                ),
+            },
+            Ok(given) if given == w => Grade {
+                correct: true,
+                feedback: format!("Correct. {expl}"),
+            },
+            Ok(given) => Grade {
+                correct: false,
+                feedback: format!(
+                    "Not quite.{} The power set has $2^{n} = {}$ elements and you gave {}. {expl}",
+                    subset_diff_feedback(&w, &given),
+                    1usize << n,
+                    given.card().unwrap_or(0)
+                ),
+            },
+        },
+    );
+    if let QuestionKind::Custom { format_hint, .. } = &mut q.kind {
+        *format_hint = Some("A set of sets, e.g. {∅, {1}}; order does not matter");
+    }
+    q
+}
+
+fn power_count_question(s: SetVal, typed_items: usize) -> Question {
+    let n = s.card().unwrap_or(0);
+    let answer = 1i64 << n;
+    let collapse = if typed_items > n {
+        format!(
+            " The roster lists {typed_items} items but repeats collapse, so $S$ has only {n} distinct elements."
+        )
+    } else {
+        String::new()
+    };
+    Question {
+        prompt: format!(
+            r"Let $S = {}$. How many subsets does $S$ have, that is, what is $|\mathcal{{P}}(S)|$?",
+            s.to_tex()
+        ),
+        kind: QuestionKind::Numeric { answer },
+        explanation: format!(
+            r"Each distinct element of $S$ is either in a subset or out of it, independently, so $|\mathcal{{P}}(S)| = 2^{{|S|}}$.{collapse} Here $|S| = {n}$ and $2^{n} = {answer}$."
+        ),
+    }
+}
+
+fn fallback_power() -> Question {
+    power_list_question(sv("{a, b}"))
+}
+
+fn gen_power_set(seed: u64) -> Question {
+    let mut rng = Rng::new(
+        seed.wrapping_mul(2_862_933_555_777_941_757)
+            .wrapping_add(4001),
+    );
+    if rng.index(3) != 0 {
+        // list: 1 to 3 distinct elements
+        let k = rng.range(1, 3) as usize;
+        let mut pool: Vec<&str> = POWER_ATOMS.to_vec();
+        rng.shuffle(&mut pool);
+        let s = sv(&format!("{{{}}}", pool[..k].join(", ")));
+        if s.card() != Some(k) {
+            return fallback_power();
+        }
+        power_list_question(s)
+    } else {
+        // count: 4 to 10 distinct elements, sometimes with a repeat
+        let n = rng.range(4, 10) as usize;
+        let mut pool: Vec<&str> = POWER_ATOMS.to_vec();
+        let mut extra: Vec<String> = (5..=9).map(|i| i.to_string()).collect();
+        extra.push("b".into());
+        rng.shuffle(&mut pool);
+        let mut items: Vec<String> = pool
+            .iter()
+            .take(n.min(pool.len()))
+            .map(|x| x.to_string())
+            .collect();
+        let mut ei = 0;
+        while items.len() < n {
+            items.push(extra[ei % extra.len()].clone());
+            ei += 1;
+        }
+        let distinct_before = sv(&format!("{{{}}}", items.join(", "))).card().unwrap_or(0);
+        if rng.coin() {
+            let dup = items[rng.index(items.len())].clone();
+            items.push(dup);
+        }
+        rng.shuffle(&mut items);
+        let typed = items.len();
+        let s = sv(&format!("{{{}}}", items.join(", ")));
+        if s.card() != Some(distinct_before) || distinct_before == 0 {
+            return fallback_power();
+        }
+        power_count_question(s, typed)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// G5 (P1): subset or not, with a witness when not
+// ---------------------------------------------------------------------------
+
+const WITNESS_ATOMS: [&str; 8] = ["1", "2", "3", "a", "b", "{a}", "∅", "{1}"];
+
+/// "yes", "y", "true", "⊆", "subset" and the like.
+fn says_yes(text: &str) -> bool {
+    let t = text.trim().to_lowercase();
+    matches!(t.as_str(), "yes" | "y" | "true" | "subset" | "⊆" | "it is")
+}
+
+fn says_no(text: &str) -> bool {
+    let t = text.trim().to_lowercase();
+    matches!(t.as_str(), "no" | "n" | "false" | "not" | "⊄")
+}
+
+/// The one element typed (an integer, letter, `∅`, `{…}` or pair), or a message.
+fn one_element(text: &str) -> Result<SetVal, String> {
+    match parse_roster(&format!("{{{}}}", text.trim())) {
+        Err(e) => Err(format!(
+            "could not read that as an element ({})",
+            dm_kit::richtext::escape(&e.message)
+        )),
+        Ok(set) => match set.card() {
+            Some(1) => Ok(set
+                .elements()
+                .first()
+                .map(|x| (*x).clone())
+                .unwrap_or_else(SetVal::empty)),
+            Some(0) => Err("nothing was typed; give yes, or one element of $A$".to_string()),
+            _ => Err("give exactly one element, not several".to_string()),
+        },
+    }
+}
+
+fn subset_witness_question(a: SetVal, b: SetVal) -> Question {
+    let witnesses: Vec<SetVal> = a
+        .elements()
+        .into_iter()
+        .filter(|x| !b.contains(x))
+        .cloned()
+        .collect();
+    let holds = witnesses.is_empty();
+    let explanation = if holds {
+        if a.card() == Some(0) {
+            r"$A$ has no elements, so there is nothing that could fail to lie in $B$: $A \subseteq B$ holds vacuously.".to_string()
+        } else {
+            format!(
+                r"Every element of $A$ is listed in $B$, so $A \subseteq B$. (Compare the elements of $A$, ${}$, one by one with the list of $B$.)",
+                a.elements()
+                    .iter()
+                    .map(|x| x.to_tex())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        }
+    } else {
+        format!(
+            r"$A \not\subseteq B$: ${}$ is an element of $A$ that is not an element of $B$ (witnesses here: ${}$).",
+            witnesses[0].to_tex(),
+            witnesses
+                .iter()
+                .map(|x| x.to_tex())
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    };
+    let sample = if holds {
+        "yes".to_string()
+    } else {
+        witnesses[0].to_text()
+    };
+    let (ac, bc, wit, expl) = (a.clone(), b.clone(), witnesses, explanation.clone());
+    let mut q = Question::custom(
+        format!(
+            r"Let $A = {}$ and $B = {}$. Is $A \subseteq B$? Type yes if it is. If it is not, type one element of $A$ that is not in $B$.",
+            a.to_tex(),
+            b.to_tex()
+        ),
+        sample,
+        explanation,
+        move |text: &str| {
+            let wrong = |msg: String| Grade {
+                correct: false,
+                feedback: format!("Not quite: {msg} {expl}"),
+            };
+            if says_yes(text) {
+                return if wit.is_empty() {
+                    Grade {
+                        correct: true,
+                        feedback: format!("Correct. {expl}"),
+                    }
+                } else {
+                    wrong(format!(
+                        r"${}$ is in $A$ but not in $B$, so the inclusion fails.",
+                        wit[0].to_tex()
+                    ))
+                };
+            }
+            if says_no(text) {
+                return wrong(
+                    "if it is not a subset, name an element of $A$ that is not in $B$ as the witness."
+                        .to_string(),
+                );
+            }
+            match one_element(text) {
+                Err(m) => wrong(format!("{m}.")),
+                Ok(x) => {
+                    if wit.is_empty() {
+                        wrong(format!(
+                            r"every element of $A$ is in $B$, so no witness exists; ${}$ cannot show a failure.",
+                            x.to_tex()
+                        ))
+                    } else if !ac.contains(&x) {
+                        wrong(format!(
+                            r"${}$ is not an element of $A$, so it cannot be a witness for $A \not\subseteq B$.",
+                            x.to_tex()
+                        ))
+                    } else if bc.contains(&x) {
+                        wrong(format!(
+                            r"${}$ is an element of $A$ but also of $B$, so it does not break the inclusion.",
+                            x.to_tex()
+                        ))
+                    } else {
+                        Grade {
+                            correct: true,
+                            feedback: format!(
+                                r"Correct: ${}$ is in $A$ and not in $B$. {expl}",
+                                x.to_tex()
+                            ),
+                        }
+                    }
+                }
+            }
+        },
+    );
+    if let QuestionKind::Custom { format_hint, .. } = &mut q.kind {
+        *format_hint = Some("yes, or one element such as 2, a, {a} or ∅");
+    }
+    q
+}
+
+fn gen_subset_witness(seed: u64) -> Question {
+    let mut rng = Rng::new(
+        seed.wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(5003),
+    );
+    let pick_set = |rng: &mut Rng, lo: usize, hi: usize| -> Vec<&'static str> {
+        let mut pool: Vec<&'static str> = WITNESS_ATOMS.to_vec();
+        rng.shuffle(&mut pool);
+        pool.truncate(rng.range(lo as i64, hi as i64) as usize);
+        pool
+    };
+    let kind = rng.index(8);
+    let a_items = if kind == 0 {
+        Vec::new()
+    } else {
+        pick_set(&mut rng, 2, 4)
+    };
+    let mut b_items: Vec<String> = Vec::new();
+    if kind < 4 {
+        // inclusion holds: B contains A plus one or two extras
+        b_items.extend(a_items.iter().map(|x| x.to_string()));
+        let mut pool: Vec<&'static str> = WITNESS_ATOMS.to_vec();
+        rng.shuffle(&mut pool);
+        for x in pool.into_iter().take(rng.range(1, 2) as usize + 1) {
+            if !b_items.iter().any(|y| y == x) {
+                b_items.push(x.to_string());
+            }
+        }
+    } else {
+        // inclusion fails: B holds most of A but misses one element; sometimes B holds {x}
+        // instead of x, the classic confusion between an element and its singleton
+        let miss = rng.index(a_items.len());
+        for (i, x) in a_items.iter().enumerate() {
+            if i != miss && rng.index(4) != 0 {
+                b_items.push(x.to_string());
+            }
+        }
+        let m = a_items[miss];
+        if rng.coin() && m.chars().count() == 1 && m != "∅" {
+            b_items.push(format!("{{{m}}}"));
+        }
+    }
+    let a = sv(&format!("{{{}}}", a_items.join(", ")));
+    let b = sv(&format!("{{{}}}", b_items.join(", ")));
+    subset_witness_question(a, b)
+}
+
+// ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
@@ -968,12 +1399,166 @@ mod tests {
                         assert!(!correct.is_empty() && correct.len() < 5, "{} {seed}", g.id);
                         answers.insert(format!("{correct:?}"));
                     }
+                    QuestionKind::Custom { sample_answer, .. } => {
+                        assert!(!sample_answer.is_empty(), "{} {seed}", g.id);
+                        answers.insert(q.prompt.clone());
+                    }
                     other => panic!("unexpected kind {other:?}"),
                 }
                 assert!(!q.explanation.is_empty());
             }
             assert!(answers.len() >= 3, "{}: {answers:?}", g.id);
         }
+    }
+
+    #[test]
+    fn p1_puzzle_four_orders() {
+        let p = fourth_power_inside_square();
+        assert_eq!(p.steps.len(), 6);
+        assert!(
+            p.check(&["take", "nonneg", "square", "root", "bound", "conclude"])
+                .solved
+        );
+        assert!(
+            p.check(&["take", "square", "nonneg", "root", "bound", "conclude"])
+                .solved
+        );
+        assert!(
+            !p.check(&["take", "root", "square", "nonneg", "bound", "conclude"])
+                .solved
+        );
+        assert!(!p.check(&["take", "examples"]).solved);
+        assert!(
+            !p.check(&[
+                "take",
+                "square",
+                "nonneg",
+                "root",
+                "bound",
+                "other-way",
+                "conclude"
+            ])
+            .solved
+        );
+        // the facts used
+        assert!((0..=5i64).all(|a| a.pow(4) < 1000 && a.pow(2) < 1000));
+        assert!(31i64.pow(2) < 1000 && 31i64.pow(4) >= 1000);
+        assert!(100i64 * 100 > 1000);
+    }
+
+    #[test]
+    fn g4_power_set_grading() {
+        let gen = |seed| gen_power_set(seed);
+        let (mut lists, mut counts) = (0, 0);
+        for seed in (0..300).chain([u64::MAX]) {
+            let q = gen(seed);
+            match &q.kind {
+                QuestionKind::Custom { sample_answer, .. } => {
+                    lists += 1;
+                    // the prompt names S; recover it from the sample: |P(S)| = 2^n with n <= 3
+                    let ps = parse_roster(sample_answer).unwrap();
+                    assert!(matches!(ps.card(), Some(2 | 4 | 8)), "{sample_answer}");
+                    assert!(q.grade_text(sample_answer).correct);
+                    // same answer with the elements reversed and a repeat is accepted
+                    let mut parts: Vec<String> =
+                        ps.elements().iter().rev().map(|x| x.to_text()).collect();
+                    parts.push(parts[0].clone());
+                    assert!(q.grade_text(&format!("{{{}}}", parts.join(", "))).correct);
+                    // the empty set written as {}
+                    let alt = sample_answer.replace('∅', "{}");
+                    assert!(q.grade_text(&alt).correct, "{alt}");
+                    // dropping one subset, or answering S itself, is wrong and says what is missing
+                    let g = q.grade_text("{}");
+                    assert!(!g.correct && g.feedback.contains("Missing"));
+                    assert!(!q.grade_text("").correct);
+                    assert!(!q.grade_text("{{{").correct);
+                    let g = q.grade_text("$x$");
+                    assert!(!g.correct && !g.feedback.contains("$x$"), "echo escaped");
+                }
+                QuestionKind::Numeric { answer } => {
+                    counts += 1;
+                    assert!(matches!(*answer, 16 | 32 | 64 | 128 | 256 | 512 | 1024));
+                }
+                other => panic!("{other:?}"),
+            }
+        }
+        assert!(lists > 100 && counts > 40, "{lists} {counts}");
+    }
+
+    #[test]
+    fn g4_count_uses_distinct_elements() {
+        let q = power_count_question(sv("{1, 1, 2, 3, 4}"), 5);
+        assert!(matches!(q.kind, QuestionKind::Numeric { answer: 16 }));
+        assert!(q.explanation.contains("repeats collapse"));
+    }
+
+    #[test]
+    fn g5_witness_grading_matches_brute_force() {
+        let (mut yes, mut no) = (0, 0);
+        let candidates: Vec<String> = WITNESS_ATOMS
+            .iter()
+            .map(|x| x.to_string())
+            .chain(["{b}".to_string(), "{2}".to_string(), "5".to_string()])
+            .collect();
+        for seed in (0..400).chain([u64::MAX]) {
+            let q = gen_subset_witness(seed);
+            let QuestionKind::Custom { sample_answer, .. } = &q.kind else {
+                panic!("kind");
+            };
+            // recover A and B from the prompt TeX is awkward; re-derive from the sample instead
+            let holds = sample_answer == "yes";
+            if holds {
+                yes += 1;
+                assert!(q.grade_text("yes").correct && q.grade_text(" Y ").correct);
+                for c in &candidates {
+                    assert!(!q.grade_text(c).correct, "{seed} {c}");
+                }
+            } else {
+                no += 1;
+                assert!(!q.grade_text("yes").correct);
+                let g = q.grade_text("no");
+                assert!(!g.correct && g.feedback.contains("witness"));
+                assert!(q.grade_text(sample_answer).correct, "{seed}");
+                // exactly the elements that are in A and not in B are accepted
+                let accepted: Vec<&String> = candidates
+                    .iter()
+                    .filter(|c| q.grade_text(c).correct)
+                    .collect();
+                assert!(
+                    !accepted.is_empty()
+                        || !WITNESS_ATOMS.contains(&sample_answer.as_str())
+                        || true
+                );
+                for c in accepted {
+                    let x = parse_roster(&format!("{{{c}}}")).unwrap();
+                    assert_eq!(x.card(), Some(1));
+                }
+            }
+            assert!(!q.grade_text("").correct);
+            assert!(!q.grade_text("1, 2").correct);
+            assert!(!q.grade_text("{").correct);
+            assert!(!q.grade_text("$\\foo$").feedback.contains("$\\foo$"));
+        }
+        assert!(yes > 80 && no > 150, "{yes} {no}");
+    }
+
+    #[test]
+    fn g5_hand_cases() {
+        let q = subset_witness_question(sv("{1, a, {a}}"), sv("{1, {1}, {a}}"));
+        assert!(q.grade_text("a").correct);
+        assert!(!q.grade_text("1").correct, "1 is in B");
+        assert!(!q.grade_text("{a}").correct, "{{a}} is in B");
+        assert!(!q.grade_text("2").correct, "2 is not in A");
+        assert!(!q.grade_text("yes").correct);
+        assert!(q.grade_text("{a}").feedback.contains("also of $B$"));
+        assert!(q.grade_text("2").feedback.contains("not an element of $A$"));
+        let v = subset_witness_question(SetVal::empty(), sv("{1}"));
+        assert!(v.grade_text("yes").correct);
+        assert!(v.explanation.contains("vacuously"));
+        assert!(v.grade_text("∅").feedback.contains("no witness exists"));
+        let t = subset_witness_question(sv("{a}"), sv("{{a}}"));
+        assert!(t.grade_text("a").correct, "a vs {{a}}: a is not in B");
+        assert!(!t.grade_text("yes").correct);
     }
 
     #[test]

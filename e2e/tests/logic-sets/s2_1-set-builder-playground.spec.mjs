@@ -124,3 +124,13 @@ test('§2.1 practice smoke: a wrong answer gets feedback', async ({ app }) => {
   await q.getByTestId('practice-new').click();
   await expect(q).toBeVisible();
 });
+
+test('set-builder lab: 0 | x is refused with the b ≠ 0 message and lists no members', async ({ app }) => {
+  await app.open(LABS);
+  await app.fill(id('a-atom-P'), '0 | x');
+  await expect(app.byTestId(id('a-atom-P-error'))).toContainText('only written for b ≠ 0');
+  await expect(app.byTestId(id('a-list'))).toHaveCount(0);
+  await app.fill(id('a-atom-P'), '4 | x');
+  await expect(app.byTestId(id('a-atom-P-error'))).toHaveCount(0);
+  await app.expectClean();
+});

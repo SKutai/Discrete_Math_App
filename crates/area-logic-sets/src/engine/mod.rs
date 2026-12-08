@@ -67,6 +67,10 @@
 //!   `(A × B) ∩ (A × C)` (`place(cell) -> Place`, `differing()`); `Swap` of `A × B` and `B × A` with a `DifferingPair`.
 //! - `indexed::{analyze, window, contains, indices}`: families `M_k = kℕ` (indices 1..=N) and residues mod N (indices 0..N);
 //!   `Analysis::{union_witness, intersection_witness}`; `Kind`, `IndexedError`.
+//! # API summary (§2.1 P1 engine)
+//!
+//! - `powertree::{build, read}`: `PowerTree {set, elements, leaves}` of a roster with at most `MAX_TREE_BASE` = 5 distinct
+//!   elements (`TreeError::TooManyElements` otherwise); `Leaf::{code, in_out}`; `PowerTree::{n, count, node_count, power_set, path}`.
 
 pub mod builder;
 pub mod cartesian;
@@ -78,6 +82,7 @@ pub mod indexed;
 pub mod lexer;
 pub mod logic;
 pub mod parser;
+pub mod powertree;
 pub mod print;
 pub mod random;
 pub mod rational;
