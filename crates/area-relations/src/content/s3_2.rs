@@ -358,8 +358,10 @@ fn congruent_parts(seed: u64) -> (i64, i64, i64) {
     let mut rng = Rng::new(seed);
     let want_true = rng.coin();
     // A false instance needs n >= 2 (modulo 1 everything is congruent).
+    // Seed 0 is the first question a student sees: keep it away from the degenerate n = 1.
+    let lo = if seed == 0 { 2 } else { 1 };
     let n = if want_true {
-        rng.range(1, 30)
+        rng.range(lo, 30)
     } else {
         rng.range(2, 30)
     };
@@ -772,7 +774,7 @@ fn gen_finite_classes(seed: u64) -> Question {
     );
     let ok_text = explanation.clone();
     let prompt = format!(
-        r"On the set $S = {s_tex}$ let $\sim$ be the equivalence relation for which {described}. List all the classes $[x]$ of $\sim$ as a set of sets: type each class in braces, for example {{1, 4}}, {{2}}, {{3}} (this shows the format, not the answer). The order of the classes and of the elements does not matter, and a class that has several names (such as $[1] = [4]$) is written once."
+        r"On the set $S = {s_tex}$ let $\sim$ be the equivalence relation for which {described}. List all the classes $[x]$ of $\sim$ as a set of sets: type each class in braces, for example {{1, 4}}, {{2}}, {{3}} (this shows the format, not the answer). The order of the classes and of the elements does not matter, and a class that has several names (when $x \sim y$ then $[x] = [y]$) is written once."
     );
     let mut q = Question::custom(prompt, sample, explanation, move |text| {
         let blocks = match parse_int_blocks(text) {
@@ -800,6 +802,55 @@ fn gen_finite_classes(seed: u64) -> Question {
 mod tests {
     use super::*;
     use dm_kit::{Answer, BlockKind};
+
+    #[test]
+    fn congruent_seed_zero_is_not_modulus_one() {
+        let (_, _, n) = congruent_parts(0);
+        assert!(n >= 2);
+    }
+
+    #[test]
+    fn finite_classes_prompt_claims_match_the_relation() {
+        for seed in 0..600u64 {
+            let (n, rel, modulus) = finite_parts(seed);
+            let prompt = gen_finite_classes(seed).prompt;
+            assert!(!prompt.contains("[1] = [4]"), "seed {seed}");
+            assert!(
+                prompt.contains(&format!(r"\{{1, \dots, {n}\}}")),
+                "seed {seed}"
+            );
+            match modulus {
+                Some(m) => {
+                    assert!(prompt.contains(&format!(r"\mod {m}$")), "seed {seed}");
+                    for a in 0..n {
+                        for b in 0..n {
+                            let c = congruent(a as i64 + 1, b as i64 + 1, m).unwrap();
+                            assert_eq!(rel.contains(a, b), c, "seed {seed}");
+                        }
+                    }
+                }
+                None => {
+                    let text = prompt.split("are ").nth(1).unwrap();
+                    let list = text.split(". List").next().unwrap();
+                    let mut listed: Vec<(usize, usize)> = list
+                        .split(", ")
+                        .map(|t| {
+                            let t = t.trim_matches('$');
+                            let (x, y) = t.split_once(r" \sim ").unwrap();
+                            (
+                                x.parse::<usize>().unwrap() - 1,
+                                y.trim_end_matches('$').parse::<usize>().unwrap() - 1,
+                            )
+                        })
+                        .collect();
+                    listed.sort_unstable();
+                    let mut actual = rel.pairs();
+                    actual.sort_unstable();
+                    assert_eq!(listed, actual, "seed {seed}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn puzzles_accept_intended_orders_and_reject_wrong_ones() {

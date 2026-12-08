@@ -150,7 +150,7 @@ pub fn RelationPartition() -> impl IntoView {
                     .map(|(k, b)| {
                         view! {
                             <span class="chip" data-testid=format!("block-{}", k + 1)
-                                style=format!("display:inline-block;margin:4px;padding:6px 10px;border:2px solid #2f6f5e;border-radius:14px;background:{}", slot_colour(k))>
+                                style=format!("display:inline-block;margin:4px;padding:6px 10px;border:2px solid #2f6f5e;border-radius:14px;background:{};color:#222", slot_colour(k))>
                                 {block_text(b)}
                             </span>
                         }
@@ -208,10 +208,11 @@ pub fn RelationPartition() -> impl IntoView {
                     .collect_view();
                 view! {
                     <div class="chip" data-testid=format!("block-{}", k + 1) data-empty=empty.to_string()
-                        style=format!("display:inline-block;vertical-align:top;margin:4px;padding:6px 10px;min-width:92px;border:2px {} #2f6f5e;border-radius:14px;background:{}",
+                        style=format!("display:inline-block;vertical-align:top;margin:4px;padding:6px 10px;min-width:92px;border:2px {} #2f6f5e;border-radius:14px;background:{};color:{}",
                             if empty { "dashed" } else { "solid" },
-                            if empty { "#f4f3ee".to_string() } else { slot_colour(k) })>
-                        <div style="font-size:0.85em;color:#6b6b60">{format!("Block {}", k + 1)}</div>
+                            if empty { "var(--btn)".to_string() } else { slot_colour(k) },
+                            if empty { "var(--ink)" } else { "#222" })>
+                        <div style=format!("font-size:0.85em;color:{}", if empty { "var(--muted)" } else { "#4a4a42" })>{format!("Block {}", k + 1)}</div>
                         <div>{elems}{if empty { "(empty)" } else { "" }}</div>
                     </div>
                 }
