@@ -54,8 +54,23 @@ pub fn CongruenceExplorer() -> impl IntoView {
     let modulus = Memo::new(move |_| parse_modulus(&n_text.get()));
     let window = Memo::new(move |_| parse_window(&lo_text.get(), &hi_text.get()));
 
+    // Picks that fall outside the current window are ignored, so a stale pick never reaches the result.
+    let in_window = move |x: i64| {
+        window
+            .get()
+            .map(|(lo, hi)| (lo..=hi).contains(&x))
+            .unwrap_or(false)
+    };
+    let first_v = Memo::new(move |_| first.get().filter(|x| in_window(*x)));
+    let second_v = Memo::new(move |_| {
+        first_v.get()?;
+        second.get().filter(|x| in_window(*x))
+    });
+    // Roving tabindex: only one cell is a tab stop.
+    let anchor = RwSignal::new(None::<i64>);
+
     let pick = move |x: i64| {
-        if first.get_untracked().is_some() && second.get_untracked().is_none() {
+        if first_v.get_untracked().is_some() && second_v.get_untracked().is_none() {
             second.set(Some(x));
         } else {
             first.set(Some(x));
@@ -105,9 +120,9 @@ pub fn CongruenceExplorer() -> impl IntoView {
             .map(|x| {
                 let r = rep(x, n).unwrap_or(0);
                 let which = move || {
-                    if first.get() == Some(x) {
+                    if first_v.get() == Some(x) {
                         "a"
-                    } else if second.get() == Some(x) {
+                    } else if second_v.get() == Some(x) {
                         "b"
                     } else {
                         ""
@@ -121,6 +136,11 @@ pub fn CongruenceExplorer() -> impl IntoView {
                         data-int=x.to_string()
                         data-class=r.to_string()
                         data-pick=which
+                        tabindex=move || {
+                            let cur = anchor.get().filter(|c| in_window(*c)).unwrap_or(lo);
+                            if cur == x { "0" } else { "-1" }
+                        }
+                        on:focus=move |_| anchor.set(Some(x))
                         aria-pressed=move || (!which().is_empty()).to_string()
                         aria-label=format!("{}, class {} mod {}", show(x as i128), r, n)
                         style=move || format!(
@@ -179,8 +199,8 @@ pub fn CongruenceExplorer() -> impl IntoView {
 
     let result = move || {
         let n = modulus.get().ok();
-        let a = first.get();
-        let b = second.get();
+        let a = first_v.get();
+        let b = second_v.get();
         let (verdict, text, quotient, remainder) = match (n, a, b) {
             (None, _, _) => (
                 "none",
@@ -227,7 +247,7 @@ pub fn CongruenceExplorer() -> impl IntoView {
     let class_panel = move || {
         let n = modulus.get().ok()?;
         let (lo, hi) = window.get().ok()?;
-        let a = first.get()?;
+        let a = first_v.get()?;
         let r = rep(a, n)?;
         let m = members(r, n, lo, hi);
         let shown = m
