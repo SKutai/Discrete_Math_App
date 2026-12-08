@@ -401,15 +401,20 @@ pub fn RecurrenceClosedForm() -> impl IntoView {
                 };
                 let pc = md.proof.clone();
                 let proof_line = {
+                    let lead = if md.rows.is_empty() {
+                        "Base cases (checked on their own, whatever the last index)"
+                    } else {
+                        "Base cases"
+                    };
                     let bases = if pc.bases_ok {
                         format!(
-                            "Base cases: the formula gives {} and {} correctly.",
+                            "{lead}: the formula gives {} and {} correctly.",
                             term(inf.id, inf.start),
                             term(inf.id, inf.start + 1)
                         )
                     } else {
                         format!(
-                            "Base cases: the formula fails at n = {}.",
+                            "{lead}: the formula fails at n = {}.",
                             pc.first_bad_base.unwrap_or(inf.start)
                         )
                     };
@@ -455,8 +460,8 @@ pub fn RecurrenceClosedForm() -> impl IntoView {
                                         {n.to_string()}
                                     </button>
                                 </td>
-                                <td style=CELL data-testid=tid(&format!("rec-{n}"))>{row.a.to_string()}</td>
-                                <td style=CELL data-testid=tid(&format!("closed-{n}"))>{row.c.to_string()}</td>
+                                <td style=format!("{CELL}overflow-wrap:anywhere;word-break:break-all;") data-testid=tid(&format!("rec-{n}"))>{row.a.to_string()}</td>
+                                <td style=format!("{CELL}overflow-wrap:anywhere;word-break:break-all;") data-testid=tid(&format!("closed-{n}"))>{row.c.to_string()}</td>
                                 <td style=CELL>{if m { "✓" } else { "✗" }}</td>
                             </tr>
                         }
@@ -479,7 +484,7 @@ pub fn RecurrenceClosedForm() -> impl IntoView {
                             on:keydown=on_table_key
                             style="max-height:360px;overflow:auto;margin:8px 0;"
                         >
-                            <table style="border-collapse:collapse;">
+                            <table style="border-collapse:collapse;width:100%;table-layout:fixed;">
                                 <thead>
                                     <tr>
                                         <th scope="col" style=CELL>"n"</th>
