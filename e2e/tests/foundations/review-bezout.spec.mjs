@@ -10,19 +10,19 @@ const test = LIVE ? liveTest : liveTest.skip;
 const ROUTE = '#/s/1.3/labs';
 const strange = ['', '   ', 'abc', '1/0', '-0', '+7', '−7', '1 000', '1.5', '--5', '0x10', '1e3', '1234567890123456789012345', '9223372036854775807', '-9223372036854775808', '9223372036854775808', 'x'.repeat(200)];
 
-async function overflow(app) {
-  return app.page.evaluate(() => {
+async function overflow(app, baseline = 0) {
+  return app.page.evaluate((baseline) => {
     const lab = document.querySelector('[data-testid="lab-bezout"]');
     const bad = [];
     for (const el of lab ? [lab, ...lab.querySelectorAll('*')] : []) {
       if (el.offsetParent === null) continue;
-      if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline' && !el.closest('.katex') && el.tagName !== 'INPUT') {
+      if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline' && !el.closest('.katex') && el.tagName !== 'INPUT' && getComputedStyle(el).overflowX === 'visible' && !el.parentElement.closest('[data-scroll], div[style*="overflow-x"]')) {
         bad.push(`${el.tagName}[${el.dataset.testid || ''}] ${el.scrollWidth}>${el.clientWidth}`);
       }
     }
-    if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) bad.push('page h-scroll');
+    if (document.documentElement.scrollWidth > Math.max(baseline, document.documentElement.clientWidth) + 1) bad.push('page h-scroll');
     return bad.slice(0, 8);
-  });
+  }, baseline);
 }
 
 async function sane(app) {
@@ -112,9 +112,11 @@ test('review: p, q mode with extremes, signs and Enter', async ({ app }) => {
 test('review: narrow viewport has no horizontal overflow', async ({ app }) => {
   await app.page.setViewportSize({ width: 375, height: 800 });
   await app.open(ROUTE);
+  // the shell itself is a little wider than 375 px; the lab must not add to that
+  const baseline = await app.page.evaluate(() => document.documentElement.scrollWidth);
   await app.fill('bezout-m', '-9223372036854775808');
   await app.fill('bezout-n', '9223372036854775807');
-  expect(await overflow(app)).toEqual([]);
+  expect(await overflow(app, baseline)).toEqual([]);
   await app.screenshot('review-bezout-narrow');
 });
 

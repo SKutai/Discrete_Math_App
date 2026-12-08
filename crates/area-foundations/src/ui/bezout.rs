@@ -185,17 +185,17 @@ pub fn Bezout() -> impl IntoView {
                     ", s = " <strong data-testid="bezout-s">{b.s.to_string()}</strong>
                     ", t = " <strong data-testid="bezout-t">{b.t.to_string()}</strong>
                 </p>
-                <p>"Identity: " <span data-testid="bezout-identity">{plain}</span></p>
-                <Math tex=tex display=true />
-                <p role="status" data-testid="bezout-check">{check}</p>
+                <p style="overflow-wrap:anywhere;">"Identity: " <span data-testid="bezout-identity">{plain}</span></p>
+                <div style="width:0;min-width:100%;overflow-x:auto;"><Math tex=tex display=true /></div>
+                <p role="status" data-testid="bezout-check" style="overflow-wrap:anywhere;">{check}</p>
                 {neg_note}
                 {divisors}
                 <h4>"Five more pairs (s, t)"</h4>
                 <p class="lab-note">"The pair is not unique: for each whole number k, (s + k·n/d, t − k·m/d) works too."</p>
-                <table style="border-collapse:separate;border-spacing:16px 3px;text-align:left;" data-testid="bezout-family" aria-label="More Bézout pairs">
+                <div style="width:0;min-width:100%;overflow-x:auto;"><table style="border-collapse:separate;border-spacing:16px 3px;text-align:left;" data-testid="bezout-family" aria-label="More Bézout pairs">
                     <thead><tr><th>"k"</th><th>"s"</th><th>"t"</th><th>"s·m + t·n"</th></tr></thead>
                     <tbody>{rows}</tbody>
-                </table>
+                </table></div>
                 <WhyPanel><p>{why}</p></WhyPanel>
             </div>
         }
