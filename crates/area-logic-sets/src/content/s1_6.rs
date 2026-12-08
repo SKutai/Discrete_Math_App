@@ -782,6 +782,41 @@ fn integers_in(text: &str) -> Option<Vec<i64>> {
     Some(out)
 }
 
+/// Normalised "x+y" text when `text` has the shape `x + y` (or `x, y`), optionally with
+/// an `n =` prefix or `= n` suffix; `None` for any other operator or shape.
+fn sum_shape(text: &str, n: i64) -> Option<String> {
+    let mut t: String = text
+        .replace('\u{2212}', "-")
+        .replace('$', "")
+        .trim()
+        .to_string();
+    let ns = n.to_string();
+    if let Some(rest) = t.strip_prefix(ns.as_str()) {
+        if let Some(r) = rest.trim_start().strip_prefix('=') {
+            t = r.trim().to_string();
+        }
+    }
+    if let Some(rest) = t.strip_suffix(ns.as_str()) {
+        if let Some(r) = rest.trim_end().strip_suffix('=') {
+            t = r.trim().to_string();
+        }
+    }
+    let idx = t
+        .char_indices()
+        .find(|&(i, c)| i > 0 && (c == '+' || c == ','))
+        .map(|(i, _)| i)?;
+    let (a, b) = (t[..idx].trim(), t[idx + 1..].trim());
+    let ok = |x: &str| {
+        let d = x.strip_prefix(['+', '-']).unwrap_or(x);
+        !d.is_empty() && d.chars().all(|c| c.is_ascii_digit())
+    };
+    if ok(a) && ok(b) {
+        Some(format!("{a} {b}"))
+    } else {
+        None
+    }
+}
+
 fn why_not_composite(x: i64) -> String {
     if x < 2 {
         format!("${x}$ is not composite: a composite number is an integer greater than 1 that is a product of two smaller positive integers.")
@@ -818,7 +853,13 @@ fn gen_two_composites(seed: u64) -> Question {
                 correct: false,
                 feedback: format!("Not quite: {msg}"),
             };
-            let Some(nums) = integers_in(text) else {
+            let hint = if n % 2 == 0 { "4 + 8" } else { "9 + 4" };
+            let Some(shape) = sum_shape(text, n) else {
+                return wrong(format!(
+                    "write the two numbers as x + y, for example {hint}."
+                ));
+            };
+            let Some(nums) = integers_in(&shape) else {
                 return wrong("one of the numbers is too large to be a part of the sum.".into());
             };
             // a leading minus belongs to the first number only if it is directly before it
@@ -861,6 +902,15 @@ fn paren(s: &Surd) -> String {
         format!("({})", s.to_tex())
     } else {
         s.to_tex()
+    }
+}
+
+/// Like `paren`, but also brackets a leading minus sign (for operands in an equation).
+fn paren_neg(s: &Surd) -> String {
+    if s.rational.num < 0 || (s.rational.is_zero() && s.coef.num < 0) {
+        format!("({})", s.to_tex())
+    } else {
+        paren(s)
     }
 }
 
@@ -942,8 +992,8 @@ fn gen_counterexample(seed: u64) -> Question {
             };
             format!(
                 r"${} {sym} {} = {}$ is {kind}",
-                paren(x),
-                paren(y),
+                paren_neg(x),
+                paren_neg(y),
                 r.to_tex()
             )
         })
@@ -957,7 +1007,7 @@ fn gen_counterexample(seed: u64) -> Question {
             correct,
         },
         explanation: format!(
-            r"One pair whose {word} is rational disproves a claim about all pairs. Computing each {word}: {}. Only the correct choice gives a rational number, even though both of its numbers are irrational (this is why the notes' proofs by contradiction must not assume the {word} of irrationals stays irrational).",
+            r"One pair whose {word} is rational disproves a claim about all pairs. Computing each {word}: {}. Only the correct choice gives a rational number, even though both of its numbers are irrational (so a proof may never assume that a {word} of two irrational numbers is irrational; compare Proposition 1.6.0.2, where the second factor is a non-zero rational).",
             lines.join("; ")
         ),
     }

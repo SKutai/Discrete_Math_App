@@ -285,7 +285,6 @@ fn g4_never_panics_on_junk() {
 /// Finding: the grader ignores the operator, so a difference or a product of the right
 /// two numbers is graded "Correct: 4 + 48 = 52".
 #[test]
-#[ignore = "review finding: G4 accepts 4 - 48, 4 * 48 and 4 / 48 as a sum"]
 fn g4_operator_other_than_plus_is_not_a_sum() {
     let q = gen("two-composites", 0); // n = 52
     for t in ["4 - 48", "4 * 48", "4 × 48", "4 / 48", "4 · 48"] {
@@ -391,7 +390,6 @@ fn g5_sum_questions_appear_and_are_right() {
 /// Finding: a negative factor or summand is not bracketed in the explanation, e.g.
 /// `\sqrt{5} \cdot -\sqrt{5} = -5` (seed 0); ARCHITECTURE §10 asks to parenthesise negatives.
 #[test]
-#[ignore = "review finding: G5 explanation writes x \\cdot -y and x + -y"]
 fn g5_negative_operands_are_bracketed() {
     for seed in 0..200 {
         let q = gen("irrational-counterexample", seed);
