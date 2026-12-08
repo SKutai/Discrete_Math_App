@@ -3,6 +3,7 @@
 use leptos::prelude::*;
 
 mod arrow_lab;
+mod cantor_lab;
 mod compose_lab;
 mod diagonal_lab;
 mod hotel_lab;
@@ -18,6 +19,7 @@ pub fn lab_view(id: &str) -> Option<AnyView> {
         }
         crate::content::s5_3::LAB_ZIGZAG => Some(view! { <zigzag_lab::ZigzagLab /> }.into_any()),
         crate::content::s5_3::LAB_HOTEL => Some(view! { <hotel_lab::HotelLab /> }.into_any()),
+        crate::content::s5_3::LAB_CANTOR => Some(view! { <cantor_lab::CantorLab /> }.into_any()),
         _ => None,
     }
 }

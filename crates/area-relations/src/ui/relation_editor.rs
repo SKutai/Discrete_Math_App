@@ -218,12 +218,12 @@ pub fn RelationEditor() -> impl IntoView {
                         data-testid=format!("verdict-{}", row.id)
                         data-verdict=row.verdict
                         data-witness=row.witness.clone()
-                        style="padding:6px 0;border-bottom:1px solid #e3e1d8"
+                        style="padding:6px 0;border-bottom:1px solid var(--line)"
                     >
                         <strong>{row.name}": "</strong>
                         <span data-testid=format!("verdict-{}-answer", row.id)>{row.answer}</span>
                         " — "
-                        <span style="color:#6b6b60">{row.sentence.clone()}</span>
+                        <span style="color:var(--muted)">{row.sentence.clone()}</span>
                     </li>
                 }
             })
@@ -300,6 +300,7 @@ pub fn RelationEditor() -> impl IntoView {
             </label>
             {move || error.get().map(|m| view! {
                 <p class="lab-error" role="alert" data-testid="relation-editor-pairs-error">{m}</p>
+                <p class="lab-error" role="status" data-testid="relation-editor-pairs-stale">"Not applied: everything below still shows the last valid relation."</p>
             })}
             <div class="lab-results">
                 <h4>"Which properties hold?"</h4>

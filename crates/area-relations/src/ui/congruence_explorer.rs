@@ -183,7 +183,7 @@ pub fn CongruenceExplorer() -> impl IntoView {
                 };
                 view! {
                     <li data-testid=format!("{P}-zn-{r}") data-rep=r.to_string() data-members=list_text(&m)
-                        style=format!("padding:4px 8px;margin:3px 0;border-radius:6px;background:{}", class_colour(r, n))>
+                        style=format!("padding:4px 8px;margin:3px 0;border-radius:6px;background:{};color:#222", class_colour(r, n))>
                         <strong>{format!("[{r}]")}</strong>
                         {format!(" = {{ …, {shown}, … }}")}
                     </li>
