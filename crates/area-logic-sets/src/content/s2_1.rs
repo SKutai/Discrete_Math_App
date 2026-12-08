@@ -952,8 +952,9 @@ fn power_list_question(s: SetVal) -> Question {
     let want = SetVal::set(list.iter().map(|(_, v)| v.clone()));
     let n = s.card().unwrap_or(0);
     let tex_all: Vec<String> = list.iter().map(|(_, v)| v.to_tex()).collect();
+    let noun = if n == 1 { "element" } else { "elements" };
     let explanation = format!(
-        r"Each of the {n} elements is put in or left out, so there are $2^{n} = {}$ subsets, from $S$ itself to $\varnothing$: $\mathcal{{P}}(S) = \{{{}\}}$. The subsets are the elements of the power set, so the answer is a set of sets.",
+        r"Each of the {n} {noun} is put in or left out, so there are $2^{n} = {}$ subsets, from $S$ itself to $\varnothing$: $\mathcal{{P}}(S) = \{{{}\}}$. The subsets are the elements of the power set, so the answer is a set of sets.",
         1usize << n,
         tex_all.join(", ")
     );
@@ -961,7 +962,7 @@ fn power_list_question(s: SetVal) -> Question {
     let (w, expl) = (want, explanation.clone());
     let mut q = Question::custom(
         format!(
-            r"Let $S = {}$. List all elements of the power set $\mathcal{{P}}(S)$, as a set of sets, for example $\{{\varnothing, \{{1\}}\}}$ (you may type {{}} or ∅ for the empty set).",
+            r"Let $S = {}$. List all elements of the power set $\mathcal{{P}}(S)$, as a set of sets, for example $\{{\varnothing, \{{z\}}\}}$ (you may type {{}} or ∅ for the empty set).",
             s.to_tex()
         ),
         sample,
@@ -990,12 +991,12 @@ fn power_list_question(s: SetVal) -> Question {
         },
     );
     if let QuestionKind::Custom { format_hint, .. } = &mut q.kind {
-        *format_hint = Some("A set of sets, e.g. {∅, {1}}; order does not matter");
+        *format_hint = Some("A set of sets, e.g. {∅, {z}}; order does not matter");
     }
     q
 }
 
-fn power_count_question(s: SetVal, typed_items: usize) -> Question {
+fn power_count_question(s: SetVal, typed_items: usize, shown_tex: String) -> Question {
     let n = s.card().unwrap_or(0);
     let answer = 1i64 << n;
     let collapse = if typed_items > n {
@@ -1008,7 +1009,7 @@ fn power_count_question(s: SetVal, typed_items: usize) -> Question {
     Question {
         prompt: format!(
             r"Let $S = {}$. How many subsets does $S$ have, that is, what is $|\mathcal{{P}}(S)|$?",
-            s.to_tex()
+            shown_tex
         ),
         kind: QuestionKind::Numeric { answer },
         explanation: format!(
@@ -1064,7 +1065,15 @@ fn gen_power_set(seed: u64) -> Question {
         if s.card() != Some(distinct_before) || distinct_before == 0 {
             return fallback_power();
         }
-        power_count_question(s, typed)
+        let shown_tex = format!(
+            r"\{{{}\}}",
+            items
+                .iter()
+                .map(|x| sv(&format!("{{{x}}}")).elements()[0].to_tex())
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        power_count_question(s, typed, shown_tex)
     }
 }
 
@@ -1076,17 +1085,26 @@ const WITNESS_ATOMS: [&str; 8] = ["1", "2", "3", "a", "b", "{a}", "∅", "{1}"];
 
 /// "yes", "y", "true", "⊆", "subset" and the like.
 fn says_yes(text: &str) -> bool {
-    let t = text.trim().to_lowercase();
+    let t = text.trim().trim_end_matches(['.', '!']).to_lowercase();
     matches!(t.as_str(), "yes" | "y" | "true" | "subset" | "⊆" | "it is")
 }
 
 fn says_no(text: &str) -> bool {
-    let t = text.trim().to_lowercase();
+    let t = text.trim().trim_end_matches(['.', '!']).to_lowercase();
     matches!(t.as_str(), "no" | "n" | "false" | "not" | "⊄")
 }
 
 /// The one element typed (an integer, letter, `∅`, `{…}` or pair), or a message.
 fn one_element(text: &str) -> Result<SetVal, String> {
+    let mut depth = 0i32;
+    for c in text.chars() {
+        match c {
+            '{' | '(' => depth += 1,
+            '}' | ')' => depth -= 1,
+            ',' if depth == 0 => return Err("give exactly one element, not several".to_string()),
+            _ => {}
+        }
+    }
     match parse_roster(&format!("{{{}}}", text.trim())) {
         Err(e) => Err(format!(
             "could not read that as an element ({})",
@@ -1487,7 +1505,7 @@ mod tests {
 
     #[test]
     fn g4_count_uses_distinct_elements() {
-        let q = power_count_question(sv("{1, 1, 2, 3, 4}"), 5);
+        let q = power_count_question(sv("{1, 1, 2, 3, 4}"), 5, r"\{1, 1, 2, 3, 4\}".to_string());
         assert!(matches!(q.kind, QuestionKind::Numeric { answer: 16 }));
         assert!(q.explanation.contains("repeats collapse"));
     }

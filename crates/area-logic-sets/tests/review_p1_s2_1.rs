@@ -127,7 +127,6 @@ fn limits_five_drawn_six_refused() {
 /// 2^62 (`1u64 << n.min(62)`), e.g. "2^64 = 4611686018427387904". A 64-element roster is only
 /// 183 characters, well under the 300-character limit, so the lab shows this wrong number.
 #[test]
-#[ignore = "review finding: wrong value of 2^n for n >= 63 in TreeError::TooManyElements"]
 fn refusal_states_two_to_the_n_exactly_for_large_n() {
     for n in [63usize, 64, 100] {
         let text = roster_of(n);
@@ -195,11 +194,10 @@ fn g4_three_seeds_by_hand() {
     );
     // seed 2: S = {1, 3, 4, a, b, ∅}: six elements, 2^6 = 64
     let q = gen("power-set-list-or-count", 2);
-    assert!(
-        q.prompt.contains(r"S = \{1, 3, 4, a, b, \varnothing\}"),
-        "{}",
-        q.prompt
-    );
+    // the prompt now shows the typed roster (shuffled order), so check members, not order
+    for m in ["1", "3", "4", "a", "b", r"\varnothing"] {
+        assert!(q.prompt.contains(m), "{} / {m}", q.prompt);
+    }
     assert!(matches!(q.kind, QuestionKind::Numeric { answer: 64 }));
     // seed 3: S = {3, {1, 2}}; P(S) = {∅, {3}, {{1, 2}}, {3, {1, 2}}}
     let q = gen("power-set-list-or-count", 3);
@@ -245,7 +243,6 @@ fn g4_every_answer_is_exactly_two_to_the_n() {
 /// S canonicalised (repeats already removed), while the explanation says "The roster lists k
 /// items but repeats collapse". Seed 1: the prompt lists 9 elements, the explanation says 10.
 #[test]
-#[ignore = "review finding: G4 count prompt hides the repeat that its explanation mentions"]
 fn g4_collapse_explanation_matches_the_prompt() {
     for seed in 0..300u64 {
         let q = gen("power-set-list-or-count", seed);
@@ -291,13 +288,12 @@ fn g4_collapse_explanation_matches_the_prompt() {
 /// REVIEW FINDING (minor): the format example in the list prompt, {∅, {1}}, is the full answer
 /// whenever S = {1} (seed 25).
 #[test]
-#[ignore = "review finding: G4 list prompt example is the answer for S = {1}"]
 fn g4_prompt_example_is_never_the_answer() {
     for seed in 0..300u64 {
         let q = gen("power-set-list-or-count", seed);
         if let QuestionKind::Custom { .. } = q.kind {
             assert!(
-                !q.grade_text("{∅, {1}}").correct,
+                !q.grade_text("{∅, {z}}").correct,
                 "seed {seed}: {}",
                 q.prompt
             );
@@ -377,7 +373,6 @@ fn g5_grader_agrees_with_membership_on_many_seeds() {
 
 /// REVIEW FINDING (minor): "type one element" accepts "a, a" (two items that collapse to one).
 #[test]
-#[ignore = "review finding: G5 accepts a repeated list as one element"]
 fn g5_rejects_two_items_even_if_equal() {
     let q = gen("subset-or-witness", 1);
     assert!(!q.grade_text("3, 3").correct);
