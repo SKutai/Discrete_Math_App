@@ -372,7 +372,7 @@ pub fn CxHunter() -> impl IntoView {
 
     view! {
         <LabFrame info=info>
-            <fieldset class="cx-claims" style="border:1px solid #d8d2c4;border-radius:8px;margin:0 0 12px;padding:6px 12px;">
+            <fieldset class="cx-claims" style="border:1px solid var(--line);border-radius:8px;margin:0 0 12px;padding:6px 12px;">
                 <legend>"Claim (arrow keys move between claims)"</legend>
                 {radios}
             </fieldset>
@@ -387,14 +387,14 @@ pub fn CxHunter() -> impl IntoView {
                 <p>
                     <span
                         data-testid="cx-hunter-hypothesis"
-                        style="display:inline-block;padding:2px 8px;margin-right:8px;border-left:4px solid #2a5db0;background:#eef3fb;"
+                        style="display:inline-block;padding:2px 8px;margin-right:8px;border-left:4px solid var(--accent);background:var(--accent-soft);color:var(--ink);"
                     >
                         <strong>"Hypothesis: "</strong>
                         {move || view! { <RichText text=claim_info(claim.get()).hypothesis_tex /> }}
                     </span>
                     <span
                         data-testid="cx-hunter-conclusion"
-                        style="display:inline-block;padding:2px 8px;border-left:4px solid #b25a12;background:#fbf1e7;"
+                        style="display:inline-block;padding:2px 8px;border-left:4px solid var(--warm);background:var(--warm-soft);color:var(--ink);"
                     >
                         <strong>"Conclusion: "</strong>
                         {move || view! { <RichText text=claim_info(claim.get()).conclusion_tex /> }}

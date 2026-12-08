@@ -144,7 +144,7 @@ pub fn DivisionExplorer() -> impl IntoView {
             let extension = (n < 0).then(|| {
                 view! {
                     <p class="lab-note" data-testid="div-ext-badge">
-                        <strong style="background:#fdf1d6;border:1px solid #e3c36a;border-radius:6px;padding:1px 8px;margin-right:8px;color:#5a4300;">
+                        <strong style="background:var(--warm-soft);border:1px solid var(--warm-line);border-radius:6px;padding:1px 8px;margin-right:8px;color:var(--ink);">
                             "Beyond the notes (ext)"
                         </strong>
                         "The notes state the theorem only for n > 0. For a negative divisor this lab uses the natural extension: 0 ≤ r < |n|."
