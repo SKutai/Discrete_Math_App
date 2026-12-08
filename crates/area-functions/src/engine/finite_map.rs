@@ -91,6 +91,12 @@ impl InputError {
         match self {
             InputError::BadToken { field, token } => {
                 let shown: String = token.chars().take(20).collect();
+                if *field == Field::Pairs {
+                    return format!(
+                        "\"{}\" is not a valid arrow: write 1->a or (1, a), with names of 1 to 6 letters, digits or _.",
+                        shown
+                    );
+                }
                 format!(
                     "\"{}\" is not allowed in {}: use 1 to 6 letters, digits or _ per name.",
                     shown,
@@ -699,6 +705,41 @@ mod tests {
     }
 
     #[test]
+    fn parse_junk_never_panics() {
+        let a = s(&["1", "2"]);
+        let b = s(&["a"]);
+        for junk in [
+            "-",
+            ">",
+            "->->",
+            "-> ->",
+            "()",
+            "(,)",
+            "(1,a))",
+            ")",
+            "(",
+            "((1,a))",
+            "1->a,,,->",
+            "1 - > a",
+            "\u{0}",
+            "1->\u{7f}",
+            "🙂->a",
+            "1->a\u{2028}2->a",
+            "(1->a)",
+            ",,,",
+            "1->a->",
+        ] {
+            let _ = parse_pairs(junk, &a, &b);
+            let _ = parse_labels(junk, Field::A);
+        }
+        assert!(parse_pairs("1 - > a", &a, &b).is_err());
+        assert!(parse_pairs("()", &a, &b).is_err());
+        assert_eq!(parse_pairs("1->a\n2->a", &a, &b), Ok(vec![(0, 0), (1, 0)]));
+        let long = format!("1->a{}", " ".repeat(1990));
+        assert_eq!(parse_pairs(&long, &a, &b), Ok(vec![(0, 0)]));
+    }
+
+    #[test]
     fn parse_pairs_many_distinct() {
         let a: Vec<String> = (0..8).map(|i| format!("a{i}")).collect();
         let b: Vec<String> = (0..8).map(|i| format!("b{i}")).collect();
@@ -706,6 +747,16 @@ mod tests {
             .flat_map(|i| (0..8).map(move |j| format!("a{i}->b{j}")))
             .collect();
         assert_eq!(parse_pairs(&all.join(","), &a, &b).unwrap().len(), 64);
+    }
+
+    #[test]
+    fn bad_arrow_message_names_the_syntax() {
+        let m = InputError::BadToken {
+            field: Field::Pairs,
+            token: "1->".into(),
+        }
+        .message();
+        assert!(m.contains("not a valid arrow") && m.contains("1->a"));
     }
 
     #[test]

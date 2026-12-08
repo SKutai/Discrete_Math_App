@@ -1,0 +1,154 @@
+import { test, expect } from '../../lib/fixtures.mjs';
+
+const LABS = '#/s/3.1/labs';
+const P = 'relation-editor';
+const cell = (a, b) => `${P}-cell-${a}-${b}`;
+
+async function verdict(app, name) {
+  const el = app.byTestId(`verdict-${name}`);
+  return { v: await el.getAttribute('data-verdict'), w: await el.getAttribute('data-witness') };
+}
+async function expectVerdict(app, name, v, w) {
+  await expect(app.byTestId(`verdict-${name}`)).toHaveAttribute('data-verdict', v);
+  if (w !== undefined) await expect(app.byTestId(`verdict-${name}`)).toHaveAttribute('data-witness', w);
+}
+async function open(app) {
+  await app.open(LABS, { waitFor: `[data-testid="${P}-grid"]` });
+}
+
+test('relation editor: convention is stated and the grid starts at size 3, empty', async ({ app }) => {
+  await open(app);
+  await expect(app.byTestId(`${P}-convention`)).toContainText('first coordinate');
+  await expect(app.byTestId(`${P}-size`)).toHaveText('3');
+  await expect(app.byTestId(cell(3, 3))).toHaveAttribute('data-on', 'false');
+  await expectVerdict(app, 'symmetric', 'vacuous', '');
+  await expect(app.byTestId(`${P}-why`)).toBeVisible();
+});
+
+test('relation editor: plan acceptance sequence by mouse', async ({ app }) => {
+  await open(app);
+  for (const i of [1, 2, 3]) await app.byTestId(cell(i, i)).click();
+  await expectVerdict(app, 'reflexive', 'yes');
+  await app.byTestId(cell(1, 2)).click();
+  await expectVerdict(app, 'symmetric', 'no', '1,2');
+  await expect(app.byTestId('verdict-symmetric-answer')).toHaveText('no');
+  await app.byTestId(cell(2, 1)).click();
+  await expectVerdict(app, 'symmetric', 'yes');
+  await app.byTestId(cell(2, 3)).click();
+  await expectVerdict(app, 'transitive', 'no', '1,2,3');
+  // rows = first coordinate: the pair (2,3) is the cell in row 2, column 3
+  await expect(app.byTestId(`${P}-pairs`)).toHaveValue(/\(2,3\)/);
+  await app.screenshot('relation-editor-sequence');
+});
+
+test('relation editor: presets', async ({ app }) => {
+  await open(app);
+  await app.byTestId(`${P}-preset-empty`).click();
+  await expectVerdict(app, 'symmetric', 'vacuous');
+  await expect(app.byTestId('verdict-symmetric-answer')).toHaveText('yes (vacuously)');
+  await expectVerdict(app, 'reflexive', 'no', '1');
+  await app.byTestId(`${P}-preset-full`).click();
+  await expectVerdict(app, 'reflexive', 'yes');
+  await expectVerdict(app, 'symmetric', 'yes');
+  await expectVerdict(app, 'transitive', 'yes');
+  await expectVerdict(app, 'antisymmetric', 'no', '1,2');
+  await expectVerdict(app, 'partial-order', 'no');
+  await app.byTestId(`${P}-preset-identity`).click();
+  await expectVerdict(app, 'partial-order', 'yes');
+  await expectVerdict(app, 'antisymmetric', 'yes');
+  await app.byTestId(`${P}-preset-cycle`).click();
+  await expectVerdict(app, 'antisymmetric', 'vacuous');
+  await expectVerdict(app, 'transitive', 'no', '1,2,3');
+  await expectVerdict(app, 'reflexive', 'no', '1');
+  await expect(app.byTestId(cell(3, 1))).toHaveAttribute('data-on', 'true');
+});
+
+test('relation editor: keyboard only', async ({ app }) => {
+  await open(app);
+  await app.byTestId(`${P}-preset-empty`).click();
+  await app.byTestId(cell(1, 1)).focus();
+  await app.page.keyboard.press('Space');
+  await expect(app.byTestId(cell(1, 1))).toHaveAttribute('data-on', 'true');
+  await app.page.keyboard.press('ArrowRight');
+  await app.page.keyboard.press('Enter');
+  await expect(app.byTestId(cell(1, 2))).toHaveAttribute('data-on', 'true');
+  await app.page.keyboard.press('ArrowDown');
+  await app.page.keyboard.press('ArrowDown');
+  await app.page.keyboard.press('ArrowDown'); // stays in the grid
+  await app.page.keyboard.press('Space');
+  await expect(app.byTestId(cell(3, 2))).toHaveAttribute('data-on', 'true');
+  await app.page.keyboard.press('ArrowLeft');
+  await app.page.keyboard.press('ArrowLeft');
+  await app.page.keyboard.press('ArrowLeft'); // stays in the grid
+  await app.page.keyboard.press('Enter');
+  await expect(app.byTestId(cell(3, 1))).toHaveAttribute('data-on', 'true');
+  await app.page.keyboard.press('ArrowUp');
+  await app.page.keyboard.press('Space');
+  await expect(app.byTestId(cell(2, 1))).toHaveAttribute('data-on', 'true');
+  await app.page.keyboard.press('Space'); // toggles off again
+  await expect(app.byTestId(cell(2, 1))).toHaveAttribute('data-on', 'false');
+  await expectVerdict(app, 'symmetric', 'no', '1,2');
+});
+
+test('relation editor: size 1 and size stepper limits', async ({ app }) => {
+  await open(app);
+  for (let i = 0; i < 2; i++) await app.byTestId(`${P}-size-dec`).click();
+  await expect(app.byTestId(`${P}-size`)).toHaveText('1');
+  await expect(app.byTestId(`${P}-size-dec`)).toBeDisabled();
+  await app.byTestId(`${P}-preset-empty`).click();
+  await expectVerdict(app, 'reflexive', 'no', '1');
+  await expectVerdict(app, 'transitive', 'vacuous');
+  await app.byTestId(cell(1, 1)).click();
+  await expectVerdict(app, 'reflexive', 'yes');
+  await expectVerdict(app, 'antisymmetric', 'yes');
+  await expectVerdict(app, 'partial-order', 'yes');
+  for (let i = 0; i < 5; i++) await app.byTestId(`${P}-size-inc`).click();
+  await expect(app.byTestId(`${P}-size`)).toHaveText('6');
+  await expect(app.byTestId(`${P}-size-inc`)).toBeDisabled();
+  await expect(app.byTestId(cell(6, 6))).toBeVisible();
+  await expect(app.byTestId(cell(1, 1))).toHaveAttribute('data-on', 'true'); // kept on resize
+  await app.screenshot('relation-editor-size6');
+});
+
+test('relation editor: pairs field is in sync, garbage shows a message and is kept', async ({ app }) => {
+  await open(app);
+  await app.byTestId(`${P}-preset-empty`).click();
+  await app.fill(`${P}-pairs`, '(1,2), (2,3)');
+  await expect(app.byTestId(cell(1, 2))).toHaveAttribute('data-on', 'true');
+  await expect(app.byTestId(cell(2, 3))).toHaveAttribute('data-on', 'true');
+  await expectVerdict(app, 'transitive', 'no', '1,2,3');
+  await expect(app.byTestId(`${P}-pairs-error`)).toHaveCount(0);
+  // other syntax: "1 2; 3 3"
+  await app.fill(`${P}-pairs`, '1 2; 3 3');
+  await expect(app.byTestId(cell(3, 3))).toHaveAttribute('data-on', 'true');
+  await expect(app.byTestId(cell(2, 3))).toHaveAttribute('data-on', 'false');
+  // garbage: message, grid kept, text kept
+  for (const bad of ['abc', '(1,', '(1,9)', '((1,2))', '(1,2,3)', '💥']) {
+    await app.fill(`${P}-pairs`, bad);
+    await expect(app.byTestId(`${P}-pairs-error`)).toBeVisible();
+    await expect(app.byTestId(`${P}-pairs`)).toHaveValue(bad);
+    await expect(app.byTestId(cell(1, 2))).toHaveAttribute('data-on', 'true');
+  }
+  // typing char by char never wipes the field, and recovery works
+  await app.byTestId(`${P}-pairs`).fill('');
+  await app.byTestId(`${P}-pairs`).pressSequentially('(2,1', { delay: 10 });
+  await expect(app.byTestId(`${P}-pairs`)).toHaveValue('(2,1');
+  await expect(app.byTestId(`${P}-pairs-error`)).toBeVisible();
+  await app.byTestId(`${P}-pairs`).pressSequentially(')', { delay: 10 });
+  await expect(app.byTestId(`${P}-pairs-error`)).toHaveCount(0);
+  await expect(app.byTestId(cell(2, 1))).toHaveAttribute('data-on', 'true');
+  // clicking a cell rewrites the field from the grid
+  await app.byTestId(cell(3, 3)).click();
+  await expect(app.byTestId(`${P}-pairs`)).toHaveValue('(2,1), (3,3)');
+  await app.screenshot('relation-editor-pairs');
+});
+
+test('relation editor: the lesson embeds the lab', async ({ app }) => {
+  await app.open('#/s/3.1', { waitFor: `[data-testid="${P}-grid"]` });
+  await expect(app.byTestId(`${P}-grid`)).toBeVisible();
+  await app.byTestId(cell(1, 1)).click();
+  await expect(app.byTestId('verdict-reflexive')).toBeVisible();
+  await app.screenshot('relation-editor-lesson');
+  await open(app);
+  await expect(app.page.getByText('coming soon')).toHaveCount(0);
+});

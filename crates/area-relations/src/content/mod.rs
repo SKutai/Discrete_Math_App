@@ -1,22 +1,12 @@
-//! Sections of this area as dm-kit data. Placeholder until the area is built.
+//! Sections of Notes Chapter 3 (§3.1-3.3) as dm-kit data.
 
-use dm_kit::{Block, Cite, SectionBundle};
+use dm_kit::SectionBundle;
 
+pub mod s3_1;
+
+/// Every section of this area, in notes order.
 pub fn sections() -> Vec<SectionBundle> {
-    vec![SectionBundle {
-        id: "3.1",
-        chapter: 3,
-        chapter_title: "Equivalence Relations",
-        title: "Relations",
-        pages: (63, 68),
-        lesson: vec![Block::paragraph(
-            "This section is coming soon: its lesson, labs, puzzles and practice are being written.",
-        )
-        .cite(Cite::section("3.1", 63))],
-        labs: vec![],
-        puzzles: vec![],
-        practice: vec![],
-    }]
+    vec![s3_1::section()]
 }
 
 #[cfg(test)]
