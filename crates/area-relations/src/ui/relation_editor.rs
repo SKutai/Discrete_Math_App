@@ -183,7 +183,7 @@ pub fn RelationEditor() -> impl IntoView {
             view! {
                 <div data-testid="relation-editor-classes" data-verdict="yes" data-count=count.to_string()>
                     <p class="lab-note">
-                        "R is an equivalence relation (reflexive, symmetric and transitive), so every element lies in exactly one class. The class of x is [x] = {y : y R x}, with the element on the left."
+                        "R is an equivalence relation (reflexive, symmetric and transitive), so every element lies in exactly one class (Notes §3.3, Proposition 3.3.0.3, p. 76). The class of x is [x] = {y : y R x}, with the element on the left."
                     </p>
                     <ul style="list-style:none;padding:0;margin:0">{items}</ul>
                 </div>

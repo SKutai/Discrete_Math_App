@@ -581,10 +581,10 @@ fn gen_class_members(seed: u64) -> Question {
 
 // ---------------------------------------------------------------- G2.4
 
-/// Reads `{1, 4}, {2}, {3, 5}` (optionally wrapped in one more pair of braces) as blocks of
+/// Reads `{1, 4}, {2}, {3}` (optionally wrapped in one more pair of braces) as blocks of
 /// 1-based integers. Anything else is unreadable.
 fn parse_int_blocks(text: &str) -> Result<Vec<Vec<i64>>, String> {
-    let bad = || "Write the classes in braces, for example {1, 4}, {2}, {3, 5}.".to_string();
+    let bad = || "Write the classes in braces, for example {1, 4}, {2}, {3}.".to_string();
     let t = text.trim();
     let inner = match t.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
         Some(s) if s.trim_start().starts_with('{') => s,
@@ -672,8 +672,8 @@ fn finite_mismatch(n: usize, truth: &Partition, student: &[Vec<i64>]) -> Option<
     for b in student {
         let mut out = Vec::new();
         for &x in b {
-            match usize::try_from(x - 1) {
-                Ok(i) if x >= 1 && i < n => out.push(i),
+            match x.checked_sub(1).and_then(|i| usize::try_from(i).ok()) {
+                Some(i) if i < n => out.push(i),
                 _ => {
                     return Some(format!(
                         "${x}$ is not an element of the set; the elements are $1, \\dots, {n}$."
@@ -697,7 +697,7 @@ fn finite_mismatch(n: usize, truth: &Partition, student: &[Vec<i64>]) -> Option<
         let holding = norm.iter().filter(|b| b.contains(&x)).count();
         if holding > 1 {
             return Some(format!(
-                "${}$ appears in more than one of your classes; two classes are equal or have nothing in common (Proposition 3.2.0.7).",
+                "${}$ appears in more than one of your classes; two classes are equal or have nothing in common (Notes §3.3, Proposition 3.3.0.3, p. 76).",
                 x + 1
             ));
         }
@@ -740,10 +740,10 @@ fn gen_finite_classes(seed: u64) -> Question {
             Rng::new(seed.wrapping_add(4100)).shuffle(&mut pairs);
             let list = pairs
                 .iter()
-                .map(|&(x, y)| format!("{} \\sim {}", x + 1, y + 1))
+                .map(|&(x, y)| format!("${} \\sim {}$", x + 1, y + 1))
                 .collect::<Vec<_>>()
                 .join(", ");
-            format!(r"the related pairs (all of them) are ${list}$")
+            format!("the related pairs (all of them) are {list}")
         }
     };
     let sample = truth
@@ -767,12 +767,12 @@ fn gen_finite_classes(seed: u64) -> Question {
         .collect::<Vec<_>>()
         .join(",\\ ");
     let explanation = format!(
-        r"The class $[x]$ is the set of all $y$ with $y \sim x$, and two classes are equal or disjoint (Proposition 3.2.0.7). Reading them off, ${listing}$; as a set of sets this is ${}$. Each element lies in exactly one class.",
+        r"The class $[x]$ is the set of all $y$ with $y \sim x$, and two classes are equal or disjoint (Notes §3.3, Proposition 3.3.0.3, p. 76). Reading them off, ${listing}$; as a set of sets this is ${}$. Each element lies in exactly one class.",
         blocks_tex1(truth.blocks())
     );
     let ok_text = explanation.clone();
     let prompt = format!(
-        r"On the set $S = {s_tex}$ let $\sim$ be the equivalence relation for which {described}. List all the classes $[x]$ of $\sim$ as a set of sets: type each class in braces, for example {{1, 4}}, {{2}}, {{3, 5}}. The order of the classes and of the elements does not matter, and a class that has several names (such as $[1] = [4]$) is written once."
+        r"On the set $S = {s_tex}$ let $\sim$ be the equivalence relation for which {described}. List all the classes $[x]$ of $\sim$ as a set of sets: type each class in braces, for example {{1, 4}}, {{2}}, {{3}} (this shows the format, not the answer). The order of the classes and of the elements does not matter, and a class that has several names (such as $[1] = [4]$) is written once."
     );
     let mut q = Question::custom(prompt, sample, explanation, move |text| {
         let blocks = match parse_int_blocks(text) {
@@ -791,7 +791,7 @@ fn gen_finite_classes(seed: u64) -> Question {
         }
     });
     if let QuestionKind::Custom { format_hint, .. } = &mut q.kind {
-        *format_hint = Some("Classes in braces, e.g. {1, 4}, {2}, {3, 5}.");
+        *format_hint = Some("Classes in braces, e.g. {1, 4}, {2}, {3}.");
     }
     q
 }
@@ -1167,6 +1167,14 @@ mod tests {
                 assert!(!g.correct, "{junk:?}");
             }
             assert!(q.grade_text("{1,").feedback.contains("Could not read"));
+            // extreme integers are plain wrong answers, never a panic
+            for big in ["{-9223372036854775808}", "{9223372036854775807}", "{−1}"] {
+                let g = q.grade_text(big);
+                assert!(!g.correct && g.feedback.contains("not an element"), "{big}");
+            }
+            // the format example in the prompt must not be the answer
+            let example = [vec![0usize, 3], vec![1], vec![2]];
+            assert!(!same_partition(truth.blocks(), &example), "seed {seed}");
         }
         assert!(mods > 50 && mods < 250, "both presentations occur: {mods}");
     }
