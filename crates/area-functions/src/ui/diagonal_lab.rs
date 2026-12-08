@@ -197,8 +197,8 @@ pub fn DiagonalLab() -> impl IntoView {
             })
             .collect_view();
         Some(view! {
+            <p class="lab-note">"Rows and their first digits; the diagonal is highlighted, padded zeros are grey."</p>
             <table data-testid="diag-grid" style="border-collapse:collapse;margin:8px 0">
-                <caption class="lab-note">"Rows and their first digits; the diagonal is highlighted, padded zeros are grey."</caption>
                 <thead><tr><th></th>{head}</tr></thead>
                 <tbody>{body}<tr><th scope="row" style="border-top:2px solid var(--ink)">"y"</th>{ycells}</tr></tbody>
             </table>
