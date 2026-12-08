@@ -72,8 +72,17 @@ function makeApp(page, errors) {
         { timeout: 20_000 },
       );
       if (waitFor) await page.locator(waitFor).first().waitFor({ timeout: 10_000 });
-      // let the reactive UI and KaTeX settle
-      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      // let the reactive UI and KaTeX settle: wait for 120 ms without DOM mutations in #app (max 3 s)
+      await page.evaluate(() => new Promise((resolve) => {
+        const root = document.querySelector('#app');
+        let timer;
+        const done = () => { obs.disconnect(); clearTimeout(cap); clearTimeout(timer); resolve(); };
+        const bump = () => { clearTimeout(timer); timer = setTimeout(done, 120); };
+        const obs = new MutationObserver(bump);
+        obs.observe(root, { subtree: true, childList: true, characterData: true, attributes: true });
+        const cap = setTimeout(done, 3000);
+        bump();
+      }));
       return hash;
     },
 
