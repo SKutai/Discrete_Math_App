@@ -1,5 +1,9 @@
 /* Discrete Math Lab: plain, readable styles. */
+/* Colours: light by default; dark when the OS asks for it (theme System) or when
+   the theme toggle sets data-theme="dark" on <html>; data-theme="light" forces light.
+   The dark block appears twice (media query and attribute): keep both in step. */
 :root {
+  color-scheme: light;
   --bg: #f7f6f2;
   --panel: #ffffff;
   --ink: #1f2430;
@@ -7,40 +11,98 @@
   --line: #d9d6cc;
   --accent: #2f5fd0;
   --accent-soft: #e4ebfb;
+  --on-accent: #ffffff;
   --def: #0f766e;
   --def-soft: #e6f4f2;
   --thm: #2f5fd0;
   --thm-soft: #eef2fc;
   --warm: #b4410c;
   --warm-soft: #fff4ec;
+  --warm-line: #f3c9b5;
   --ok: #18794e;
   --ok-soft: #e9f6ef;
+  --hover: #f0efe9;
+  --btn: #f4f3ee;
+  --btn-hover: #ebe9e1;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
   background: var(--bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #14171d;
+    --panel: #1b1f27;
+    --ink: #e6e8ec;
+    --muted: #a3adbb;
+    --line: #3a414e;
+    --accent: #8ab0ff;
+    --accent-soft: #1f2c4a;
+    --on-accent: #0b1020;
+    --def: #4fd1c5;
+    --def-soft: #12302d;
+    --thm: #8ab0ff;
+    --thm-soft: #1c2540;
+    --warm: #ff9d6c;
+    --warm-soft: #3a2418;
+    --warm-line: #6b4129;
+    --ok: #5ad19a;
+    --ok-soft: #143023;
+    --hover: #262b35;
+    --btn: #262b35;
+    --btn-hover: #303644;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14171d;
+  --panel: #1b1f27;
+  --ink: #e6e8ec;
+  --muted: #a3adbb;
+  --line: #3a414e;
+  --accent: #8ab0ff;
+  --accent-soft: #1f2c4a;
+  --on-accent: #0b1020;
+  --def: #4fd1c5;
+  --def-soft: #12302d;
+  --thm: #8ab0ff;
+  --thm-soft: #1c2540;
+  --warm: #ff9d6c;
+  --warm-soft: #3a2418;
+  --warm-line: #6b4129;
+  --ok: #5ad19a;
+  --ok-soft: #143023;
+  --hover: #262b35;
+  --btn: #262b35;
+  --btn-hover: #303644;
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 a { color: var(--accent); }
 button, input { font: inherit; }
+input { background: var(--panel); color: var(--ink); }
+.katex { color: inherit; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .shell { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
 
-/* Sidebar */
-.sidebar { background: var(--panel); border-right: 1px solid var(--line); padding: 18px 12px; overflow-y: auto; }
+/* Sidebar: fixed to the viewport height so the theme toggle in the footer stays in reach */
+.sidebar { background: var(--panel); border-right: 1px solid var(--line); padding: 18px 12px 0; overflow-y: auto; position: sticky; top: 0; height: 100vh; align-self: start; display: flex; flex-direction: column; }
+.sidebar-footer { position: sticky; bottom: 0; margin: auto -12px 0; padding: 10px 12px 14px; background: var(--panel); border-top: 1px solid var(--line); }
+.theme-toggle { width: 100%; text-align: left; padding: 8px 12px; }
 .brand { display: block; font-weight: 700; font-size: 1.1rem; margin: 0 8px 14px; color: var(--ink); text-decoration: none; }
 .chapter-title { margin: 14px 8px 6px; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .sidebar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .sidebar li a { display: grid; grid-template-columns: 34px 1fr 16px; gap: 6px; padding: 7px 8px; border-radius: 8px; color: var(--ink); text-decoration: none; }
-.sidebar li a:hover { background: #f0efe9; }
+.sidebar li a:hover { background: var(--hover); }
 .sidebar li a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .sec-num { color: var(--muted); font-variant-numeric: tabular-nums; }
 .done { color: var(--ok); font-weight: 700; }
 
 /* Content */
 .content { padding: 24px 40px 80px; max-width: 1000px; }
+.content:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 h1 { font-size: 1.7rem; margin: 4px 0 12px; }
 h3 { margin: 0 0 8px; }
 .section-kicker { color: var(--muted); margin: 0; font-size: 0.9rem; }
@@ -77,7 +139,7 @@ h3 { margin: 0 0 8px; }
 .field { display: grid; gap: 4px; color: var(--muted); font-size: 0.9rem; }
 .field input { font-size: 1.1rem; width: 180px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); }
 .lab-results strong { font-variant-numeric: tabular-nums; font-size: 1.15rem; }
-.lab-error { color: var(--warm); background: var(--warm-soft); border: 1px solid #f3c9b5; padding: 10px 14px; border-radius: 8px; }
+.lab-error { color: var(--warm); background: var(--warm-soft); border: 1px solid var(--warm-line); padding: 10px 14px; border-radius: 8px; }
 .lab-note { color: var(--muted); font-size: 0.9rem; }
 .verdict { margin: 8px 0; font-weight: 600; }
 .why { margin-top: 12px; padding: 10px 14px; background: var(--ok-soft); border-radius: 8px; }
@@ -93,7 +155,7 @@ h3 { margin: 0 0 8px; }
 .number-line .tick.strong .tick-label { fill: var(--accent); font-weight: 700; }
 .number-line .span line { stroke: var(--warm); stroke-width: 3; }
 .number-line .span text { fill: var(--warm); font-size: 14px; font-weight: 700; }
-.number-line .point circle { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+.number-line .point circle { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
 .number-line .point text { fill: var(--accent); font-size: 14px; font-weight: 700; }
 
 /* Puzzles and practice */
@@ -108,10 +170,10 @@ h3 { margin: 0 0 8px; }
 .proof-step.ok { border-color: var(--ok); background: var(--ok-soft); }
 .proof-step.bad { border-color: var(--warm); background: var(--warm-soft); }
 .step-feedback { flex-basis: 100%; margin: 4px 0 0; font-size: 0.9rem; }
-button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: #f4f3ee; color: var(--ink); cursor: pointer; }
-button:hover:not(:disabled) { background: #ebe9e1; }
+button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--btn); color: var(--ink); cursor: pointer; }
+button:hover:not(:disabled) { background: var(--btn-hover); }
 button:disabled { opacity: 0.45; cursor: default; }
-button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .actions { display: flex; gap: 8px; margin-top: 12px; }
 .option { display: flex; gap: 8px; align-items: baseline; margin: 6px 0; }
 .typed { display: grid; gap: 4px; }
@@ -121,8 +183,26 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .feedback-bad { color: var(--warm); margin-top: 10px; }
 .progress-summary { line-height: 1.9; }
 
+/* Skip link: off-screen until it gets keyboard focus */
+.skip-link { position: absolute; left: 8px; top: -80px; z-index: 100; padding: 10px 16px; border-radius: 8px; background: var(--panel); color: var(--ink); font-weight: 700; text-decoration: none; border: 2px solid var(--accent); }
+.skip-link:focus, .skip-link:focus-visible { top: 8px; outline: 4px solid var(--accent); outline-offset: 2px; }
+
+/* Home page */
+.home-continue-line { margin: 14px 0; }
+.home-continue { display: inline-block; padding: 10px 18px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 700; text-decoration: none; }
+.home-continue:hover { filter: brightness(1.08); }
+.home-overall { color: var(--muted); }
+.home-chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 18px; }
+.home-chapter { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.home-chapter h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.home-sections { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.home-sections li { display: grid; grid-template-columns: 1fr 18px; gap: 2px 8px; align-items: baseline; }
+.home-sections .home-counts { grid-column: 1 / -1; color: var(--muted); font-size: 0.85rem; }
+
 @media (max-width: 760px) {
   .shell { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; align-self: stretch; }
+  .sidebar-footer { position: static; margin-top: 12px; }
   .puzzle-columns { grid-template-columns: 1fr; }
 }
 .dm-ours { display: inline-block; padding: 1px 8px; border: 1px solid var(--muted); border-radius: 999px; font-size: 0.78rem; font-style: italic; }
