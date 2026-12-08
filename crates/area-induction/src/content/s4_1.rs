@@ -774,8 +774,11 @@ fn flaw_question(claim: &str, steps: &[&str], broken: usize, explanation: &str) 
     }
 }
 
-fn gen_flaw_marbles(_seed: u64) -> Question {
-    flaw_question(
+fn gen_flaw_marbles(seed: u64) -> Question {
+    let things = ["marbles", "coins", "buttons", "pebbles"];
+    let noun = things[(seed % things.len() as u64) as usize];
+    let single = &noun[..noun.len() - 1];
+    let mut q = flaw_question(
         r"for every $n \ge 1$, in any collection of $n$ marbles, all marbles have the same colour.",
         &[
             r"We use induction on $n$, the number of marbles, starting at $n = 1$.",
@@ -788,7 +791,21 @@ fn gen_flaw_marbles(_seed: u64) -> Question {
         ],
         5,
         r"Step 6 is broken. For $k = 1$ the groups are $\{1\}$ and $\{2\}$, which share no marble, so nothing links their colours. The step $P(1) \Rightarrow P(2)$ fails, and $P(2)$ is false (one red and one blue marble). The step does work for $k \ge 2$, but the chain never gets past $1$.",
-    )
+    );
+    let capitalised = format!("{}{}", noun[..1].to_uppercase(), &noun[1..]);
+    let swap = |t: &str| {
+        t.replace("Marbles", &capitalised)
+            .replace("marbles", noun)
+            .replace("marble", single)
+    };
+    q.prompt = swap(&q.prompt);
+    q.explanation = swap(&q.explanation);
+    if let QuestionKind::MultipleChoice { options, .. } = &mut q.kind {
+        for o in options.iter_mut() {
+            *o = swap(o);
+        }
+    }
+    q
 }
 
 fn gen_flaw_base(_seed: u64) -> Question {

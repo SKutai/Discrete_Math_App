@@ -224,7 +224,8 @@ pub fn InductionStepper() -> impl IntoView {
         .into_iter()
         .map(|id| {
             let ci = claim_info(id);
-            let label = ci.name;
+            let label_tex = ci.statement_tex.to_string();
+            let title = ci.name;
             view! {
                 <label class="option" style="display:flex;gap:8px;align-items:center;padding:3px 0;">
                     <input
@@ -237,7 +238,7 @@ pub fn InductionStepper() -> impl IntoView {
                             start_text.set(claim_info(id).stated_start.to_string());
                         }
                     />
-                    <span>{label}</span>
+                    <span title=title><Math tex=label_tex /></span>
                 </label>
             }
         })
@@ -316,9 +317,6 @@ pub fn InductionStepper() -> impl IntoView {
                 .rows
                 .iter()
                 .map(|row| {
-                    let big =
-                        row.lhs.den() > 1_000_000_000_000 || row.rhs.den() > 1_000_000_000_000;
-                    let _ = big;
                     view! {
                         <tr data-holds=if row.holds { "true" } else { "false" }>
                             <td style=CELL>{row.n}</td>
