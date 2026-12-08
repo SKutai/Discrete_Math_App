@@ -23,7 +23,7 @@ test('hotel lab: busload, alpha converters and keyboard', async ({ app }) => {
   await app.fill('al-n', '-1');
   await expect.poll(() => app.text('al-out')).toContain('n: enter a whole number');
   // keyboard
-  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await page.getByRole('button', { name: 'Start over', exact: true }).click();
   await app.byTestId('hotel-keys').focus();
   await page.keyboard.press('1');
   await expect.poll(() => app.text('hotel-free')).toBe('Free rooms: 1');

@@ -211,7 +211,7 @@ pub fn HotelLab() -> impl IntoView {
                 <button type="button" data-testid="hotel-one" on:click=move |_| one()>"One new guest"</button>
                 <button type="button" data-testid="hotel-bus" on:click=move |_| bus()>"A busload (infinitely many)"</button>
                 <button type="button" data-testid="hotel-seat" on:click=move |_| seat()>"Seat the newcomers"</button>
-                <button type="button" data-testid="hotel-reset" on:click=move |_| reset()>"Reset"</button>
+                <button type="button" data-testid="hotel-reset" on:click=move |_| reset()>"Start over"</button>
             </div>
             <p class="lab-note">"Click the rooms, then press 1 (one new guest), 2 (a busload), S (seat the newcomers) or R (reset). Rooms 1 to 20 are drawn; the hotel goes on forever. g5 is the guest who started in room 5."</p>
             <div data-testid="hotel-keys" tabindex="0" role="group" aria-label="Hotel rooms (keys 1, 2, S, R)"
