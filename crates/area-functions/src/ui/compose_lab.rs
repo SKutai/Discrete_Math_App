@@ -179,6 +179,8 @@ fn same_set(x: &[String], y: &[String]) -> bool {
     x.len() == y.len() && x.iter().all(|t| y.contains(t))
 }
 
+const NOTHING: &str = " (the proposition says nothing when the hypothesis fails)";
+
 fn theorem_lines(f: &Classification, g: &Classification, gf: &Classification) -> (String, String) {
     let (fs, gs, gfs) = (
         f.missed.is_empty(),
@@ -188,19 +190,21 @@ fn theorem_lines(f: &Classification, g: &Classification, gf: &Classification) ->
     let (fi, gfi) = (f.collision.is_none(), gf.collision.is_none());
     let hyp5 = fs && gs;
     let t5 = format!(
-        "Prop 5.2.0.5 (f and g onto gives g∘f onto): Hypothesis {} here (f is {}onto, g is {}onto); conclusion: g∘f is {}onto{}.",
+        "Proposition 5.2.0.5 (f and g onto gives g∘f onto): Hypothesis {} here (f is {}onto, g is {}onto); conclusion: g∘f is {}onto{}.",
         if hyp5 { "holds" } else { "does not hold" },
         if fs { "" } else { "not " },
         if gs { "" } else { "not " },
         if gfs { "" } else { "not " },
-        if hyp5 { "" } else { " (the proposition says nothing when the hypothesis fails)" },
+        if hyp5 { "" } else { NOTHING },
     );
     let t6 = format!(
-        "Prop 5.2.0.6 (g∘f one-to-one gives f one-to-one; g∘f onto gives g onto): First hypothesis {} here, conclusion: f is {}one-to-one. Second hypothesis {} here, conclusion: g is {}onto.",
+        "Proposition 5.2.0.6 (g∘f one-to-one gives f one-to-one; g∘f onto gives g onto): First hypothesis {} here, conclusion: f is {}one-to-one{}. Second hypothesis {} here, conclusion: g is {}onto{}.",
         if gfi { "holds" } else { "does not hold" },
         if fi { "" } else { "not " },
+        if gfi { "" } else { NOTHING },
         if gfs { "holds" } else { "does not hold" },
         if gs { "" } else { "not " },
+        if gfs { "" } else { NOTHING },
     );
     (t5, t6)
 }
@@ -386,7 +390,7 @@ pub fn ComposeLab() -> impl IntoView {
     let _ = chase_ref;
 
     let shown = Memo::new(
-        move |prev: Option<&(Option<Outcome>, Option<(Fld, String)>)>| match compute(
+        move |_: Option<&(Option<Outcome>, Option<(Fld, String)>)>| match compute(
             &texts[0].get(),
             &texts[1].get(),
             &texts[2].get(),
@@ -395,7 +399,7 @@ pub fn ComposeLab() -> impl IntoView {
             &texts[5].get(),
         ) {
             Ok(o) => (Some(o), None),
-            Err(e) => (prev.and_then(|p| p.0.clone()), Some(e)),
+            Err(e) => (None, Some(e)),
         },
     );
     let model = move || match shown.get().0 {
@@ -688,6 +692,21 @@ mod tests {
             Outcome::Ok(m) => *m,
             o => panic!("not ok: {o:?}"),
         }
+    }
+
+    #[test]
+    fn negative_integer_names_are_allowed() {
+        let m = ok(
+            "-1, 0, 1",
+            "a, b, c",
+            "a, b, c",
+            "x, y",
+            "-1->a, 0->b, 1->c",
+            "a->x, b->y, c->x",
+        );
+        assert_eq!(m.a, vec!["-1", "0", "1"]);
+        assert!(m.thm5.starts_with("Proposition 5.2.0.5"));
+        assert!(m.thm6.starts_with("Proposition 5.2.0.6"));
     }
 
     #[test]
