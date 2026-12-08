@@ -74,7 +74,7 @@ fn lesson() -> Vec<Block> {
         // Block 2: same cardinality
         Block::definition(
             "Same cardinality",
-            r"Two sets $A$ and $B$, finite or infinite, have the same cardinality if there is a function $f \colon A \to B$ that is a bijection. In that case we write $\operatorname{card}(A) = \operatorname{card}(B)$.",
+            r"Sets $A$ and $B$ (finite or not) are said to be of equal size, officially to have the same cardinality, when some function $f \colon A \to B$ is a bijection. In that case we write $\operatorname{card}(A) = \operatorname{card}(B)$.",
         )
         .cite(Cite::item(SECTION, "Definition 5.3.0.1", 116)),
         Block::remark(

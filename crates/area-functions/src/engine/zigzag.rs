@@ -10,14 +10,15 @@ const COORD_MAX: u64 = 1_000_000;
 const POS_MAX: u64 = 1_000_000_000_000;
 
 /// Position of `a_ij`, with `s = i + j`: `(s-2)(s-1)/2 + i` if `s` is odd, `+ j` if `s` is even
-/// (our closed form). `None` unless `i, j` are in `1..=1_000_000`.
+/// (our closed form). `None` unless `i, j` are in `1..=1_000_000` and the position is at most `10^12`.
 pub fn position(i: u64, j: u64) -> Option<u64> {
     if !(1..=COORD_MAX).contains(&i) || !(1..=COORD_MAX).contains(&j) {
         return None;
     }
     let s = i + j;
     let base = (s - 2).checked_mul(s - 1)? / 2;
-    base.checked_add(if s % 2 == 1 { i } else { j })
+    let pos = base.checked_add(if s % 2 == 1 { i } else { j })?;
+    (pos <= POS_MAX).then_some(pos)
 }
 
 /// Inverse of [`position`]: the cell `(i, j)` at position `pos` in `1..=10^12`.
@@ -169,7 +170,7 @@ mod tests {
     fn bounds() {
         assert_eq!(position(0, 1), None);
         assert_eq!(position(1, 1_000_001), None);
-        assert!(position(1_000_000, 1_000_000).is_some());
+        assert_eq!(position(1_000_000, 1_000_000), None); // beyond 10^12
         assert_eq!(cell(0), None);
         assert_eq!(cell(1_000_000_000_001), None);
         assert!(cell(1_000_000_000_000).is_some());
@@ -246,5 +247,91 @@ mod tests {
                 assert!(all.insert(x));
             }
         }
+    }
+
+    #[test]
+    fn review_zigzag_and_q_brute_force() {
+        // position/cell agree on the whole coordinate range edge and are monotone along diagonals.
+        for &(i, j) in &[
+            (1u64, 1_000_000u64),
+            (1_000_000, 1),
+            (700_000, 700_000),
+            (500_000, 500_000),
+        ] {
+            let p = position(i, j).unwrap();
+            assert_eq!(cell(p), Some((i, j)));
+        }
+        // cell is total on 1..=10^12 (no panic) even where position refuses the cell.
+        for p in [1u64, 2, 999_999_999_999, 1_000_000_000_000] {
+            assert!(cell(p).is_some());
+        }
+        // q_entry is in lowest terms with den >= 1 and equals the row's n/m (brute force).
+        for m in 1..=40u64 {
+            for j in 1..=60u64 {
+                let q = q_entry(m, j).unwrap();
+                assert!(q.den >= 1);
+                assert_eq!(
+                    gcd(q.num.unsigned_abs(), q.den),
+                    if q.num == 0 { q.den } else { 1 }
+                );
+                let k = (j / 2) as i64;
+                let n = if j == 1 {
+                    0
+                } else if j % 2 == 0 {
+                    k
+                } else {
+                    -k
+                };
+                // q == n / m as fractions
+                assert_eq!(q.num * m as i64, n * q.den as i64, "m={m} j={j}");
+            }
+        }
+        // q_listing: distinct, each at the position where q_entry of that cell first gives it.
+        let l = q_listing(200);
+        let mut seen = std::collections::HashSet::new();
+        let mut pos = 1u64;
+        let mut expect = Vec::new();
+        while expect.len() < 200 {
+            let (i, j) = cell(pos).unwrap();
+            let q = q_entry(i, j).unwrap();
+            if seen.insert(q) {
+                expect.push((q, pos));
+            }
+            pos += 1;
+        }
+        assert_eq!(l, expect);
+        // Every fraction n/m with |n| <= 3, m <= 3 shows up in the first 200.
+        let got: std::collections::HashSet<Rat> = l.iter().map(|x| x.0).collect();
+        for m in 1..=3u64 {
+            for n in -3i64..=3 {
+                let g = gcd(n.unsigned_abs(), m).max(1);
+                let q = Rat {
+                    num: n / g as i64,
+                    den: m / g,
+                };
+                assert!(got.contains(&q), "{n}/{m} missing");
+            }
+        }
+    }
+
+    #[test]
+    fn review_disjointify_edges() {
+        assert_eq!(
+            disjointify(&[vec![], vec![]]),
+            vec![Vec::<i64>::new(), vec![]]
+        );
+        assert_eq!(
+            disjointify(&[vec![i64::MIN, i64::MAX, i64::MIN]]),
+            vec![vec![i64::MIN, i64::MAX]]
+        );
+        // Result sets are pairwise disjoint and have the same union as the (truncated) input.
+        let sets: Vec<Vec<i64>> = (0..8)
+            .map(|k| (0..20).map(|x| (x * (k + 1)) % 13).collect())
+            .collect();
+        let d = disjointify(&sets);
+        let union_in: std::collections::HashSet<i64> = sets.iter().flatten().copied().collect();
+        let union_out: std::collections::HashSet<i64> = d.iter().flatten().copied().collect();
+        assert_eq!(union_in, union_out);
+        assert_eq!(d.iter().map(Vec::len).sum::<usize>(), union_out.len());
     }
 }

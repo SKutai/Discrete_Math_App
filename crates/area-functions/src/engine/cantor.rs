@@ -103,4 +103,27 @@ mod tests {
         assert_eq!(exhaustive(4), Some(65_536));
         assert_eq!(exhaustive(5), None);
     }
+
+    #[test]
+    fn review_cantor_edges() {
+        // n = 0: A empty, the empty map; B is empty and "differs" from nothing.
+        assert_eq!(diagonal_set(&[]), Some(0));
+        // Bits at or above |A| never matter, also for exhaustive comparisons.
+        for hi in 0..16u8 {
+            assert_eq!(diagonal_set(&[0b01 | hi << 4, 0b10 | hi << 4]), Some(0));
+        }
+        // B is not an image for every map with |A| = 3, with bits >= 3 set randomly.
+        for code in 0..4096u32 {
+            let f: Vec<u8> = (0..3).map(|a| ((code >> (4 * a)) & 0xF) as u8).collect();
+            let b = diagonal_set(&f).unwrap() & 0b111;
+            assert!(f.iter().all(|&fa| fa & 0b111 != b));
+        }
+        // explain agrees with diagonal_set.
+        let f = [0b1010u8, 0b0001, 0b0100, 0b1111];
+        let b = diagonal_set(&f).unwrap();
+        for (a, inside, in_b) in explain(&f) {
+            assert_eq!(in_b, b >> a & 1 == 1);
+            assert_eq!(inside, !in_b);
+        }
+    }
 }

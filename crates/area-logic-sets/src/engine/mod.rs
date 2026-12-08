@@ -21,7 +21,43 @@
 //! - `logic::classify(&Expr) -> Class {Tautology, Contradiction, Neither{true_at, false_at}, TooManyVars}`.
 //! - `logic::implication_family(&Expr) -> Result<Family, NotAnImplication>`: converse, contrapositive,
 //!   the notes' "negation" `∼X ⇒ ∼Y` (not `∼(X ⇒ Y)`), and the true negation `X ∧ ∼Y`.
+//!
+//! # API summary (§1.6 engine)
+//!
+//! - `logic::negation_steps(&Expr) -> Vec<Step {expr, rule: NegRule}>`: push `∼e` inward one law per step
+//!   (De Morgan, double negation, `∼(X ⇒ Y) ≡ X ∧ ∼Y`, ...); `∼e` itself is not listed; empty if `e` has > 400 nodes.
+//! - `rational::gcd(i64, i64) -> u64`; `Frac {num, den > 0}` always reduced; `Frac::new(n, d) -> Result<Frac, RationalError>`
+//!   (inputs within 10^9 in absolute value, `d ≠ 0`); `Frac::{int, add, sub, mul, div, neg, is_zero, to_tex, to_text}`
+//!   (checked, `Result`), `Ord`; `halve(Frac) -> Result<Frac, _>`.
+//! - `rational::near_miss(a, b) -> Result<NearMiss {reduced, a2_minus_2b2, parity_a, parity_b}, _>`: `p² − 2q²` of `a/b` reduced.
+//! - `rational::descent(a, b) -> Vec<(i64, i64)>`: halving chain while both entries are even (≤ 64 pairs).
+//! - `rational::{isqrt(u64), is_square(u64), square_split(u32) -> (k, s), squarefree_part(u32)}`; `m = k²·s`, `s` squarefree.
+//! - `rational::Surd {rational, coef, m}` = `rational + coef·√m`, normalised by `Surd::new(rational, coef, m)`;
+//!   `Surd::{rational, add, mul, is_irrational, to_tex}`; different radicals give `DifferentRadicals`.
+//! - `random::random_formula(&mut Rng, vars: &[char], depth) -> Expr` (Logic mode), `random::random_set_expr(&mut Rng, sets, depth)`
+//!   (Set mode), `random::wrong_law(&mut Rng, &Expr) -> Expr` (plausible but never equivalent to its input),
+//!   `random::valid_law(&mut Rng, &Expr) -> Expr` (always equivalent). `Rng` is `dm_kit::rng::Rng`; deterministic per seed.
+//!
+//! # API summary (§2.1 / §2.2 engine)
+//!
+//! - `sets::SetEnv {universe, sets}` (`SetEnv::new(iter).with('A', iter)`); `sets::eval_set(&Expr, &SetEnv) -> Result<BTreeSet<i64>, SetError>`:
+//!   Set-mode value (∩ ∪ − Δ, complement in U; complement of a set not inside U is `NotSubsetOfUniverse {set, witness}`).
+//! - `sets::venn_regions(&Expr, n: 1..=3) -> Vec<bool>`: shading by region mask (bit 0 = A, bit 1 = B, bit 2 = C; mask 0 = outside all).
+//! - `sets::region_label(&[char], mask) -> String`: "in A; not in B".
+//! - `sets::membership_table(&[Expr]) -> Result<MembershipTable, SetError>`: ∈/∉ rows in truth-table order, `differing_rows()`, `targets`.
+//! - `sets::check_relation(&Expr, Rel, &Expr) -> Verdict {Holds{regions}, Fails{region, mask, names, witness_env, in_lhs, in_rhs}, TooManyVars}`:
+//!   identity / inclusion over all sets (≤ 5 names); `witness_env` has U = {1} and 1 exactly in the sets of the failing region.
+//! - `roster::SetVal {Int, Sym, Pair, Set}` (canonical `Ord`, repeats collapse); `roster::parse_roster(&str) -> Result<SetVal, ParseError>`
+//!   (`{a, {a}, ∅, (1, b)}`, depth ≤ 6, length ≤ 300); `SetVal::{set, empty, card, contains, is_subset, elements, to_text, to_tex}`.
+//! - `roster::power_set(&SetVal)` and `roster::power_set_list(&SetVal) -> Vec<(in/out flags, subset)>` (≤ 10 elements);
+//!   `roster::product(&SetVal, &SetVal)` (≤ 400 pairs); both `Result<_, RosterError {NotASet, TooLarge}>`.
+//! - `builder::Window {Z{lo,hi}, N{hi}}` (`values()`, ≤ 2001 values, bounds ≤ 10^9); `builder::Atom {Divides(k), Even, Odd, Prime,
+//!   Cmp(op, c), SqCmp(op, c)}` with `holds`, `to_text`, `to_tex`, `Atom::parse("4 | x")`; `builder::CmpOp {Lt, Le, Eq, Ge, Gt}`.
+//! - `builder::Pred::{new, atom, from_text("A & ~B", atoms), check, holds}`: logic expression over letters bound to atoms.
+//! - `builder::list(&Window, &Pred) -> Result<Vec<i64>, BuilderError>`; `builder::subset_witness(&Window, &Pred, &Pred) -> Result<Option<i64>, _>`
+//!   (smallest element of A not in B on the window; `None` = A ⊆ B on the window only); `builder::same_on_window`.
 
+pub mod builder;
 pub mod error;
 pub mod eval;
 pub mod expr;
@@ -29,4 +65,8 @@ pub mod lexer;
 pub mod logic;
 pub mod parser;
 pub mod print;
+pub mod random;
+pub mod rational;
+pub mod roster;
+pub mod sets;
 pub mod table;
