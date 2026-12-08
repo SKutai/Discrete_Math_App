@@ -108,9 +108,31 @@ pub fn PuzzleWidget(section: &'static str, puzzle: &'static Puzzle) -> impl Into
     };
 
     let testid = format!("puzzle-{}", puzzle.id);
+    // Solved now (this session) or earlier (stored progress, read reactively).
+    let solved_key = Progress::puzzle_key(section, puzzle.id);
+    let progress = Progress::get();
+    let solved_before = move || progress.is_some_and(|p| p.has(&solved_key));
     view! {
         <section class="puzzle" data-testid=testid>
-            <h3>"Puzzle: " {puzzle.title}</h3>
+            <h3>
+                "Puzzle: " {puzzle.title}
+                {move || {
+                    solved_before()
+                        .then(|| {
+                            view! {
+                                <span
+                                    class="puzzle-solved"
+                                    data-testid="puzzle-solved"
+                                    role="img"
+                                    aria-label="Solved before"
+                                    title="Solved before"
+                                >
+                                    " \u{2713}"
+                                </span>
+                            }
+                        })
+                }}
+            </h3>
             <p class="puzzle-claim">"Prove: " {rich_text(puzzle.claim)}</p>
             {puzzle.cite.map(|c| view! { <p class="cite">{c.render()}</p> })}
             <div class="puzzle-columns">
