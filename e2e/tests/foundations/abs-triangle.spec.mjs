@@ -15,7 +15,7 @@ test('abs-triangle: x = 2, y = -3 is strictly less, case 3, with why', async ({ 
   await expect(app.byTestId('abs-triangle-verdict')).toContainText('strictly less');
   await expect(app.byTestId('abs-triangle-verdict')).toContainText('2·min(|x|, |y|)');
   await expect.poll(() => app.text('abs-triangle-gap')).toMatch(num('4'));
-  await expect(app.byTestId('abs-triangle-case')).toContainText('Case 3 of Prop 1.2.1.1 (x ≥ 0 > y)');
+  await expect(app.byTestId('abs-triangle-case')).toContainText('Case 3 of Proposition 1.2.1.1 (x ≥ 0 > y)');
   await expect(app.byTestId('abs-triangle-product')).toContainText('|xy| = 6');
   await expect(app.byTestId('abs-triangle-line')).toBeVisible();
   await expect(app.byTestId('abs-triangle-bars')).toBeVisible();
@@ -36,7 +36,7 @@ test('abs-triangle: x = 0, y = -4 gives equality (0 counts as non-negative)', as
   await expect(app.byTestId('abs-triangle-verdict')).toContainText('equal, because x and y do not have opposite signs');
   await expect(app.byTestId('abs-triangle-verdict')).not.toContainText('strictly less');
   await expect.poll(() => app.text('abs-triangle-gap')).toMatch(num('0'));
-  await expect(app.byTestId('abs-triangle-case')).toContainText('Case 3 of Prop 1.2.1.1 (x ≥ 0 > y)');
+  await expect(app.byTestId('abs-triangle-case')).toContainText('Case 3 of Proposition 1.2.1.1 (x ≥ 0 > y)');
   await app.screenshot('abs-triangle-0-minus4');
 });
 

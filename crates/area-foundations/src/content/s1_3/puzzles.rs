@@ -82,7 +82,7 @@ pub(super) fn euclid_lemma() -> Puzzle {
         steps: vec![
             Step {
                 id: "assume",
-                text: r"Let $p$ be prime and $m, n$ integers with $p \mid mn$.",
+                text: r"Let $p$ be prime and $m, n$ integers with $p \mid mn$; write $mn = pk$ for an integer $k$.",
                 after: &[],
             },
             Step {
@@ -97,7 +97,7 @@ pub(super) fn euclid_lemma() -> Puzzle {
             },
             Step {
                 id: "bezout",
-                text: r"By Corollary 1.3.0.2 there are integers $s, t$ with $1 = sp + tm$.",
+                text: r"Here $m \neq 0$, since $p \mid 0$ but $p \nmid m$; so Corollary 1.3.0.2 applies to the non-zero integers $p, m$: there are integers $s, t$ with $1 = sp + tm$.",
                 after: &["gcd"],
             },
             Step {
@@ -112,7 +112,7 @@ pub(super) fn euclid_lemma() -> Puzzle {
             },
             Step {
                 id: "second-term",
-                text: r"$p \mid tmn$: from $mn = pk$ we get $tmn = p \cdot (tk)$.",
+                text: r"$p \mid tmn$: from $mn = pk$ (the $k$ of the first step) we get $tmn = p \cdot (tk)$.",
                 after: &["assume", "bezout"],
             },
             Step {

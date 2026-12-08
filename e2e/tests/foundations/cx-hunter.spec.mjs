@@ -39,6 +39,9 @@ test('cx hunter: errors are sentences; decoy has no counterexample; keyboard', a
   await app.fill('cx-hunter-input-p', 'abc');
   await app.byTestId('cx-hunter-input-p').press('Enter');
   await expect(app.byTestId('cx-hunter-error')).toContainText('not a whole number');
+  await app.fill('cx-hunter-input-p', '12345678901234567890123456');
+  await app.byTestId('cx-hunter-input-p').press('Enter');
+  await expect(app.byTestId('cx-hunter-error')).toContainText('too large');
   await app.fill('cx-hunter-input-p', '5000');
   await app.byTestId('cx-hunter-check').click();
   await expect(app.byTestId('cx-hunter-error')).toContainText('from 0 to 100');
