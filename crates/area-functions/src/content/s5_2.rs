@@ -12,6 +12,7 @@ use super::s5_2_practice::{gen_affine, gen_compose, gen_inverse, gen_must, gen_p
 
 pub const SECTION: &str = "5.2";
 pub const LAB_COMPOSE: &str = "fn-compose";
+pub const LAB_PREIMAGE: &str = "fn-preimage";
 pub const PZ_SURJ: &str = "pz-5.2-surj";
 pub const PZ_INJ: &str = "pz-5.2-inj";
 pub const PZ_ONTO: &str = "pz-5.2-onto";
@@ -21,8 +22,6 @@ pub const PR_PREIMAGE: &str = "pr-5.2-preimage";
 pub const PR_AFFINE: &str = "pr-5.2-affine";
 pub const PR_MUST: &str = "pr-5.2-must";
 pub const PR_INVERSE: &str = "pr-5.2-inverse";
-// TODO(P1): embed pz-5.2-preunion after block 15 and the fn-preimage lab after block 16
-// once they exist; add pr-5.2-must and pr-5.2-inverse.
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -32,11 +31,18 @@ pub fn section() -> SectionBundle {
         title: "Composition",
         pages: (111, 115),
         lesson: lesson(),
-        labs: vec![LabInfo {
-            id: LAB_COMPOSE,
-            title: "Composition chaser",
-            description: r"Build $f \colon A \to B$ and $g \colon B \to C$, see $g \circ f$, follow one element through both arrows, and test the results of this section on your own maps.",
-        }],
+        labs: vec![
+            LabInfo {
+                id: LAB_COMPOSE,
+                title: "Composition chaser",
+                description: r"Build $f \colon A \to B$ and $g \colon B \to C$, see $g \circ f$, follow one element through both arrows, and test the results of this section on your own maps.",
+            },
+            LabInfo {
+                id: LAB_PREIMAGE,
+                title: "Images and pre-images of sets",
+                description: r"Tick subsets $S \subseteq A$ and $T \subseteq B$ of a finite function $f$ and see $f(S)$ and $f^{-1}(T)$ highlighted; then look for a case where $f(U \cap V)$ is smaller than $f(U) \cap f(V)$.",
+            },
+        ],
         puzzles: vec![surj(), inj(), onto(), preunion()],
         practice: vec![
             PracticeGen {
@@ -196,6 +202,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Proposition 5.2.0.13", 113)),
         Block::puzzle(PZ_PREUNION),
+        Block::lab(LAB_PREIMAGE),
         // Block 16
         Block::remark(
             r"Our addition. Pre-images behave equally well with intersections, $f^{-1}(G \cap H) = f^{-1}(G) \cap f^{-1}(H)$ (the same unfolding works; the notes leave it as Exercise 5.2.1.4). Images are less well behaved: always $f(U_1 \cap U_2) \subseteq f(U_1) \cap f(U_2)$, but equality can fail. For the constant map $f \colon \{1, 2\} \to \{a\}$ we have $f(\{1\} \cap \{2\}) = f(\varnothing) = \varnothing$, while $f(\{1\}) \cap f(\{2\}) = \{a\}$.",
