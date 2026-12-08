@@ -68,7 +68,7 @@ test('compose lab: chase, facts, find an example, undefined message', async ({ a
   await app.byTestId('cmp-want-gf-surj').selectOption('any');
   await app.byTestId('cmp-want-f-inj').selectOption('no');
   await app.byTestId('cmp-find').click();
-  await t(app, 'cmp-find-msg').toBe('No example exists — this is impossible by the proof of Proposition 5.2.0.6.');
+  await t(app, 'cmp-find-msg').toBe('No example exists — this is impossible by Notes §5.2, the proof of Proposition 5.2.0.6 (pp. 111-112), which shows that f is 1-1 using only that g∘f is 1-1.');
 
   // undefined composite
   await app.fill('cmp-a', '1, 2');
