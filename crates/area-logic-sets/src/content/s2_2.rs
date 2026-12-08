@@ -267,7 +267,7 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::item(SECTION, "Example 2.2.0.5", 57)),
         Block::example(
             Some("Nested intervals shrinking to a point (a variant)"),
-            r"For $n \in \mathbb{N}^{+} := \{1, 2, 3, \dots\}$ let $J_n := [-\tfrac{1}{n}, \tfrac{1}{n}]$. Each interval lies inside the previous one, $J_{n+1} \subseteq J_n$, and $J_1 = [-1, 1]$, so $$\bigcup_{n \in \mathbb{N}^{+}} J_n = [-1, 1].$$ For the intersection we claim $\bigcap_{n} J_n = \{0\}$. First, $0 \in J_n$ for every $n$. Conversely suppose $x \neq 0$ lies in every $J_n$. Choose an integer $k$ with $k > 1/|x|$, which exists because the integers are unbounded. Then $1/k < |x|$, so $x \notin J_k$, a contradiction. Hence no nonzero number is in the intersection.",
+            r"For $n \in \mathbb{N} - \{0\}$ let $J_n := [-\tfrac{1}{n}, \tfrac{1}{n}]$. Each interval lies inside the previous one, $J_{n+1} \subseteq J_n$, and $J_1 = [-1, 1]$, so $$\bigcup_{n \in \mathbb{N} - \{0\}} J_n = [-1, 1].$$ For the intersection we claim $\bigcap_{n} J_n = \{0\}$. First, $0 \in J_n$ for every $n$. Conversely suppose $x \neq 0$ lies in every $J_n$. Choose an integer $k$ with $k > 1/|x|$, which exists because the integers are unbounded. Then $1/k < |x|$, so $x \notin J_k$, a contradiction. Hence no nonzero number is in the intersection.",
         )
         .cite(Cite::item(SECTION, "Example 2.2.0.6", 57)),
         Block::heading("Complements and De Morgan's laws for sets"),
