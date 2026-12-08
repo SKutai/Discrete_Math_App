@@ -153,7 +153,7 @@ impl SectionBundle {
     }
 }
 
-/// For Custom and TokenSet questions: the sample answer must be non-empty
+/// For Custom, TokenSet and PairSet questions: the sample answer must be non-empty
 /// (Custom) and accepted by `grade_text`.
 pub fn typed_question_problems(q: &Question) -> Vec<String> {
     let mut p = Vec::new();
@@ -173,6 +173,15 @@ pub fn typed_question_problems(q: &Question) -> Vec<String> {
             if !q.grade_text(&t).correct {
                 p.push(format!(
                     "token-set question rejects its own answer text {t:?}"
+                ));
+            }
+        }
+        QuestionKind::PairSet { .. } => {
+            let t = q.answer_text();
+            let typed = t.trim_matches('$');
+            if !q.grade_text(typed).correct {
+                p.push(format!(
+                    "pair-set question rejects its own answer text {typed:?}"
                 ));
             }
         }

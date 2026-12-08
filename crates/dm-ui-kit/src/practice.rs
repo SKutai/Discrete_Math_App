@@ -32,6 +32,7 @@ pub fn PracticeWidget(
             | QuestionKind::SetAnswer { .. }
             | QuestionKind::ListAnswer { .. }
             | QuestionKind::TokenSet { .. }
+            | QuestionKind::PairSet { .. }
             | QuestionKind::Custom { .. } => q.grade_text(&text.get_untracked()),
             QuestionKind::MultipleChoice { .. } => match choice.get_untracked() {
                 Some(c) => q.grade(&Answer::Choice(c)),
@@ -77,6 +78,7 @@ pub fn PracticeWidget(
             | QuestionKind::SetAnswer { .. }
             | QuestionKind::ListAnswer { .. }
             | QuestionKind::TokenSet { .. }
+            | QuestionKind::PairSet { .. }
             | QuestionKind::Custom { .. } => view! {
                 <label class="typed">
                     <span class="hint">{q.format_hint().unwrap_or("")}</span>
