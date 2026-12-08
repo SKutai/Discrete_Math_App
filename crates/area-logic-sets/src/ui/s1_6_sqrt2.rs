@@ -29,18 +29,47 @@ pub(super) enum Outcome {
     },
 }
 
+enum FieldError {
+    NotNumber,
+    TooBig,
+}
+
+/// Parses a numerator or denominator; digits that do not fit an `i64` are "too big", not "not a number".
+fn parse_field(text: &str) -> Result<i64, FieldError> {
+    if let Some(n) = parse_lab_int(text) {
+        return Ok(n);
+    }
+    let t = text.trim().replace('\u{2212}', "-");
+    let digits = t.strip_prefix(['+', '-']).unwrap_or(&t);
+    if !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()) {
+        Err(FieldError::TooBig)
+    } else {
+        Err(FieldError::NotNumber)
+    }
+}
+
 pub(super) fn compute(a_text: &str, b_text: &str) -> Outcome {
-    let a = match parse_lab_int(a_text) {
-        Some(a) => a,
-        None => {
+    let a = match parse_field(a_text) {
+        Ok(a) => a,
+        Err(FieldError::TooBig) => {
+            return Outcome::Error(
+                "The numerator a is too large (keep it within 10^9 in absolute value).".into(),
+            )
+        }
+        Err(FieldError::NotNumber) => {
             return Outcome::Error(
                 "The numerator a must be a whole number such as 7 or -3 (digits only).".into(),
             )
         }
     };
-    let b = match parse_lab_int(b_text) {
-        Some(b) => b,
-        None => {
+    let b = match parse_field(b_text) {
+        Ok(b) => b,
+        Err(FieldError::TooBig) => {
+            return Outcome::Error(
+                "The denominator b is too large (keep it within 10^9 in absolute value).".into(),
+            )
+        }
+        Err(FieldError::NotNumber) => {
             return Outcome::Error(
                 "The denominator b must be a whole number such as 5 (digits only).".into(),
             )
