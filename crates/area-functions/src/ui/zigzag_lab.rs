@@ -116,14 +116,18 @@ fn q_list_text(k: &str) -> Result<String, String> {
 fn schedule(t: RwSignal<usize>, playing: RwSignal<bool>, generation: RwSignal<u64>, g: u64) {
     set_timeout(
         move || {
-            if !playing.get_untracked() || generation.get_untracked() != g {
+            // The lab may have been left (signals disposed) while a tick was pending.
+            if !playing.try_get_untracked().unwrap_or(false)
+                || generation.try_get_untracked() != Some(g)
+            {
                 return;
             }
-            if t.get_untracked() < MAX_STEP {
-                t.update(|x| *x += 1);
-                schedule(t, playing, generation, g);
-            } else {
-                playing.set(false);
+            match t.try_get_untracked() {
+                Some(cur) if cur < MAX_STEP => {
+                    t.update(|x| *x += 1);
+                    schedule(t, playing, generation, g);
+                }
+                _ => playing.set(false),
             }
         },
         Duration::from_millis(500),
