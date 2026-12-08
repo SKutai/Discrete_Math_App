@@ -257,8 +257,8 @@ fn cubic() -> Puzzle {
             },
             Distractor {
                 id: "plus-minus",
-                text: r"From $a^3 = b^3$ we get $a = \pm b$.",
-                why: r"that is the rule for squares. For cubes on $\mathbb R$, $a^3 = b^3$ gives exactly $a = b$; for example $(-1)^3 \ne 1^3$.",
+                text: r"From $a^3 = b^3$ we only get $a = \pm b$, so $h$ need not be injective.",
+                why: r"that is the rule for squares. For cubes on $\mathbb R$, $a^3 = b^3$ forces exactly $a = b$ (the case $a = -b \ne 0$ is impossible because $(-1)^3 \ne 1^3$), so $h$ is injective.",
             },
         ],
     }
@@ -315,8 +315,8 @@ fn inverse() -> Puzzle {
             },
             Distractor {
                 id: "wd-reuse",
-                text: r"Well-definedness: if $(a, b) \in f$ and $(a, c) \in f$, then $b = c$.",
-                why: r"this is the well-definedness condition of $f$, not of $f^{-1}$; for $f^{-1}$ the two pairs share their first coordinate $b$ in $B$.",
+                text: r"Well-definedness: if $(a, b) \in f$ and $(a, c) \in f$, then $b = c$; hence $f^{-1}$ is well-defined.",
+                why: r"this only restates the well-definedness condition of $f$, which says nothing about $f^{-1}$; for $f^{-1}$ the two pairs share their first coordinate $b$ in $B$.",
             },
             Distractor {
                 id: "onto",

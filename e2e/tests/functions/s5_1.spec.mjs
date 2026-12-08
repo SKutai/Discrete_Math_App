@@ -115,3 +115,15 @@ test('arrow lab: keyboard reaches the fields and every preset', async ({ app }) 
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Codomain element a' })).toBeFocused();
 });
+
+test('arrow lab: clicking dots while the text is invalid does not rewrite the fields', async ({ app }) => {
+  const page = app.page;
+  await app.open(ROUTE);
+  await setLab(app, '1, 2', 'a, b', '1->a, 2->b');
+  await app.fill('fn-pairs', '1->');
+  await expect(app.byTestId('fn-error')).toContainText('not a valid arrow');
+  await page.getByRole('button', { name: 'Domain element 1' }).click();
+  await page.getByRole('button', { name: 'Codomain element b' }).click();
+  await expect(app.byTestId('fn-pairs')).toHaveValue('1->');
+  await app.expectClean();
+});
