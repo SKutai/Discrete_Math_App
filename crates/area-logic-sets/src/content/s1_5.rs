@@ -947,7 +947,7 @@ fn contrapositive_square() -> Puzzle {
             },
             Step {
                 id: "dichotomy",
-                text: r"Every integer is even or odd, and none is both, so for an integer “not even” means “odd”.",
+                text: r"Every integer is even or odd, and none is both, so for an integer “not even” means “odd” (Propositions 4.1.0.5 and 2.2.0.14, proved later in the notes).",
                 after: &["goal"],
             },
             Step {
@@ -1010,7 +1010,7 @@ pub(crate) fn family_pick(seed: u64) -> Option<FamilyPick> {
     let mut rng = Rng::new(seed.wrapping_add(4000));
     let sets = [
         ['P', 'Q', 'R', 'S'],
-        ['X', 'Y', 'Z', 'W'],
+        ['K', 'L', 'M', 'N'],
         ['A', 'B', 'C', 'D'],
     ];
     let letters = sets[rng.index(sets.len())];

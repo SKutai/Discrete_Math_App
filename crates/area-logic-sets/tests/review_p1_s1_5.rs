@@ -331,10 +331,10 @@ fn g4_parts(q: &Question) -> (Expr, Want, Vec<Expr>, usize) {
 #[test]
 fn g4_three_seeds_by_hand() {
     // Worked by hand from the generated text (seeds 0, 1, 2).
-    // seed 0: (X ∨ Y) ⇒ (Z ∧ W), contrapositive = ∼(Z ∧ W) ⇒ ∼(X ∨ Y)
+    // seed 0: (K ∨ L) ⇒ (M ∧ N), contrapositive = ∼(M ∧ N) ⇒ ∼(K ∨ L)
     let (o, _, opts, c) = g4_parts(&gen("implication-family", 0));
-    assert_eq!(o, p("(X | Y) => (Z & W)"));
-    assert_eq!(opts[c], p("~(Z & W) => ~(X | Y)"));
+    assert_eq!(o, p("(K | L) => (M & N)"));
+    assert_eq!(opts[c], p("~(M & N) => ~(K | L)"));
     // seed 1: (A ∨ B) ⇒ D, notes' "negation" = ∼(A ∨ B) ⇒ ∼D
     let (o, _, opts, c) = g4_parts(&gen("implication-family", 1));
     assert_eq!(o, p("(A | B) => D"));
@@ -377,7 +377,6 @@ fn g4_every_seed_has_one_right_option_by_structure_and_table() {
 /// the letters X and Y (letter set X, Y, Z, W), e.g. seed 0: "Here X ⇒ Y is (X ∨ Y) ⇒ (Z ∧ W)",
 /// and the explanation then says "∼Y ⇒ ∼X" with Y meaning Z ∧ W. Fails until fixed.
 #[test]
-#[ignore = "review finding P1-1.5 G4: schema letters X, Y clash with the formula's own X, Y"]
 fn g4_schema_letters_do_not_clash_with_formula_letters() {
     for seed in 0..500 {
         let q = gen("implication-family", seed);

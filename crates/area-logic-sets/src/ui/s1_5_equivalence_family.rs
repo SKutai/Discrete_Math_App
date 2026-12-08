@@ -564,14 +564,18 @@ pub fn EquivalenceFamilyLab() -> impl IntoView {
                     }
                 })
                 .collect_view();
+            let (part_a, part_b) = match t.expr(0) {
+                Expr::Bin(_, a, b) => (to_tex(a, Mode::Logic), to_tex(b, Mode::Logic)),
+                _ => (String::new(), String::new()),
+            };
             let opposite = t.rows.iter().all(|r| r.values[0] != r.values[4]);
             view! {
                 <div>
-                    <p>"Where each column is false (every other row it is T):"</p>
+                    <p>"Where each column is F (in all the other rows it is T):"</p>
                     <ul style="margin:4px 0 8px 18px">{items}</ul>
-                    <p>"The original " <Math tex=r"X \Rightarrow Y" /> " is false only when " <Math tex="X" /> " is T and " <Math tex="Y" /> " is F. The contrapositive " <Math tex=r"\sim Y \Rightarrow \sim X" /> " is false only when " <Math tex=r"\sim Y" /> " is T and " <Math tex=r"\sim X" /> " is F, which is the same condition, so those two columns always agree. The notes' “negation” " <Math tex=r"\sim X \Rightarrow \sim Y" /> " is false only when " <Math tex="X" /> " is F and " <Math tex="Y" /> " is T, exactly where the converse " <Math tex=r"Y \Rightarrow X" /> " is false, so those two always agree as well."</p>
+                    <p>"Write the implication as " <Math tex=r"A \Rightarrow B" /> " with " <Math tex="A" /> " = " <Math tex=part_a.clone() /> " and " <Math tex="B" /> " = " <Math tex=part_b.clone() /> ". The original " <Math tex=r"A \Rightarrow B" /> " is false only when " <Math tex="A" /> " is T and " <Math tex="B" /> " is F. The contrapositive " <Math tex=r"\sim B \Rightarrow \sim A" /> " is false only when " <Math tex=r"\sim B" /> " is T and " <Math tex=r"\sim A" /> " is F, which is the same condition, so those two columns always agree. The notes' “negation” " <Math tex=r"\sim A \Rightarrow \sim B" /> " is false only when " <Math tex="A" /> " is F and " <Math tex="B" /> " is T, exactly where the converse " <Math tex=r"B \Rightarrow A" /> " is false, so those two always agree as well."</p>
                     <p>
-                        "The true negation " <Math tex=r"X \wedge \sim Y" /> " is T exactly in the rows where the original is F"
+                        "The true negation " <Math tex=r"A \wedge \sim B" /> " is T exactly in the rows where the original is F"
                         {if opposite { ", so its column is the opposite of the original in every row here." } else { "." }}
                     </p>
                 </div>
@@ -597,7 +601,7 @@ pub fn EquivalenceFamilyLab() -> impl IntoView {
                 prefix=RIGHT
                 label="Right formula"
                 text=right
-                symbols=symbols(["P", "Q", "R"])
+                symbols=symbols(["X", "Y", "Z"])
                 error=r_err
                 on_enter=Callback::new(move |_| {})
             />
