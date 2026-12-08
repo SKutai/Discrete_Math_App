@@ -110,7 +110,7 @@ fn lesson() -> Vec<Block> {
         Block::practice("hypothesis-choice"),
         Block::result(
             ResultKind::Proposition,
-            Some(r"The sum $1 + 2 + \cdots + n$"),
+            Some("The sum 1 + 2 + … + n"),
             r"For every integer $n \ge 1$, $1 + 2 + \cdots + n = \frac{n(n+1)}{2}$.",
             Some(
                 r"We use induction on $n$, starting at $n = 1$. Base case: the left side is $1$ and the right side is $\frac{1 \cdot 2}{2} = 1$. Hypothesis: assume that for some $k \ge 1$, $1 + 2 + \cdots + k = \frac{k(k+1)}{2}$. Goal: $1 + 2 + \cdots + k + (k+1) = \frac{(k+1)(k+2)}{2}$. Step: the first $k$ terms are replaced using (IH):
@@ -125,7 +125,7 @@ This is $P(k+1)$. By induction the formula holds for every $n \ge 1$.",
         Block::lab(LAB_STEPPER),
         Block::result(
             ResultKind::Proposition,
-            Some(r"Sum of cubes, from $n = 3$"),
+            Some("Sum of cubes, from n = 3"),
             r"For every integer $n \ge 3$, $1^3 + 2^3 + \cdots + n^3 = \frac{n^2(n+1)^2}{4}$.",
             Some(
                 r"Induction on $n$, starting at $n = 3$, because that is where the claim starts. Base case: $1 + 8 + 27 = 36$ and $\frac{9 \cdot 16}{4} = 36$. Hypothesis: for some $k \ge 3$, $1^3 + \cdots + k^3 = \frac{k^2(k+1)^2}{4}$. Goal: $1^3 + \cdots + (k+1)^3 = \frac{(k+1)^2(k+2)^2}{4}$. Step:
@@ -186,7 +186,7 @@ By induction the identity holds for every $n \ge 1$.",
         .cite(Cite::item(SECTION, "Corollary 4.1.0.7", 86)),
         Block::result(
             ResultKind::Proposition,
-            Some(r"Scale, then loosen: $2^n \le 2^{n+1} - 2^{n-1} - 1$"),
+            Some("Scale, then loosen: a power inequality"),
             r"For every integer $n \ge 1$, $2^n \le 2^{n+1} - 2^{n-1} - 1$.",
             Some(
                 r"Induction on $n$, starting at $1$. Base case: $2^1 = 2$ and $2^2 - 2^0 - 1 = 4 - 1 - 1 = 2$, so $2 \le 2$. Hypothesis: for some $k \ge 1$, $2^k \le 2^{k+1} - 2^{k-1} - 1$. Goal: $2^{k+1} \le 2^{k+2} - 2^{k} - 1$. Step: multiply both sides of (IH) by $2 > 0$, then replace $-2$ by the larger number $-1$:
@@ -201,7 +201,7 @@ Together these give the goal. By induction the inequality holds for every $n \ge
         .cite(Cite::item(SECTION, "Proposition 4.1.0.8", 86)),
         Block::result(
             ResultKind::Proposition,
-            Some(r"A forced start: $\frac{2n-18}{n^2-8n+8} < 1$ for $n \ge 7$"),
+            Some("A forced start: a rational inequality"),
             r"For every integer $n \ge 7$, $\frac{2n - 18}{n^2 - 8n + 8} < 1$. Write $f(n) = \frac{2n-18}{n^2-8n+8}$.",
             Some(
                 r"Induction on $n$, starting at $7$. First, $n^2 - 8n + 8 = (n-4)^2 - 8 \ge 9 - 8 > 0$ for every $n \ge 7$, so all denominators below are positive. Base case: $f(7) = \frac{-4}{1} = -4 < 1$. Hypothesis: for some $k \ge 7$, $f(k) < 1$. Goal: $\frac{2(k+1) - 18}{(k+1)^2 - 8(k+1) + 8} < 1$. Step: multiplying (IH) by the positive number $k^2 - 8k + 8$ gives $2k - 18 < k^2 - 8k + 8$. Since $k \ge 7 > \frac{9}{2}$, we have $-8k + 8 < -6k - 1$, so $k^2 - 8k + 8 < k^2 - 6k - 1$. Chaining and adding $2$:
@@ -226,7 +226,7 @@ So the claim holds at $n = 1$, fails for $n = 2, \ldots, 6$, and holds again fro
         Block::lab(LAB_STEPPER),
         Block::result(
             ResultKind::Proposition,
-            Some(r"A divisibility claim: $6 \mid 7^n - 1$"),
+            Some("A divisibility claim: 6 divides 7^n − 1"),
             r"For every $n \in \mathbb{N}$, $6 \mid 7^n - 1$.",
             Some(
                 r"Induction on $n$, starting at $0$. Base case: $7^0 - 1 = 0 = 6 \cdot 0$, and $6 \mid 0$ because $6 \ne 0$ (every nonzero integer divides $0$). Hypothesis: for some $k \ge 0$, $6 \mid 7^k - 1$. Goal: $6 \mid 7^{k+1} - 1$. Step: by (IH) and the definition of divisibility there is $m \in \mathbb{Z}$ with $7^k - 1 = 6m$. Multiply by $7$ and add $6$:
@@ -243,7 +243,7 @@ Since $7m + 1 \in \mathbb{Z}$, $6 \mid 7^{k+1} - 1$. By induction, $6 \mid 7^n -
         Block::practice("divisibility-witness"),
         Block::result(
             ResultKind::Proposition,
-            Some(r"A set identity for $n$ sets"),
+            Some("A set identity for n sets"),
             r"For every integer $n \ge 2$ and all sets $A, A_1, \ldots, A_n$: $$A - (A_1 \cup \cdots \cup A_n) = (A - A_1) \cap \cdots \cap (A - A_n).$$",
             Some(
                 r"Induction on $n$, the number of sets, starting at $2$. Base case: $A - (A_1 \cup A_2) = (A - A_1) \cap (A - A_2)$ is the two-set law (Notes §2.2, Exercise 2.2.1.18 (p. 62)). Hypothesis: for some $k \ge 2$, the identity holds for any $k$ sets $A_1, \ldots, A_k$. Goal: it holds for any $k + 1$ sets. Step: put $B = A_1 \cup \cdots \cup A_k$, so $A_1 \cup \cdots \cup A_{k+1} = B \cup A_{k+1}$. Then
@@ -278,7 +278,7 @@ for $k \ge 1$. In the step, $a_1 + \cdots + a_k = 5x$ by (IH) and $a_{k+1} = 5y$
 fn pa1() -> Puzzle {
     Puzzle {
         id: "sum-first-n",
-        title: r"Induction proof of $1 + 2 + \cdots + n$",
+        title: "Induction proof of 1 + 2 + … + n",
         claim: r"For every integer $n \ge 1$, $1 + 2 + \cdots + n = \frac{n(n+1)}{2}$.",
         cite: Some(Cite::item(SECTION, "Proposition 4.1.0.2", 82)),
         steps: vec![
@@ -336,7 +336,7 @@ fn pa1() -> Puzzle {
 fn pa2() -> Puzzle {
     Puzzle {
         id: "divisibility-seven",
-        title: r"Induction proof of $6 \mid 7^n - 1$",
+        title: "Induction proof of 6 | 7^n − 1",
         claim: r"For every $n \in \mathbb{N}$, $6 \mid 7^n - 1$.",
         cite: Some(Cite::item(SECTION, "Proposition 4.1.0.10", 89)),
         steps: vec![
@@ -452,7 +452,7 @@ fn pa3() -> Puzzle {
 fn pa4() -> Puzzle {
     Puzzle {
         id: "forced-start",
-        title: r"Induction proof of $\frac{2n-18}{n^2-8n+8} < 1$",
+        title: "Induction proof of a rational inequality",
         claim: r"For every integer $n \ge 7$, $\frac{2n-18}{n^2-8n+8} < 1$.",
         cite: Some(Cite::item(SECTION, "Proposition 4.1.0.9", 87)),
         steps: vec![
