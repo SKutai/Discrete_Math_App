@@ -150,3 +150,20 @@ test('§2.2 practice smoke: a wrong answer gets feedback', async ({ app }) => {
   await q.getByTestId('practice-new').click();
   await expect(q).toBeVisible();
 });
+
+test('venn lab: a keyboard-focused quiz region shows a visible focus outline', async ({ app }) => {
+  await app.open(LABS);
+  await app.type(INPUT, 'A - B = A - B');
+  await app.byTestId(id('quiz-toggle')).click();
+  const region = app.byTestId(id('quiz-venn-region-3'));
+  await expect(region).toBeVisible();
+  await region.focus();
+  await app.page.keyboard.press('Shift+Tab');
+  await app.page.keyboard.press('Tab'); // keyboard focus, so :focus-visible applies
+  const outline = await region.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { style: s.outlineStyle, width: parseFloat(s.outlineWidth) };
+  });
+  expect(outline.style).not.toBe('none');
+  expect(outline.width).toBeGreaterThan(0);
+});

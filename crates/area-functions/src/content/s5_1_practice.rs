@@ -10,9 +10,7 @@ use std::collections::BTreeSet;
 use dm_kit::practice::{Question, QuestionKind};
 use dm_kit::Rng;
 
-use crate::engine::finite_map::{
-    check_function, classify, collision, image, FnTable, FnVerdict, Rel,
-};
+use crate::engine::finite_map::{check_function, classify, image, FnTable, FnVerdict, Rel};
 
 const LETTERS: [char; 8] = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 
@@ -254,7 +252,8 @@ pub fn gen_collision(seed: u64) -> Question {
     }
     r.shuffle(&mut separate);
     let mut options: Vec<(String, bool)> = Vec::new();
-    match colliders.get(r.index(colliders.len())).copied() {
+    let keyed = colliders.get(r.index(colliders.len())).copied();
+    match keyed {
         Some((i, j)) => {
             options.push((pair_text(i, j), true));
             for &(a, b) in separate.iter().take(2) {
@@ -271,18 +270,10 @@ pub fn gen_collision(seed: u64) -> Question {
     }
     r.shuffle(&mut options);
     let correct = options.iter().position(|(_, t)| *t).unwrap_or(0);
-    let explanation = match collision(&f) {
-        Some((a, b, o)) => format!(
-            "$f({}) = f({}) = {}$ with ${} \\ne {}$, so the pair ${}$ and ${}$ share an output and $f$ is not injective.",
-            a + 1,
-            b + 1,
-            letter(o),
-            a + 1,
-            b + 1,
-            a + 1,
-            b + 1
-        ),
-        None => "All outputs are different, so no two inputs share an output: $f$ is injective.".to_string(),
+    let explanation = match keyed {
+        Some((a, b)) => collision_explanation(a, b, f.values().get(a).copied().unwrap_or(0)),
+        None => "All outputs are different, so no two inputs share an output: $f$ is injective."
+            .to_string(),
     };
     Question {
         prompt: format!(
@@ -297,6 +288,20 @@ pub fn gen_collision(seed: u64) -> Question {
         },
         explanation,
     }
+}
+
+/// Explanation proving the keyed pair `(a, b)` (0-based indices) with common output `o`.
+fn collision_explanation(a: usize, b: usize, o: usize) -> String {
+    format!(
+        "$f({}) = f({}) = {}$ with ${} \\ne {}$, so the pair ${}$ and ${}$ share an output and $f$ is not injective.",
+        a + 1,
+        b + 1,
+        letter(o),
+        a + 1,
+        b + 1,
+        a + 1,
+        b + 1
+    )
 }
 
 const INJECTIVE_OPTION: &str = "$f$ is injective: no two different inputs share an output.";
@@ -464,6 +469,32 @@ mod tests {
         assert!(sets.contains(&[0].into_iter().collect()));
         assert!(sets.contains(&[1].into_iter().collect()));
         assert!(sets.contains(&[0, 1, 2].into_iter().collect()));
+    }
+
+    #[test]
+    fn collision_explanation_names_the_keyed_pair() {
+        let mut checked = 0;
+        for seed in 0..300 {
+            let q = gen_collision(seed);
+            let QuestionKind::MultipleChoice { options, correct } = &q.kind else {
+                continue;
+            };
+            let key = &options[*correct];
+            if key.as_str() == INJECTIVE_OPTION {
+                continue;
+            }
+            // key: "The inputs $i$ and $j$ have the same output."
+            let nums: Vec<&str> = key.split('$').skip(1).step_by(2).collect();
+            assert_eq!(nums.len(), 2, "{seed}");
+            let want = format!("$f({}) = f({}) = ", nums[0], nums[1]);
+            assert!(
+                q.explanation.starts_with(&want),
+                "{seed}: {} / {key}",
+                q.explanation
+            );
+            checked += 1;
+        }
+        assert!(checked > 20);
     }
 
     #[test]

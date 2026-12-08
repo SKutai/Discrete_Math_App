@@ -20,7 +20,7 @@ test('def checker: divides with b = 0 is not defined, b = -3, a = 12 gives witne
   await expect(app.byTestId('def-checker-verdict')).toContainText('is true');
   await expect.poll(() => app.text('def-checker-certificate')).toContain('12 = (-3)·(-4)');
   await expect.poll(() => app.text('def-checker-certificate')).toContain('n = -4');
-  await expect(app.page.locator('aside.why')).toBeVisible();
+  await expect(app.byTestId('lab-def-checker').locator('aside.why')).toBeVisible();
 
   await app.fill('def-checker-input-a', '4');
   await app.fill('def-checker-input-b', '10');
