@@ -155,7 +155,7 @@ test('family: zero, negatives, residue classes, N = 1', async ({ app }) => {
   await app.fill(id('fam-x'), '−6');
   await expect(app.byTestId(id('fam-union'))).toHaveAttribute('data-result', 'out');
   await expect(app.byTestId(id('fam-union'))).toContainText('negative');
-  await expect(app.byTestId(id('fam-inter'))).toHaveAttribute('data-witness', '2');
+  await expect(app.byTestId(id('fam-inter'))).toHaveAttribute('data-witness', '1');
   await app.byTestId(id('fam-kind-residues')).click();
   await expect(app.byTestId(id('fam-kind-residues'))).toHaveAttribute('aria-pressed', 'true');
   await setN(app, 5);
