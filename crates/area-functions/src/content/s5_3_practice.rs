@@ -320,7 +320,7 @@ pub fn gen_cantor_b(seed: u64) -> Question {
         })
         .collect();
     let why = format!(
-        "Test each $x \\in A$ separately: {}. Hence $B = {}$. This $B$ differs from every value $f(x)$ in the element $x$, which is the idea of Notes \u{a7}5.3, Theorem 5.3.0.11 (p. 121). (The notes' proof starts from an infinite set $A$; the definition of $B$ makes sense for any set, so we use small finite ones, our addition.)",
+        "Test each $x \\in A$ separately: {}. Hence $B = {}$. This $B$ differs from every value $f(x)$ in the element $x$, which is the idea of Notes \u{a7}5.3, Theorem 5.3.0.11 (p. 121). The notes' proof starts from an infinite set $A$, but the definition of $B$ and the argument work for any set, so we use small finite ones (our addition).",
         checks.join("; "),
         elems_tex(&answer)
     );
@@ -565,5 +565,44 @@ mod tests {
         // |A| = 1: f(1) = {} gives B = {1}; f(1) = {1} gives B = {}.
         assert_eq!(diagonal_set(&[0]), Some(1));
         assert_eq!(diagonal_set(&[1]), Some(0));
+    }
+
+    /// Reviewer check: re-solve `pr-5.3-cantorB` from the prompt with independent code.
+    #[test]
+    fn independent_resolve_cantor_b() {
+        for seed in 0..200 {
+            let q = gen_cantor_b(seed);
+            let QuestionKind::Custom { sample_answer, .. } = &q.kind else {
+                panic!("custom expected");
+            };
+            let mut b = Vec::new();
+            let mut count = 0;
+            for part in q.prompt.split("f(").skip(1) {
+                let Some((x, rest)) = part.split_once(") = ") else {
+                    continue;
+                };
+                let Ok(x) = x.parse::<i64>() else { continue };
+                count += 1;
+                let fx: Vec<i64> = if rest.starts_with(r"\emptyset") {
+                    Vec::new()
+                } else {
+                    let inner = rest.trim_start_matches(r"\{");
+                    let inner = &inner[..inner.find(r"\}").expect("closing brace")];
+                    inner
+                        .split(',')
+                        .map(|t| t.trim().parse().expect("int"))
+                        .collect()
+                };
+                if !fx.contains(&x) {
+                    b.push(x);
+                }
+            }
+            assert!((1..=4).contains(&count), "{}", q.prompt);
+            let mine = format!(
+                "{{{}}}",
+                b.iter().map(i64::to_string).collect::<Vec<_>>().join(", ")
+            );
+            assert_eq!(&mine, sample_answer, "seed {seed}");
+        }
     }
 }

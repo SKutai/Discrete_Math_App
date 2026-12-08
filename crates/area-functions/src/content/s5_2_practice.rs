@@ -494,7 +494,7 @@ fn must_source(h: usize, i: usize) -> &'static str {
         (2, 0) => "Notes \u{a7}5.2, Proposition 5.2.0.6 (p. 111)",
         (2, 3) => "Notes \u{a7}5.2, Proposition 5.2.0.6 (p. 111) and Exercise 5.2.1.6 (p. 114)",
         (0, 0) => "(our addition) the proof of Notes \u{a7}5.2, Proposition 5.2.0.6 (p. 111) uses only that $g \\circ f$ is injective",
-        (1, 3) => "(our addition) the argument of Notes \u{a7}5.2, Exercise 5.2.1.6 (p. 114) uses only that $g \\circ f$ is surjective",
+        (1, 3) => "(our addition) every $c \\in C$ is $g(f(a))$ for some $a \\in A$, so $g$ hits it; Notes \u{a7}5.2, Exercise 5.2.1.6 (p. 114) proves this assuming $g \\circ f$ is a bijection",
         _ => "(our addition) a consequence of the hypothesis",
     }
 }
@@ -616,7 +616,7 @@ pub fn gen_inverse(seed: u64) -> Question {
         .collect();
     let b_set = set_of(&(0..n).map(|i| b_letter(i).to_string()).collect::<Vec<_>>());
     let prompt = format!(
-        r"Let $A = {}$, $B = {b_set}$ and let $f \colon A \to B$ be the bijection given by ${}$. Its inverse $f^{{-1}} \colon B \to A$ exists because $f$ is one-to-one and onto. Type the list $f^{{-1}}(a), f^{{-1}}(b), \dots$ of values, one for each element of $B$ in the order in which $B$ is written, separated by commas.",
+        r"Let $A = {}$, $B = {b_set}$ and let $f \colon A \to B$ be the bijection given by ${}$. Since $f$ is one-to-one, its inverse $f^{{-1}}$ is a function on the range of $f$, and that range is all of $B$ because $f$ is onto (Notes §5.1, Proposition 5.1.0.11 (p. 108)), so $f^{{-1}} \colon B \to A$. Type the list $f^{{-1}}(a), f^{{-1}}(b), \dots$ of values, one for each element of $B$ in the order in which $B$ is written, separated by commas.",
         set_of(&nums(n)),
         f_text.join(r",\ "),
     );
@@ -632,7 +632,7 @@ pub fn gen_inverse(seed: u64) -> Question {
         })
         .collect();
     let why = format!(
-        "The inverse reverses the pairs of $f$: $f^{{-1}}(y) = x$ exactly when $f(x) = y$ (Notes \u{a7}5.2, Proposition 5.2.0.4 (p. 111)). So {}.",
+        "The inverse reverses the pairs of $f$ (Notes \u{a7}5.1, Definition 5.1.0.10 (p. 108)): $f^{{-1}}(y) = x$ exactly when $f(x) = y$, which is why $f^{{-1}}(f(x)) = x$ (Notes \u{a7}5.2, Proposition 5.2.0.4 (p. 111)). So {}.",
         steps.join("; ")
     );
     let sample = answer
@@ -914,5 +914,125 @@ mod tests {
             }
         }
         assert!(ones > 10, "{ones}");
+    }
+
+    /// Reviewer check: re-solve `pr-5.2-must` and `pr-5.2-inverse` with independent code.
+    #[test]
+    fn independent_resolve_must_and_inverse() {
+        // All maps {0..na} -> {0..nb} as vectors, enumerated directly.
+        fn maps(na: usize, nb: usize) -> Vec<Vec<usize>> {
+            let mut out = vec![Vec::new()];
+            for _ in 0..na {
+                let mut next = Vec::new();
+                for m in &out {
+                    for v in 0..nb {
+                        let mut m2 = m.clone();
+                        m2.push(v);
+                        next.push(m2);
+                    }
+                }
+                out = next;
+            }
+            out
+        }
+        let inj = |m: &[usize]| m.iter().collect::<BTreeSet<_>>().len() == m.len();
+        let surj = |m: &[usize], n: usize| m.iter().collect::<BTreeSet<_>>().len() == n;
+        let mut cases = Vec::new();
+        for na in 0..=3 {
+            for nb in 0..=3 {
+                for nc in 0..=3 {
+                    for f in maps(na, nb) {
+                        for g in maps(nb, nc) {
+                            let gf: Vec<usize> = f.iter().map(|&x| g[x]).collect();
+                            cases.push([
+                                inj(&f),
+                                surj(&f, nb),
+                                inj(&g),
+                                surj(&g, nc),
+                                inj(&gf),
+                                surj(&gf, nc),
+                            ]);
+                        }
+                    }
+                }
+            }
+        }
+        let texts = [
+            r"$f$ is injective",
+            r"$f$ is surjective",
+            r"$g$ is injective",
+            r"$g$ is surjective",
+            r"$g \circ f$ is injective",
+            r"$g \circ f$ is surjective",
+        ];
+        let hyps: [(&str, fn(&[bool; 6]) -> bool); 5] = [
+            (r"$g \circ f$ is injective.", |p| p[4]),
+            (r"$g \circ f$ is surjective.", |p| p[5]),
+            (r"$g \circ f$ is a bijection.", |p| p[4] && p[5]),
+            (r"$f$ and $g$ are both injective.", |p| p[0] && p[2]),
+            (r"$f$ and $g$ are both surjective.", |p| p[1] && p[3]),
+        ];
+        let mut mismatches = 0;
+        for seed in 0..200 {
+            let q = gen_must(seed);
+            let QuestionKind::SelectMany { options, correct } = &q.kind else {
+                panic!("select-many expected");
+            };
+            let (_, test) = hyps
+                .iter()
+                .find(|(t, _)| {
+                    q.prompt
+                        .contains(&format!("suppose that {}", t.trim_end_matches('.')))
+                })
+                .expect("known hypothesis");
+            let mine: BTreeSet<usize> = options
+                .iter()
+                .enumerate()
+                .filter(|(_, o)| {
+                    let i = texts.iter().position(|t| t == o).expect("known option");
+                    cases.iter().filter(|c| test(c)).all(|c| c[i])
+                })
+                .map(|(k, _)| k)
+                .collect();
+            if &mine != correct {
+                mismatches += 1;
+            }
+        }
+        assert_eq!(mismatches, 0);
+
+        let letters = ['a', 'b', 'c', 'd', 'e'];
+        for seed in 0..200 {
+            let q = gen_inverse(seed);
+            // Parse "f(i) = x" pairs from the prompt and invert them by hand.
+            let mut pairs = Vec::new();
+            for part in q.prompt.split("f(").skip(1) {
+                let Some((i, rest)) = part.split_once(") = ") else {
+                    continue;
+                };
+                let (Ok(i), Some(x)) = (i.parse::<i64>(), rest.chars().next()) else {
+                    continue;
+                };
+                pairs.push((i, x));
+            }
+            let n = pairs.len();
+            assert!((1..=5).contains(&n), "{}", q.prompt);
+            let mine: Vec<i64> = letters[..n]
+                .iter()
+                .map(|b| {
+                    pairs
+                        .iter()
+                        .find(|(_, x)| x == b)
+                        .map(|p| p.0)
+                        .unwrap_or(-1)
+                })
+                .collect();
+            let text = mine
+                .iter()
+                .map(i64::to_string)
+                .collect::<Vec<_>>()
+                .join(", ");
+            assert_eq!(text, sample_of(&q), "seed {seed}");
+            assert!(q.grade_text(&text).correct);
+        }
     }
 }
