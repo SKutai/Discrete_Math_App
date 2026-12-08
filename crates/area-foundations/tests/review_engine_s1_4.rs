@@ -245,7 +245,12 @@ fn bound_boundaries_exactly_at_first_counterexample() {
             "{id:?} at bound"
         );
         if hit >= 1 {
-            let below = first_counterexample(id, (hit - 1) as u32).unwrap();
+            // a bound below the claim's smallest value is an error, not evidence
+            let below = match first_counterexample(id, (hit - 1) as u32) {
+                Ok(r) => r,
+                Err(ClaimError::BoundBelowDomain { .. }) => continue,
+                Err(e) => panic!("{id:?}: {e:?}"),
+            };
             assert_eq!(below, Search::NoneUpTo((hit - 1) as u32), "{id:?} below");
         }
     }
@@ -254,10 +259,10 @@ fn bound_boundaries_exactly_at_first_counterexample() {
 #[test]
 fn bound_zero_is_none_up_to_zero() {
     for id in ClaimId::ALL {
-        assert_eq!(
-            first_counterexample(id, 0),
-            Ok(Search::NoneUpTo(0)),
-            "{id:?}"
+        let r = first_counterexample(id, 0);
+        assert!(
+            r == Ok(Search::NoneUpTo(0)) || matches!(r, Err(ClaimError::BoundBelowDomain { .. })),
+            "{id:?}: {r:?}"
         );
     }
 }
@@ -579,6 +584,6 @@ fn finding_f1_tower_why_for_b_one_huge_c() {
 /// Finding: searching below the domain minimum reports "none up to N".
 #[test]
 fn finding_f2_bound_below_domain_is_not_evidence() {
-    let r = first_counterexample(ClaimId::NoCompositeAbove100, 50).unwrap();
-    assert!(!matches!(r, Search::NoneUpTo(_)));
+    let r = first_counterexample(ClaimId::NoCompositeAbove100, 50);
+    assert!(!matches!(r, Ok(Search::NoneUpTo(_))));
 }
