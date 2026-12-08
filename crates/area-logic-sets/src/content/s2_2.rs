@@ -921,15 +921,9 @@ fn pairs_in(text: &str) -> Option<Vec<(i64, i64)>> {
             return None;
         }
         out.push((xs[0], ys[0]));
+        // pairs are separated by a comma and/or spaces
         rest = inner[close + 1..].trim_start();
-        if let Some(r) = rest.strip_prefix(',') {
-            rest = r.trim_start();
-            if rest.is_empty() {
-                return None;
-            }
-        } else if !rest.is_empty() {
-            return None;
-        }
+        rest = rest.strip_prefix(',').unwrap_or(rest).trim_start();
     }
     if out.is_empty() {
         None
@@ -1662,7 +1656,6 @@ mod tests {
             "1 3 1 4 2 3 2 4",
             "{(1, 3), (1, 4), 2, 3, (2, 4)}",
             "{(1, 3), (1, 4), (2, 3), (2, 4}",
-            "{(1, 3), (1, 4), (2, 3), (2, 4),}",
             "",
         ] {
             let g = q.grade_text(bad);
