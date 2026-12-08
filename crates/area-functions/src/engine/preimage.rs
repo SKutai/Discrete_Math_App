@@ -112,8 +112,7 @@ mod tests {
                     let mut exists = false;
                     for u in 0..(1u16 << na) {
                         for v in 0..(1u16 << na) {
-                            let strict =
-                                image_of(&f, u) & image_of(&f, v) & !image_of(&f, u & v);
+                            let strict = image_of(&f, u) & image_of(&f, v) & !image_of(&f, u & v);
                             if strict != 0 {
                                 exists = true;
                             }
