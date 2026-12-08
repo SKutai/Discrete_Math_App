@@ -373,7 +373,7 @@ pub fn AbsTriangle() -> impl IntoView {
                             <p>{abs_sentence("x + y", c.sum)}</p>
                             <p>{why_gap}</p>
                             <p class="lab-note">
-                                "Compare Notes §1.2, Theorem 1.2.1.3 (pp. 20–21) for the inequality and Proposition 1.2.1.1 (pp. 19–20) for the sign cases."
+                                "Compare Notes §1.2, Theorem 1.2.1.3 (p. 20) for the inequality and Proposition 1.2.1.1 (p. 19) for the sign cases."
                             </p>
                         </div>
                     </WhyPanel>

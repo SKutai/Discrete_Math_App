@@ -356,7 +356,7 @@ pub fn WitnessCheck() -> impl IntoView {
             </fieldset>
 
             <div style:display=move || if tab.get() == Tab::Composite { "block" } else { "none" }>
-                <p>"To prove “there exists”, propose one candidate and check it. Here the candidate n has to pass two checks: n is above the bound, and n is composite (Def 1.1.0.7)."</p>
+                <p>"To prove “there exists”, propose one candidate and check it. Here the candidate n has to pass two checks: n is above the bound, and n is composite (Definition 1.1.0.7)."</p>
                 <div class="controls">
                     {input!("Candidate n", "witness-check-cand-n", "102", cn, do_cand)}
                     {input!("Bound", "witness-check-cand-bound", "100", cb, do_cand)}

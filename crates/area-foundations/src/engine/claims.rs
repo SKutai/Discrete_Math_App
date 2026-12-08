@@ -140,7 +140,7 @@ pub fn claim_info(id: ClaimId) -> ClaimInfo {
             vars: &V_ABC,
             citation: "Notes §1.4, Exercise 1.4.1.7 (p. 33)",
             known_true: false,
-            repair_tex: Some(r"true when $a$ is prime (Prop 1.3.0.5)"),
+            repair_tex: Some(r"true when $a$ is prime (Proposition 1.3.0.5)"),
         },
         ClaimId::TowerPower => ClaimInfo {
             tex: r"For positive integers $a, b, c$: $a^{(b^c)} = (a^b)^c$.",
