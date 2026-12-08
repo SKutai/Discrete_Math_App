@@ -72,7 +72,7 @@ fn lesson() -> Vec<Block> {
         Block::heading("Partitions"),
         Block::definition(
             "Pairwise disjoint; partition",
-            r"Let $\Lambda$ be a collection of sets. Its members are pairwise disjoint if for every pair of distinct members $A, B \in \Lambda$ we have: $A \cap B \ne \varnothing$ if and only if $A = B$. A partition of a set $S$ is a pairwise disjoint collection $\Lambda$ of subsets of $S$ with $\bigcup_{A \in \Lambda} A = S$.",
+            r"Let $\Lambda$ be a collection of sets. Call its members pairwise disjoint when two different members never share an element. $\Lambda$ is a partition of a set $S$ when every member is a subset of $S$, distinct members never share an element, and every element of $S$ lies in some member (so $\bigcup_{A \in \Lambda} A = S$).",
         )
         .cite(Cite::item(SECTION, "Definition 3.3.0.2", 76)),
         Block::paragraph(
@@ -127,7 +127,7 @@ fn lesson() -> Vec<Block> {
         Block::lab(LAB_RELATION_PARTITION),
         Block::heading("Congruence classes"),
         Block::paragraph(
-            r"For an integer $n > 0$, congruence modulo $n$ is an equivalence relation, so by Proposition 3.3.0.3 its classes, called congruence classes, partition $\mathbb{Z}$. The set $\mathbb{Z}_n$ of these classes (read “z mod n”) is a partition of $\mathbb{Z}$ with exactly $n$ blocks, $[0]_n, \dots, [n-1]_n$.",
+            r"For an integer $n > 0$, congruence modulo $n$ is an equivalence relation, so by Proposition 3.3.0.3 its classes, called congruence classes, partition $\mathbb{Z}$. The set $\mathbb{Z}_n$ of these classes is a partition of $\mathbb{Z}$ with exactly $n$ blocks, $[0]_n, \dots, [n-1]_n$.",
         )
         .cite(Cite::section(SECTION, 77)),
         Block::pitfall(

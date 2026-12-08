@@ -230,7 +230,7 @@ pub fn RelationPartition() -> impl IntoView {
         view! {
             <div data-testid="blocks" data-mode="partition" data-verdict="yes" data-block-count=count.to_string()
                 on:keydown=on_key>
-                <p class="lab-note">"Pick an element, then press a digit 1 to 7 to move it to that block, or use the menu."</p>
+                <p class="lab-note">{if size == 1 { "Pick an element, then press the digit 1 to move it to that block, or use the menu.".to_string() } else { format!("Pick an element, then press a digit 1 to {size} to move it to that block, or use the menu.") }}</p>
                 <div>{chips}</div>
                 <p data-testid="pair-count-line">
                     "pairs: Σ|A|² = " <strong data-testid="pair-count" data-count=pairs.to_string()>{pairs}</strong>
