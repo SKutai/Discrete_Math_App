@@ -953,7 +953,7 @@ mod tests {
                 let q = (g.generate)(seed);
                 assert!(q.grade(&q.correct_answer()).correct, "{} {seed}", g.id);
                 assert!(
-                    q.grade_text("zzz").correct == false
+                    !q.grade_text("zzz").correct
                         || matches!(q.kind, QuestionKind::TrueFalse { .. })
                 );
                 for t in q.texts() {
