@@ -65,6 +65,8 @@ test('workbench: quiz mode flags exactly the wrong cell', async ({ app }) => {
   await app.open(LABS);
   await app.fill(id('input'), 'P ∧ Q');
   await app.byTestId(id('quiz-toggle')).click();
+  await expect(app.byTestId(id('verdict'))).toHaveCount(0);
+  await expect(app.byTestId(id('why'))).toHaveCount(0);
   // rows TT, TF, FT, FF with targets T, F, F, F; fill row 0 correctly and row 1 wrongly
   await app.byTestId(id('quiz-0')).click(); // T: right
   await app.byTestId(id('quiz-1')).click(); // T: wrong
@@ -73,6 +75,8 @@ test('workbench: quiz mode flags exactly the wrong cell', async ({ app }) => {
   await expect(app.byTestId(id('quiz-0'))).toHaveAttribute('data-state', 'right');
   await expect(app.page.locator(`[data-state="wrong"]`)).toHaveCount(1);
   await expect(app.byTestId(id('quiz-result'))).toContainText(/1 wrong/);
+  await expect(app.byTestId(id('verdict'))).toBeVisible();
+  await expect(app.byTestId(id('why'))).toBeVisible();
   await app.screenshot('s1_5-workbench-quiz');
   // fix the cell with the keyboard
   await app.byTestId(id('quiz-1')).focus();
