@@ -12,7 +12,7 @@ use std::collections::BTreeSet;
 
 use dm_kit::practice::{Question, QuestionKind};
 use dm_kit::puzzle::{Distractor, Puzzle, Step};
-use dm_kit::{Block, Cite, PracticeGen, ResultKind, Rng, SectionBundle};
+use dm_kit::{Block, Cite, LabInfo, PracticeGen, ResultKind, Rng, SectionBundle};
 
 use crate::engine::eval::eval;
 use crate::engine::expr::{vars, Expr, Mode};
@@ -22,6 +22,9 @@ use crate::engine::table::{rows, truth_table, RowOrder, TruthTable};
 
 pub const SECTION: &str = "1.5";
 
+/// Lab id of the truth-table workbench.
+pub const LAB_TRUTH_TABLE: &str = "truth-table-workbench";
+
 pub fn section() -> SectionBundle {
     SectionBundle {
         id: SECTION,
@@ -30,7 +33,11 @@ pub fn section() -> SectionBundle {
         title: "Symbolic Logic",
         pages: (33, 43),
         lesson: lesson(),
-        labs: vec![],
+        labs: vec![LabInfo {
+            id: LAB_TRUTH_TABLE,
+            title: "Truth-table workbench",
+            description: "Type a formula and watch its truth table appear column by column. Hover or focus a row to see why each value is what it is, or hide the answer column and fill it in yourself.",
+        }],
         puzzles: vec![distributive_law(), negate_parity()],
         practice: vec![
             PracticeGen {
@@ -379,6 +386,7 @@ fn lesson() -> Vec<Block> {
         Block::paragraph(
             r"A compound statement that is neither all T nor all F is neither a tautology nor a contradiction; its table then contains at least one T row and at least one F row. Try some formulas of your own below.",
         ),
+        Block::lab(LAB_TRUTH_TABLE),
         Block::practice("fill-table"),
         Block::practice("equivalent-or-not"),
         Block::practice("classify"),
