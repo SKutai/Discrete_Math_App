@@ -27,6 +27,8 @@ pub const SECTION: &str = "1.5";
 pub const LAB_TRUTH_TABLE: &str = "truth-table-workbench";
 /// Lab id of the equivalence checker and implication family view.
 pub const LAB_EQUIV: &str = "equivalence-implication-family";
+/// Lab id of the negation stepper and the contrapositive on integers.
+pub const LAB_NEGATION: &str = "negation-contrapositive";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -45,6 +47,11 @@ pub fn section() -> SectionBundle {
             id: LAB_EQUIV,
             title: "Equivalence checker and implication family",
             description: "Type two formulas and see whether they have the same truth table; if not, the first row where they differ is shown with both values. Then type an implication and compare it with its converse, contrapositive, the notes' “negation” and its true negation: columns with equal values share a colour.",
+        },
+        LabInfo {
+            id: LAB_NEGATION,
+            title: "Negation stepper and contrapositive on integers",
+            description: "Type a compound statement and press Step to push the negation inward one law at a time; each law is named and each line is checked to have the same truth table as the one before. Then pick statements P(n) and Q(n) about an integer n, scan n from −50 to 50, and compare the counterexamples to P ⇒ Q with those to ∼Q ⇒ ∼P.",
         }],
         puzzles: vec![distributive_law(), negate_parity(), contrapositive_square()],
         practice: vec![
@@ -379,6 +386,10 @@ fn lesson() -> Vec<Block> {
         Block::remark(
             r"Beyond this section of the notes: the logical negation of an implication is $\sim(X \Rightarrow Y) \equiv X \wedge \sim Y$. Indeed $X \Rightarrow Y$ is false only in the row TF, and $X \wedge \sim Y$ is true only there. Compare it with the notes' “negation” $\sim X \Rightarrow \sim Y$ above: they are not equivalent. This is the form §1.6 uses when it assumes the opposite of an implication.",
         ),
+        Block::paragraph(
+            r"Try the laws one at a time in the lab below, and then test an implication and its contrapositive on the integers.",
+        ),
+        Block::lab(LAB_NEGATION),
         Block::heading("Tautologies and contradictions"),
         Block::definition(
             "Tautology",

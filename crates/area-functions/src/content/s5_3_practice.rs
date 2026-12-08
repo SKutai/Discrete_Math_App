@@ -102,6 +102,12 @@ pub fn gen_zigzag(seed: u64) -> Question {
         };
         let s = i + j;
         let before = (s - 2) * (s - 1) / 2;
+        let lead = match before {
+            0 => "No cell comes before this anti-diagonal".to_string(),
+            1 => "The first number fills the anti-diagonals with $i + j < {s}$"
+                .replace("{s}", &s.to_string()),
+            k => format!("The first {k} numbers fill the anti-diagonals with $i + j < {s}$"),
+        };
         Question {
             prompt: format!(
                 "{ZIGZAG_INTRO} Which cell receives the number ${p}$? Answer as $i, j$."
@@ -110,7 +116,7 @@ pub fn gen_zigzag(seed: u64) -> Question {
                 answer: vec![i as i64, j as i64],
             },
             explanation: format!(
-                r"The first {before} numbers fill the anti-diagonals with $i + j < {s}$, so ${p}$ is number ${r}$ on the anti-diagonal $i + j = {s}$. That gives the cell $({i}, {j})$.",
+                r"{lead}, so ${p}$ is number ${r}$ on the anti-diagonal $i + j = {s}$. That gives the cell $({i}, {j})$.",
                 r = p - before
             ),
         }
