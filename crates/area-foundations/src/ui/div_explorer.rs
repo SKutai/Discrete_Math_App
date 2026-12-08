@@ -7,7 +7,6 @@ use dm_ui_kit::svg::{NumberLine, Point, Span, Tick};
 use dm_ui_kit::{parse_lab_int, LabFrame, Math, WhyPanel};
 use leptos::prelude::*;
 
-use crate::content::s1_3::LAB_DIVISION;
 use crate::engine::division::{divide, multiples_near};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -39,6 +38,11 @@ fn paren(x: impl Into<i128>) -> String {
     }
 }
 
+/// Entry point used by `ui::lab_view`.
+pub fn view() -> AnyView {
+    view! { <DivisionExplorer /> }.into_any()
+}
+
 #[component]
 pub fn DivisionExplorer() -> impl IntoView {
     // Uncontrolled inputs (initial value attribute only): binding the value
@@ -47,11 +51,7 @@ pub fn DivisionExplorer() -> impl IntoView {
     let n_text = RwSignal::new(String::from("5"));
     let outcome = Memo::new(move |_| compute(&m_text.get(), &n_text.get()));
 
-    let info = crate::content::s1_3::section()
-        .labs
-        .into_iter()
-        .find(|l| l.id == LAB_DIVISION)
-        .expect("division lab is registered");
+    let info = crate::content::labs::div_explorer::info();
 
     let results = move || match outcome.get() {
         Outcome::Error(msg) => view! {
