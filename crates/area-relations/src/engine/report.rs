@@ -4,6 +4,7 @@
 //!
 //! Elements are shown 1-based (`1..n`). Nothing here panics on any input.
 
+use super::partition::{class_of, classes};
 use super::properties::{check, is_partial_order, Property, Verdict, Witness, PROPERTIES};
 use super::relation::{EngineError, Labels, Relation};
 
@@ -173,6 +174,70 @@ pub fn report(r: &Relation) -> Vec<Row> {
     rows
 }
 
+/// One class `[x]` of an equivalence relation (Notes §3.2, Definition 3.2.0.4, p. 70), 1-based.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ClassRow {
+    /// The representative `x` (the smallest member), 1-based.
+    pub rep: usize,
+    /// The members, 1-based, ascending.
+    pub members: Vec<usize>,
+    /// `"[1] = {1, 3}"` (element on the left, C11).
+    pub text: String,
+}
+
+/// What the classes panel shows: the classes of an equivalence relation, or the first failing
+/// property (C3 order) with its witness.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ClassesView {
+    Classes(Vec<ClassRow>),
+    NotEquivalence {
+        /// `reflexive`, `symmetric` or `transitive`.
+        property: &'static str,
+        /// Witness elements, 1-based, comma separated (the `data-witness` attribute).
+        witness: String,
+        sentence: String,
+    },
+}
+
+/// The classes `[x]` of `r` when it is an equivalence relation (Definition 3.2.0.1, p. 68),
+/// otherwise the first failing property among reflexive, symmetric, transitive and its witness.
+pub fn classes_view(r: &Relation) -> ClassesView {
+    match classes(r) {
+        Ok(p) => ClassesView::Classes(
+            p.blocks()
+                .iter()
+                .filter_map(|b| {
+                    let rep = *b.first()?;
+                    let members: Vec<usize> = class_of(r, rep).iter().map(|x| x + 1).collect();
+                    let list = members
+                        .iter()
+                        .map(usize::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    Some(ClassRow {
+                        rep: rep + 1,
+                        text: format!("[{}] = {{{list}}}", rep + 1),
+                        members,
+                    })
+                })
+                .collect(),
+        ),
+        Err(w) => {
+            let (witness, sentence) = witness_parts(&w);
+            let property = match w {
+                Witness::MissingLoop { .. } => "reflexive",
+                Witness::OneWay { .. } => "symmetric",
+                _ => "transitive",
+            };
+            ClassesView::NotEquivalence {
+                property,
+                witness,
+                sentence,
+            }
+        }
+    }
+}
+
 fn lower_first(s: &str) -> String {
     let mut it = s.chars();
     match it.next() {
@@ -220,6 +285,7 @@ pub fn three_cycle(n: usize) -> Result<Relation, EngineError> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::properties::is_equivalence;
     use super::*;
 
     fn rel(n: usize, p: &[(usize, usize)]) -> Relation {
@@ -289,5 +355,59 @@ mod tests {
         assert_eq!(s, Relation::full(2).unwrap());
         assert_eq!(resized(&s, 4).len(), 4);
         assert_eq!(three_cycle(1).unwrap().n(), 3);
+    }
+
+    #[test]
+    fn classes_view_lists_classes_or_the_witness() {
+        // {1,3} and {2}
+        let r = rel(3, &[(0, 0), (1, 1), (2, 2), (0, 2), (2, 0)]);
+        match classes_view(&r) {
+            ClassesView::Classes(rows) => {
+                assert_eq!(rows.len(), 2);
+                assert_eq!(rows[0].text, "[1] = {1, 3}");
+                assert_eq!(rows[1].members, vec![2]);
+            }
+            other => panic!("{other:?}"),
+        }
+        let v = classes_view(&Relation::empty(3).unwrap());
+        assert!(
+            matches!(&v, ClassesView::NotEquivalence { property: "reflexive", witness, .. } if witness == "1")
+        );
+        let v = classes_view(&rel(2, &[(0, 0), (1, 1), (0, 1)]));
+        assert!(
+            matches!(&v, ClassesView::NotEquivalence { property: "symmetric", witness, .. } if witness == "1,2")
+        );
+        let v = classes_view(&rel(
+            3,
+            &[(0, 0), (1, 1), (2, 2), (0, 1), (1, 0), (1, 2), (2, 1)],
+        ));
+        assert!(
+            matches!(&v, ClassesView::NotEquivalence { property: "transitive", witness, .. } if witness == "1,2,3")
+        );
+        assert_eq!(
+            classes_view(&Relation::empty(0).unwrap()),
+            ClassesView::Classes(vec![])
+        );
+        // every relation on <= 3 elements: classes iff is_equivalence, rows cover 1..=n once
+        for n in 0..=3usize {
+            for bits in 0u32..(1 << (n * n)) {
+                let mut r = Relation::empty(n).unwrap();
+                for k in 0..n * n {
+                    if bits >> k & 1 == 1 {
+                        r.set(k / n, k % n, true);
+                    }
+                }
+                match classes_view(&r) {
+                    ClassesView::Classes(rows) => {
+                        assert!(is_equivalence(&r));
+                        let mut all: Vec<usize> =
+                            rows.iter().flat_map(|c| c.members.clone()).collect();
+                        all.sort_unstable();
+                        assert_eq!(all, (1..=n).collect::<Vec<_>>());
+                    }
+                    ClassesView::NotEquivalence { .. } => assert!(!is_equivalence(&r)),
+                }
+            }
+        }
     }
 }
