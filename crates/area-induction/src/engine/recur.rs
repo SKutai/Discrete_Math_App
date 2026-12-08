@@ -188,7 +188,7 @@ pub fn closed_form(rec: RecId, n: u32) -> Result<i128, EngineError> {
         RecId::ThreeTwoPow => {
             // 3 * 2^(n-1) + 2 * (-1)^n, with n >= 1
             let big = cmul(3, pow(2, n.saturating_sub(1))?)?;
-            let sign = if n % 2 == 0 { 2 } else { -2 };
+            let sign = if n.is_multiple_of(2) { 2 } else { -2 };
             cadd(big, sign)
         }
         RecId::FourSix => {
