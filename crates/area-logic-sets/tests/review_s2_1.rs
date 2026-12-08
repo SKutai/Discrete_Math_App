@@ -48,9 +48,10 @@ fn notes_examples_and_exercises() {
 #[test]
 fn zero_conventions() {
     let w = Window::N { hi: 5 };
-    // 0 is in N and k | 0 for every k; 0 | x only for x = 0.
+    // 0 is in N and k | 0 for every nonzero k; "0 | x" is not written (Notes §1.1, Def. 1.1.0.5).
     assert_eq!(list(&w, &Pred::atom(Atom::Divides(3))).unwrap(), vec![0, 3]);
-    assert_eq!(list(&w, &Pred::atom(Atom::Divides(0))).unwrap(), vec![0]);
+    assert!(list(&w, &Pred::atom(Atom::Divides(0))).unwrap().is_empty());
+    assert!(Atom::parse("0 | x").is_err());
     assert_eq!(
         list(&z(-4, 4), &Pred::atom(Atom::Divides(-2))).unwrap(),
         vec![-4, -2, 0, 2, 4]
@@ -291,6 +292,14 @@ fn solve_check(seed: u64) {
                 let none = std::collections::BTreeSet::new();
                 assert!(!q.grade(&Answer::Choices(none)).correct);
                 assert_eq!(options.len(), 5);
+            }
+            QuestionKind::Custom { sample_answer, .. } => {
+                // P1 generators (power set, subset witness): graded by closure.
+                assert!(q.grade_text(sample_answer).correct);
+                assert!(!q.grade_text("").correct);
+                for junk in ["{", "}}", "😀", "{1,,2}", "$x$", &"9".repeat(500)] {
+                    let _ = q.grade_text(junk);
+                }
             }
             other => panic!("{other:?}"),
         }

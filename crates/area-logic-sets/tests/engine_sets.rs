@@ -253,7 +253,8 @@ fn random_parse_never_panics_in_sets() {
 fn builder_matches_naive_filtering() {
     let mut r = Lcg(42);
     for _ in 0..300 {
-        let k = r.below(13) as i64 - 6;
+        let k = r.below(12) as i64 - 6;
+        let k = if k >= 0 { k + 1 } else { k };
         let c = r.below(21) as i64 - 10;
         let atoms = [
             ('A', Atom::Divides(k)),
@@ -265,7 +266,7 @@ fn builder_matches_naive_filtering() {
         let got = list(&Window::Z { lo: -30, hi: 30 }, &p).unwrap();
         let want: Vec<i64> = (-30i64..=30)
             .filter(|x| {
-                let a = if k == 0 { *x == 0 } else { x % k == 0 };
+                let a = x % k == 0;
                 let b = x * x <= c;
                 let cc = *x > c;
                 eval(&e, &[('A', a), ('B', b), ('C', cc)])

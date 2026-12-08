@@ -117,16 +117,16 @@ test('keyboard: arrow keys move the selected pair and the why panel follows', as
   await app.expectClean();
 });
 
-test('family: 12 in the union of M_k (witness k = 1), not in the intersection (witness k = 5)', async ({ app }) => {
+test('family: 12 in the union of M_k (witness k = 2), not in the intersection (witness k = 5)', async ({ app }) => {
   await app.open(LABS);
   await expect(app.byTestId(id('fam-x'))).toHaveValue('12');
   await expect(app.byTestId(id('fam-n-value'))).toHaveText('6');
   await expect(app.byTestId(id('fam-union'))).toHaveAttribute('data-result', 'in');
-  await expect(app.byTestId(id('fam-union'))).toHaveAttribute('data-witness', '1');
-  await expect(app.byTestId(id('fam-union'))).toContainText('12 = 1 · 12');
+  await expect(app.byTestId(id('fam-union'))).toHaveAttribute('data-witness', '2');
+  await expect(app.byTestId(id('fam-union'))).toContainText('12 = 2 · 6');
   await expect(app.byTestId(id('fam-inter'))).toHaveAttribute('data-result', 'out');
   await expect(app.byTestId(id('fam-inter'))).toHaveAttribute('data-witness', '5');
-  await expect(app.byTestId(id('fam-inter'))).toContainText('12 ∉ M_5');
+  await expect(app.byTestId(id('fam-inter'))).toContainText('12 ∉ M₅');
   await expect(app.byTestId(id('fam-inter'))).toContainText('5 does not divide 12');
   await expect(app.byTestId(id('fam-totals'))).toContainText('60');
   // table cells
