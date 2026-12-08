@@ -105,7 +105,7 @@ pub fn positive_divisors(n: i64) -> Result<Vec<u64>, DefsError> {
     let mut large = Vec::new();
     let mut d: u64 = 1;
     while d * d <= m {
-        if m % d == 0 {
+        if m.is_multiple_of(d) {
             small.push(d);
             if d != m / d {
                 large.push(m / d);
@@ -169,7 +169,7 @@ pub fn classify(n: i64) -> Primality {
     }
     let mut a: u64 = 2;
     while a * a <= m {
-        if m % a == 0 {
+        if m.is_multiple_of(a) {
             return Primality::Composite { a, b: m / a };
         }
         a += 1;
@@ -252,8 +252,8 @@ mod tests {
                 gt: false
             }
         );
-        assert_eq!(order(0, 0).ge, true);
-        assert_eq!(order(-3, -5).gt, true);
+        assert!(order(0, 0).ge);
+        assert!(order(-3, -5).gt);
     }
 
     #[test]
@@ -307,7 +307,7 @@ mod tests {
             divides(i64::MAX, i64::MIN),
             Divides::No {
                 below: -2 * i128::from(i64::MAX),
-                above: -i128::from(i64::MAX) + 0,
+                above: -i128::from(i64::MAX),
             }
         );
     }
