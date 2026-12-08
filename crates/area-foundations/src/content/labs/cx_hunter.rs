@@ -8,7 +8,7 @@ use dm_kit::LabInfo;
 pub const ID: &str = "cx-hunter";
 pub const SECTION: &str = "1.4";
 /// `false`: the lab is not listed on the Labs tab and not embedded in the lesson.
-pub const READY: bool = false;
+pub const READY: bool = true;
 
 pub fn info() -> LabInfo {
     LabInfo {

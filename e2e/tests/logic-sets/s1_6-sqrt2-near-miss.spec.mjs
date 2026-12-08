@@ -38,6 +38,9 @@ test('sqrt2 lab: b = 0, huge and junk input give messages, then recovery', async
   await app.fill(id('a'), '99999999999');
   await app.fill(id('b'), '1');
   await expect(app.byTestId(id('error'))).toContainText(/too large/i);
+  await app.fill(id('a'), '1234567890123456789012345');
+  await expect(app.byTestId(id('error'))).toContainText(/too large.*10\^9/i);
+  await expect(app.byTestId(id('error'))).not.toContainText(/digits only/i);
   for (const junk of ['abc', '', '1e3', '-', '1'.repeat(23)]) {
     await app.fill(id('a'), junk);
     await expect(app.byTestId(id('error'))).toBeVisible();

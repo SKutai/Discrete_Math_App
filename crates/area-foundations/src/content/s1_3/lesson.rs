@@ -8,7 +8,7 @@ use crate::content::labs::div_explorer::ID as LAB_DIVISION;
 pub fn lesson() -> Vec<Block> {
     vec![
         Block::paragraph(
-            r"Dividing one integer by another rarely comes out evenly. The Division Algorithm says what we can always do instead: write the dividend as a multiple of the divisor plus a small leftover. Many later proofs about divisibility, greatest common divisors and primes rest on it. The notes state it here and prove it in Chapter 4.",
+            r"Dividing one integer by another rarely comes out evenly. The Division Algorithm says what we can always do instead: write the dividend as a multiple of the divisor plus a small leftover. The notes state it here and prove it in Chapter 4.",
         )
         .cite(Cite::section(SECTION, 23)),
         Block::heading("The theorem"),
@@ -24,9 +24,13 @@ pub fn lesson() -> Vec<Block> {
         )
         .cite(Cite::section(SECTION, 23)),
         Block::remark(
-            r"The theorem only claims that suitable $q$ and $r$ exist; despite the name, its statement contains no procedure for finding them. The notes also leave open whether $q$ and $r$ are unique: that is Exercise 1.4.1.2.",
+            r"The theorem only claims that suitable $q$ and $r$ exist; despite the name, its statement contains no procedure for finding them.",
         )
         .cite(Cite::section(SECTION, 24)),
+        Block::remark(
+            r"The remainder $r$ is in fact unique; the notes leave this as an exercise.",
+        )
+        .cite(Cite::item("1.4", "Exercise 1.4.1.2", 32)),
         Block::remark(
             r"Picture the multiples of $n$ as evenly spaced marks on the number line: $m$ lies on a mark or strictly between two neighbouring marks, $n \cdot q$ is the mark at or just left of $m$, and $r$ is the distance from that mark to $m$. (This picture is ours.)",
         ),

@@ -38,6 +38,13 @@ pub fn math_fragments(src: &str) -> Vec<(String, bool)> {
         .collect()
 }
 
+/// Escapes user-typed text so [`parse`] reads it back as plain prose: every `$` becomes `\$`.
+/// Use it on any typed text echoed into `Grade.feedback` or other rich text. (A lone backslash is
+/// plain prose already; `\$` typed by the user becomes `\\$`, which reads back as `\$`.)
+pub fn escape(text: &str) -> String {
+    text.replace('$', "\\$")
+}
+
 /// Removes math delimiters and keeps the TeX source: a plain-text rendering
 /// for places that cannot typeset (window titles, logs).
 pub fn plain(src: &str) -> String {
@@ -116,6 +123,25 @@ fn flush(out: &mut Vec<Segment>, text: &mut String) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn escape_round_trips_as_plain_text() {
+        for t in [
+            "$x$", "$\\foo$", "$$a$$", "\\$x$", "a\\", "50$", "", "$", "é$ü",
+        ] {
+            assert_eq!(
+                parse(&escape(t))
+                    .iter()
+                    .map(|s| match s {
+                        Segment::Text(x) => x.clone(),
+                        _ => "MATH".into(),
+                    })
+                    .collect::<String>(),
+                t,
+                "{t}"
+            );
+        }
+    }
+
     use super::*;
     use Segment::*;
 
