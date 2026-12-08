@@ -181,8 +181,8 @@ pub fn DiagonalLab() -> impl IntoView {
                         view! {
                             <td data-diag=diag.to_string() data-pad=pad.to_string()
                                 style=format!("text-align:center;padding:3px 8px;{}{}",
-                                    if diag { "background:#fde8b0;font-weight:700;" } else { "" },
-                                    if pad { "color:#9aa0a6;" } else { "" })>{d}</td>
+                                    if diag { "background:var(--warm-soft);color:var(--ink);font-weight:700;" } else { "" },
+                                    if pad { "color:var(--muted);" } else { "" })>{d}</td>
                         }
                     })
                     .collect_view();

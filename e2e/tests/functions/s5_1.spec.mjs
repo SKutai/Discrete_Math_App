@@ -51,9 +51,10 @@ test('arrow lab: nine-step walk-through', async ({ app }) => {
   await app.fill('fn-pairs', '1->z');
   await expect(app.byTestId('fn-error')).toHaveText('z is not in the codomain B.');
   await expect(app.byTestId('fn-pairs')).toHaveAttribute('aria-invalid', 'true');
-  // the last valid diagram stays visible
+  // the old diagram stays, dimmed and labelled; the old verdicts are hidden
   await expect(app.byTestId('fn-diagram')).toBeVisible();
-  await verdict(app, 'bij-verdict').toBe('Bijective.');
+  await expect(app.byTestId('fn-stale')).toHaveText('Last valid input');
+  await expect(app.byTestId('bij-verdict')).toHaveCount(0);
   await app.expectClean();
   await app.fill('fn-pairs', '1->a, 2->b');
   await expect(app.byTestId('fn-error')).toHaveCount(0);
@@ -125,5 +126,51 @@ test('arrow lab: clicking dots while the text is invalid does not rewrite the fi
   await page.getByRole('button', { name: 'Domain element 1' }).click();
   await page.getByRole('button', { name: 'Codomain element b' }).click();
   await expect(app.byTestId('fn-pairs')).toHaveValue('1->');
+  await app.expectClean();
+});
+
+test('arrow lab: on a parse error the old verdicts are hidden and the diagram is labelled stale', async ({ app }) => {
+  await app.open(ROUTE);
+  await setLab(app, '1, 2, 3', 'a, b', '1->a, 2->a, 3->b');
+  await verdict(app, 'fn-verdict').toBe('f is a function from A to B.');
+  await expect(app.byTestId('fn-stale')).toHaveCount(0);
+  await app.fill('fn-pairs', 'abc');
+  await expect(app.byTestId('fn-error')).toBeVisible();
+  for (const id of ['fn-verdict', 'inj-verdict', 'surj-verdict', 'bij-verdict', 'inv-verdict', 'fn-image']) {
+    await expect(app.byTestId(id)).toHaveCount(0);
+  }
+  await expect(app.byTestId('fn-stale')).toHaveText('Last valid input');
+  await expect(app.byTestId('fn-diagram-wrap')).toHaveAttribute('data-stale', 'true');
+  await app.fill('fn-pairs', '1->a, 2->a, 3->b');
+  await expect(app.byTestId('fn-stale')).toHaveCount(0);
+  await verdict(app, 'inj-verdict').toBe('Not injective: f(1) = f(2) = a but 1 ≠ 2.');
+  await app.expectClean();
+});
+
+test('arrow lab: names may start with a minus sign (ASCII or Unicode)', async ({ app }) => {
+  await app.open(ROUTE);
+  await setLab(app, '0, -1, 1', 'a, b', '-1->a, 0->b, 1->a');
+  await expect(app.byTestId('fn-error')).toHaveCount(0);
+  await verdict(app, 'fn-verdict').toBe('f is a function from A to B.');
+  await verdict(app, 'inj-verdict').toBe('Not injective: f(-1) = f(1) = a but -1 ≠ 1.');
+  await app.fill('fn-a', '0, \u22121, 1');
+  await app.fill('fn-pairs', '(\u22121, a), (0, b), 1->a');
+  await expect(app.byTestId('fn-error')).toHaveCount(0);
+  await verdict(app, 'fn-verdict').toBe('f is a function from A to B.');
+  await app.expectClean();
+});
+
+test('arrow lab: inverse line (injective or the collision)', async ({ app }) => {
+  await app.open(ROUTE);
+  await setLab(app, '1, 2, 3', 'a, b', '1->a, 2->a, 3->b');
+  await verdict(app, 'inv-verdict').toBe(
+    'No inverse function: f(1) = f(2) = a, so reversing the arrows gives 1 and 2 for a.');
+  await setLab(app, '1, 2', 'a, b, c', '1->c, 2->a');
+  await expect(app.byTestId('inv-verdict')).toContainText('f⁻¹ : Im f → A');
+  await expect(app.byTestId('inv-verdict')).toContainText('(a, 2), (c, 1)');
+  await expect(app.byTestId('inv-verdict')).toContainText('Prop 5.1.0.11');
+  await app.fill('fn-b', 'a, b');
+  await app.fill('fn-pairs', '1->b, 2->a');
+  await expect(app.byTestId('inv-verdict')).toContainText('f⁻¹ : B → A');
   await app.expectClean();
 });

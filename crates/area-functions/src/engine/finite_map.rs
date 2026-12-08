@@ -93,12 +93,12 @@ impl InputError {
                 let shown: String = token.chars().take(20).collect();
                 if *field == Field::Pairs {
                     return format!(
-                        "\"{}\" is not a valid arrow: write 1->a or (1, a), with names of 1 to 6 letters, digits or _.",
+                        "\"{}\" is not a valid arrow: write 1->a or (1, a), with names of 1 to 6 characters: letters, digits or _, optionally with a leading minus.",
                         shown
                     );
                 }
                 format!(
-                    "\"{}\" is not allowed in {}: use 1 to 6 letters, digits or _ per name.",
+                    "\"{}\" is not allowed in {}: use 1 to 6 characters per name: letters, digits or _, optionally with a leading minus (as in -1).",
                     shown,
                     field.name()
                 )
@@ -120,16 +120,27 @@ impl InputError {
 
 fn valid_token(t: &str) -> bool {
     let n = t.chars().count();
-    (1..=6).contains(&n) && t.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    if !(1..=6).contains(&n) {
+        return false;
+    }
+    let body = t.strip_prefix('-').unwrap_or(t);
+    !body.is_empty() && body.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// Read the Unicode minus sign U+2212 as an ASCII hyphen-minus.
+fn norm_minus(s: &str) -> String {
+    s.replace('\u{2212}', "-")
 }
 
 /// Parse a set written like `1, 2, 3` (outer braces optional; blank or `{}` is the empty set;
-/// empty items are ignored). Names are 1 to 6 characters from `[A-Za-z0-9_]`, all different.
+/// empty items are ignored). Names are 1 to 6 characters from `[A-Za-z0-9_]` with an optional leading `-` (or Unicode minus,
+/// read as `-`), all different.
 pub fn parse_labels(s: &str, field: Field) -> Result<Vec<String>, InputError> {
     if s.chars().count() > MAX_INPUT {
         return Err(InputError::TooLong(field));
     }
-    let mut body = s.trim();
+    let normalised = norm_minus(s);
+    let mut body = normalised.trim();
     if let Some(rest) = body.strip_prefix('{') {
         if let Some(inner) = rest.strip_suffix('}') {
             body = inner;
@@ -193,7 +204,7 @@ pub fn parse_pairs(s: &str, a: &[String], b: &[String]) -> Result<Vec<(usize, us
     if s.chars().count() > MAX_INPUT {
         return Err(InputError::TooLong(Field::Pairs));
     }
-    let cs = normalize_arrows(s);
+    let cs = normalize_arrows(&norm_minus(s));
     let mut out: Vec<(usize, usize)> = Vec::new();
     let mut i = 0;
     while i < cs.len() {
@@ -438,6 +449,35 @@ mod tests {
     }
     fn f(cod: usize, v: &[usize]) -> FnTable {
         FnTable::new(cod, v.to_vec()).unwrap()
+    }
+
+    #[test]
+    fn negative_names() {
+        let a = parse_labels("0, -1, 1", Field::A).unwrap();
+        assert_eq!(a, s(&["0", "-1", "1"]));
+        assert_eq!(
+            parse_labels("\u{2212}1, 2", Field::A).unwrap(),
+            s(&["-1", "2"])
+        );
+        assert_eq!(parse_labels("{-12345}", Field::A).unwrap(), s(&["-12345"]));
+        // the minus counts towards the length of 6
+        assert!(parse_labels("-123456", Field::A).is_err());
+        for bad in ["-", "--1", "1-", "-a-", "- 1", "\u{2212}"] {
+            assert!(parse_labels(bad, Field::A).is_err(), "{bad}");
+        }
+        let b = s(&["a", "b"]);
+        assert_eq!(parse_pairs("-1->a", &a, &b), Ok(vec![(1, 0)]));
+        assert_eq!(parse_pairs("(-1, a)", &a, &b), Ok(vec![(1, 0)]));
+        assert_eq!(
+            parse_pairs("\u{2212}1 -> b, 0->a", &a, &b),
+            Ok(vec![(1, 1), (0, 0)])
+        );
+        let c = s(&["-1", "x"]);
+        assert_eq!(
+            parse_pairs("0->-1, 1 -> x", &a, &c),
+            Ok(vec![(0, 0), (2, 1)])
+        );
+        assert_eq!(parse_pairs("1->\u{2212}1", &a, &c), Ok(vec![(2, 0)]));
     }
 
     #[test]
