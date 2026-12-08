@@ -13,6 +13,7 @@ use super::s5_3_practice::{gen_alpha, gen_diagonal, gen_zigzag};
 
 pub const SECTION: &str = "5.3";
 pub const LAB_DIAGONAL: &str = "fn-diagonal";
+pub const LAB_ZIGZAG: &str = "fn-zigzag";
 pub const PZ_CANTOR: &str = "pz-5.3-cantor";
 pub const PZ_ALPHA: &str = "pz-5.3-alpha";
 pub const PZ_DIAGONAL: &str = "pz-5.3-diagonal";
@@ -31,11 +32,18 @@ pub fn section() -> SectionBundle {
         title: "Sizes of Infinity",
         pages: (115, 121),
         lesson: lesson(),
-        labs: vec![LabInfo {
-            id: LAB_DIAGONAL,
-            title: "Diagonal game",
-            description: r"Type any finite list of decimals in $[0,1]$. The lab builds a number $y$ that differs from the $n$-th number in its $n$-th digit, so $y$ is on none of your lines, and shows the digit-by-digit check.",
-        }],
+        labs: vec![
+            LabInfo {
+                id: LAB_ZIGZAG,
+                title: "Zigzag walk",
+                description: r"Walk the array $a_{ij}$ along its diagonals, convert between a cell and its place on the path, and switch to $\mathbb Q$ to see the first fractions listed with repeats skipped.",
+            },
+            LabInfo {
+                id: LAB_DIAGONAL,
+                title: "Diagonal game",
+                description: r"Type any finite list of decimals in $[0,1]$. The lab builds a number $y$ that differs from the $n$-th number in its $n$-th digit, so $y$ is on none of your lines, and shows the digit-by-digit check.",
+            },
+        ],
         puzzles: vec![cantor(), alpha(), diagonal(), power(), disjoint(), subset()],
         practice: vec![
             PracticeGen {
@@ -152,7 +160,7 @@ fn lesson() -> Vec<Block> {
         Block::display_math(
             r"\frac{(s-2)(s-1)}{2} + \begin{cases} i & \text{if } s \text{ is odd,} \\ j & \text{if } s \text{ is even.} \end{cases}",
         ),
-        // TODO(lab): embed fn-zigzag here when that lab exists.
+        Block::lab(LAB_ZIGZAG),
         // Block 9: Q countable
         Block::result(
             ResultKind::Proposition,
