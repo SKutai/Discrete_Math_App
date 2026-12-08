@@ -551,11 +551,26 @@ fn closed_form_tex(c: i64, e: i64) -> String {
     format!(r"\frac{{n({})}}{{2}}", closed_form_inner(c, e))
 }
 
-fn gen_base_value(seed: u64) -> Question {
+/// `(c, e, n0)` for `base-value`. Four pairs `(c, e)` give sums that are
+/// exercises in the notes (Notes §4.1.2, Exercises 4.1.2.4, 4.1.2.6, 4.1.2.10
+/// and 4.1.2.12 (pp. 93–94)); they are replaced by a neighbour.
+fn base_value_params(seed: u64) -> (i64, i64, i64) {
     let mut rng = Rng::new(seed);
     let c = rng.range(1, 5);
     let e = rng.range(-3, 5);
     let n0 = rng.range(1, 8);
+    let e = match (c, e) {
+        (2, -1) => -3,
+        (2, 0) => 4,
+        (2, 1) => 5,
+        (3, -2) => -3,
+        _ => e,
+    };
+    (c, e, n0)
+}
+
+fn gen_base_value(seed: u64) -> Question {
+    let (c, e, n0) = base_value_params(seed);
     let terms: Vec<i64> = (1..=n0).map(|i| c * i + e).collect();
     let v: i64 = terms.iter().sum();
     // The prompt's own right side with n replaced by n0.
@@ -634,7 +649,7 @@ fn claim_template(id: ClaimId) -> &'static str {
         ClaimId::RationalIneq => r"\frac{2 \cdot N - 18}{N^2 - 8 \cdot N + 8} < 1",
         ClaimId::SevenPow => r"6 \mid 7^{N} - 1",
         ClaimId::FourPow => r"4^{N} + 7 < 4^{N+1}",
-        ClaimId::OddSquares => r"1 + 3 + \cdots + (2 \cdot N - 1) = N^2",
+        ClaimId::FourIMinusOne => r"3 + 7 + \cdots + (4 \cdot N - 1) = N(2 \cdot N + 1)",
         ClaimId::TwoPowGtSquare => r"2^{N} > N^2",
     }
 }
@@ -717,10 +732,10 @@ const SUM_CLAIMS: [SumClaim; 6] = [
         g: |n| n * n * (n + 1) * (n + 1) / 4,
     },
     SumClaim {
-        f_tex: "2i - 1",
-        g_tex: "n^2",
-        f: |i| 2 * i - 1,
-        g: |n| n * n,
+        f_tex: "2i + 3",
+        g_tex: "n(n + 4)",
+        f: |i| 2 * i + 3,
+        g: |n| n * (n + 4),
     },
     SumClaim {
         f_tex: "4i + 1",
@@ -1081,10 +1096,8 @@ mod tests {
     #[test]
     fn base_value_matches_formula() {
         for seed in 0..300 {
-            let mut rng = Rng::new(seed);
-            let c = rng.range(1, 5);
-            let e = rng.range(-3, 5);
-            let n0 = rng.range(1, 8);
+            let (c, e, n0) = base_value_params(seed);
+            assert!(![(2, -1), (2, 0), (2, 1), (3, -2)].contains(&(c, e)));
             let v: i64 = (1..=n0).map(|i| c * i + e).sum();
             assert_eq!(v, n0 * (c * (n0 + 1) + 2 * e) / 2);
             assert_eq!((n0 * (c * (n0 + 1) + 2 * e)) % 2, 0);

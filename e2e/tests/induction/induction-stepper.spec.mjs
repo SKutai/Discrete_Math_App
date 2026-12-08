@@ -10,7 +10,7 @@ const CLAIMS = [
   'rational-ineq',
   'seven-pow',
   'four-pow',
-  'odd-squares',
+  'sum-4i-minus-1',
   'two-pow-gt-square',
 ];
 

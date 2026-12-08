@@ -30,7 +30,7 @@ fn slug(id: ClaimId) -> &'static str {
         ClaimId::RationalIneq => "rational-ineq",
         ClaimId::SevenPow => "seven-pow",
         ClaimId::FourPow => "four-pow",
-        ClaimId::OddSquares => "odd-squares",
+        ClaimId::FourIMinusOne => "sum-4i-minus-1",
         ClaimId::TwoPowGtSquare => "two-pow-gt-square",
     }
 }
@@ -483,7 +483,7 @@ mod tests {
             ClaimId::SumFirstN,
             ClaimId::SumCubes,
             ClaimId::Telescoping,
-            ClaimId::OddSquares,
+            ClaimId::FourIMinusOne,
         ] {
             assert!(matches!(compute(id, "0"), Outcome::Error(_)));
         }
