@@ -69,8 +69,9 @@ test('practice: a 25-digit answer says too many digits (no integer-parse error)'
     const n = await widgets.count();
     for (let i = 0; i < n && !target; i++) {
       const cand = widgets.nth(i);
-      const hint = await cand.locator('.hint').first().innerText().catch(() => '');
-      if (/^Type an integer/.test(hint)) target = cand;
+      const hints = cand.locator('.hint');
+      if ((await hints.count()) === 0) continue;
+      if (/^Type an integer/.test(await hints.first().innerText())) target = cand;
     }
     if (target) break;
   }
