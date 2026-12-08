@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# THE GATE. Runs from any cwd; identical in the main checkout and in every worktree.
+# Stages (each timed; stops at the first failure):
+#   a. fmt   b. test   c. wasm build (trunk, debug)   d. TeX validation   e. browser tests
+# Environment: DM_E2E_PORT (fixed port for the test server; default: OS-assigned),
+#              DM_E2E_WORKERS (Playwright workers, default 2), DM_E2E_CHANNEL=chrome (force Chrome).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+cd "$ROOT"
+
+TOTAL_START=$SECONDS
+
+fmt_time() { printf '%dm%02ds' $(($1 / 60)) $(($1 % 60)); }
+
+run_stage() {
+  local name="$1"; shift
+  local start=$SECONDS
+  cd "$ROOT"
+  echo
+  echo "=== [gate] $name"
+  if "$@"; then
+    echo "=== [gate] $name: ok ($(fmt_time $((SECONDS - start))))"
+  else
+    local rc=$?
+    echo
+    echo "!!! GATE FAILED at stage '$name' after $(fmt_time $((SECONDS - start))) (exit $rc) in $ROOT" >&2
+    echo "!!! Fix it and rerun: $ROOT/scripts/check.sh" >&2
+    exit 1
+  fi
+}
+
+stage_fmt() { cargo fmt --all -- --check; }
+stage_test() { cargo test --workspace --quiet; }
+stage_wasm() { cd "$ROOT/crates/dm-web" && trunk build; }
+stage_tex() { cargo run -q -p dm-catalog -- tex | node "$ROOT/e2e/validate-tex.mjs"; }
+# NOTE: stage functions run inside an "if", where errexit is off: every step needs "|| return 1".
+stage_browser() {
+  cargo run -q -p dm-catalog -- routes > "$ROOT/e2e/.routes.txt" || return 1
+  if [ ! -s "$ROOT/e2e/.routes.txt" ]; then
+    echo "dm-catalog printed no routes" >&2
+    return 1
+  fi
+  cd "$ROOT/e2e" || return 1
+  # chromium (shared download cache) or the installed Chrome as fallback
+  node ensure-browser.mjs >/dev/null || return 1
+  npx playwright test || return 1
+}
+
+# stage d needs node_modules too (katex); make sure it exists before then
+ensure_node_modules() {
+  if [ ! -d "$ROOT/e2e/node_modules/katex" ] || [ ! -d "$ROOT/e2e/node_modules/@playwright/test" ]; then
+    cd "$ROOT/e2e" && npm ci --no-audit --no-fund
+  fi
+}
+
+run_stage "a. cargo fmt --check" stage_fmt
+run_stage "b. cargo test --workspace" stage_test
+run_stage "c. wasm build (trunk build, debug)" stage_wasm
+run_stage "d0. e2e npm deps" ensure_node_modules
+run_stage "d. TeX validation (KaTeX, throwOnError)" stage_tex
+run_stage "e. browser tests (Playwright)" stage_browser
+
+echo
+echo "=== [gate] ALL STAGES PASSED in $(fmt_time $((SECONDS - TOTAL_START))) ($ROOT)"

@@ -1,0 +1,15 @@
+{
+  "name": "dm-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests and TeX validation for Discrete Math Lab",
+  "scripts": {
+    "test": "playwright test",
+    "validate-tex": "node validate-tex.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "katex": "0.19.1"
+  }
+}
