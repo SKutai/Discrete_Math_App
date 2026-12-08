@@ -365,12 +365,12 @@ fn alpha() -> Puzzle {
             },
             Step {
                 id: "surj-nonneg",
-                text: r"If $z \ge 0$, take $n = 2z \in \mathbb N$. Then $\alpha(n) = z$.",
+                text: r"If $z \ge 0$, take $p = 2z \in \mathbb N$. Then $\alpha(p) = z$.",
                 after: &["surj-assume"],
             },
             Step {
                 id: "surj-neg",
-                text: r"If $z < 0$, take $n = -2z - 1 \in \mathbb N$; it is odd, equal to $2k - 1$ with $k = -z \ge 1$. Then $\alpha(n) = -k = z$.",
+                text: r"If $z < 0$, take $p = -2z - 1 \in \mathbb N$; it is odd, equal to $2k - 1$ with $k = -z \ge 1$. Then $\alpha(p) = -k = z$.",
                 after: &["surj-assume"],
             },
             Step {
@@ -387,8 +387,8 @@ fn alpha() -> Puzzle {
             },
             Distractor {
                 id: "wrong-preimage",
-                text: r"If $z < 0$, take $n = -2z$.",
-                why: r"Then $n$ is even and $\alpha(n) = -z > 0$, which is not $z$. A negative value $z$ needs an odd input, namely $-2z - 1$.",
+                text: r"If $z < 0$, take $p = -2z$.",
+                why: r"Then $p$ is even and $\alpha(p) = -z > 0$, which is not $z$. A negative value $z$ needs an odd input, namely $-2z - 1$.",
             },
             Distractor {
                 id: "inclusion",
