@@ -3,6 +3,7 @@
 use leptos::prelude::*;
 
 mod s1_5_truth_table;
+mod s1_6_sqrt2;
 mod widgets;
 
 /// The view of the lab with this id, or `None` if this area has no such lab.
@@ -11,6 +12,7 @@ pub fn lab_view(id: &str) -> Option<AnyView> {
         crate::content::s1_5::LAB_TRUTH_TABLE => {
             Some(view! { <s1_5_truth_table::TruthTableWorkbench /> }.into_any())
         }
+        crate::content::s1_6::LAB_SQRT2 => Some(view! { <s1_6_sqrt2::Sqrt2NearMiss /> }.into_any()),
         _ => None,
     }
 }
