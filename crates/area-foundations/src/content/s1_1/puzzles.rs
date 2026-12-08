@@ -88,7 +88,7 @@ pub(super) fn ninety_one_composite() -> Puzzle {
             Step {
                 id: "prime-fails",
                 text: r"So the condition in the definition of prime fails for $91$: a positive divisor exists that is neither $1$ nor $91$.",
-                after: &["bigger-than-one", "positive-proper"],
+                after: &["positive-proper"],
             },
             Step {
                 id: "not-prime",
@@ -209,6 +209,33 @@ mod tests {
             "composite",
         ];
         assert!(c.check(&alt).solved);
+        let late = [
+            "factor",
+            "positive-proper",
+            "prime-fails",
+            "not-prime",
+            "bigger-than-one",
+            "composite",
+        ];
+        assert!(c.check(&late).solved);
+        let first = [
+            "bigger-than-one",
+            "factor",
+            "positive-proper",
+            "prime-fails",
+            "not-prime",
+            "composite",
+        ];
+        assert!(c.check(&first).solved);
+        let wrong = [
+            "factor",
+            "positive-proper",
+            "prime-fails",
+            "not-prime",
+            "composite",
+            "bigger-than-one",
+        ];
+        assert!(!c.check(&wrong).solved);
         let o = order_by_definition();
         assert!(
             o.check(&["difference", "nonzero", "natural", "conclude"])
