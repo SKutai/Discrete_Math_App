@@ -12,7 +12,10 @@ use dm_kit::practice::{parse_int, parse_int_list, Grade, Question, QuestionKind}
 use dm_kit::puzzle::{Distractor, Puzzle, Step};
 use dm_kit::{Block, Cite, LabInfo, PracticeGen, Rng, SectionBundle};
 
-use crate::engine::{canonical_rep, class_in_window, congruence_quotient, congruent};
+use crate::engine::{
+    canonical_rep, class_in_window, classes, congruence_quotient, congruent,
+    relation_from_partition, same_partition, Partition, Relation,
+};
 
 pub const SECTION: &str = "3.2";
 pub const LAB_CONGRUENCE_EXPLORER: &str = "congruence-explorer";
@@ -46,6 +49,11 @@ pub fn section() -> SectionBundle {
                 id: "class-members",
                 title: "Members of a class",
                 generate: gen_class_members,
+            },
+            PracticeGen {
+                id: "finite-classes",
+                title: "Classes of a finite equivalence relation",
+                generate: gen_finite_classes,
             },
         ],
     }
@@ -571,6 +579,223 @@ fn gen_class_members(seed: u64) -> Question {
     q
 }
 
+// ---------------------------------------------------------------- G2.4
+
+/// Reads `{1, 4}, {2}, {3}` (optionally wrapped in one more pair of braces) as blocks of
+/// 1-based integers. Anything else is unreadable.
+fn parse_int_blocks(text: &str) -> Result<Vec<Vec<i64>>, String> {
+    let bad = || "Write the classes in braces, for example {1, 4}, {2}, {3}.".to_string();
+    let t = text.trim();
+    let inner = match t.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
+        Some(s) if s.trim_start().starts_with('{') => s,
+        _ => t,
+    };
+    let mut blocks = Vec::new();
+    let mut current: Option<String> = None;
+    for c in inner.chars() {
+        match (c, current.as_mut()) {
+            ('{', None) => current = Some(String::new()),
+            ('{', Some(_)) | ('}', None) => return Err(bad()),
+            ('}', Some(_)) => {
+                let body = current.take().unwrap_or_default();
+                let mut block = Vec::new();
+                for tok in body
+                    .split(|ch: char| ch == ',' || ch.is_whitespace())
+                    .filter(|s| !s.is_empty())
+                {
+                    block.push(parse_int(tok).map_err(|_| bad())?);
+                }
+                blocks.push(block);
+            }
+            (ch, Some(s)) => s.push(ch),
+            (ch, None) if ch == ',' || ch == ';' || ch.is_whitespace() => {}
+            _ => return Err(bad()),
+        }
+    }
+    if current.is_some() || blocks.is_empty() {
+        return Err(bad());
+    }
+    Ok(blocks)
+}
+
+/// `\{1, 4\}` for a sorted 0-based block, shown 1-based.
+fn block_tex1(b: &[usize]) -> String {
+    let items: Vec<String> = b.iter().map(|x| (x + 1).to_string()).collect();
+    format!(r"\{{{}\}}", items.join(", "))
+}
+
+fn blocks_tex1(blocks: &[Vec<usize>]) -> String {
+    let items: Vec<String> = blocks.iter().map(|b| block_tex1(b)).collect();
+    format!(r"\{{{}\}}", items.join(", "))
+}
+
+/// A finite equivalence relation on `{1, …, n}` (stored 0-based) and how it is presented:
+/// `(n, relation, Some(m))` when it is "same remainder mod m" and `None` when it is an explicit
+/// list of pairs built from a random partition.
+fn finite_parts(seed: u64) -> (usize, Relation, Option<i64>) {
+    let mut rng = Rng::new(seed.wrapping_add(4000));
+    let n = usize::try_from(rng.range(5, 8)).unwrap_or(6);
+    if rng.coin() {
+        let m = rng.range(2, 4);
+        let mut pairs = Vec::new();
+        for a in 0..n {
+            for b in 0..n {
+                if congruent(a as i64 + 1, b as i64 + 1, m).unwrap_or(false) {
+                    pairs.push((a, b));
+                }
+            }
+        }
+        let rel = Relation::from_pairs(n, &pairs).unwrap_or_else(|_| Relation::empty(0).unwrap());
+        return (n, rel, Some(m));
+    }
+    let k = usize::try_from(rng.range(2, 4)).unwrap_or(2);
+    let mut elems: Vec<usize> = (0..n).collect();
+    rng.shuffle(&mut elems);
+    let mut blocks: Vec<Vec<usize>> = vec![Vec::new(); k];
+    for (i, &e) in elems.iter().enumerate() {
+        let b = if i < k { i } else { rng.index(k) };
+        blocks[b].push(e);
+    }
+    for b in &mut blocks {
+        b.sort_unstable();
+    }
+    let rel = crate::engine::check_partition(n, &blocks)
+        .map(|p: Partition| relation_from_partition(n, &p))
+        .unwrap_or_else(|_| Relation::empty(0).unwrap());
+    (n, rel, None)
+}
+
+/// What is wrong with the student's blocks (1-based integers) for the classes `truth` of a
+/// relation on `1..=n`, or `None` when they are the same set of sets.
+fn finite_mismatch(n: usize, truth: &Partition, student: &[Vec<i64>]) -> Option<String> {
+    let mut norm: Vec<Vec<usize>> = Vec::new();
+    for b in student {
+        let mut out = Vec::new();
+        for &x in b {
+            match x.checked_sub(1).and_then(|i| usize::try_from(i).ok()) {
+                Some(i) if i < n => out.push(i),
+                _ => {
+                    return Some(format!(
+                        "${x}$ is not an element of the set; the elements are $1, \\dots, {n}$."
+                    ))
+                }
+            }
+        }
+        out.sort_unstable();
+        out.dedup();
+        norm.push(out);
+    }
+    if same_partition(truth.blocks(), &norm) {
+        return None;
+    }
+    norm.sort();
+    norm.dedup();
+    if norm.iter().any(Vec::is_empty) {
+        return Some("You wrote an empty class; every class contains its own element.".to_string());
+    }
+    for x in 0..n {
+        let holding = norm.iter().filter(|b| b.contains(&x)).count();
+        if holding > 1 {
+            return Some(format!(
+                "${}$ appears in more than one of your classes; two classes are equal or have nothing in common (Notes §3.3, Proposition 3.3.0.3, p. 76).",
+                x + 1
+            ));
+        }
+        if holding == 0 {
+            return Some(format!(
+                "${}$ is missing: by reflexivity ${0} \\in [{0}]$, so every element lies in some class.",
+                x + 1
+            ));
+        }
+    }
+    for x in 0..n {
+        let mine = norm
+            .iter()
+            .find(|b| b.contains(&x))
+            .cloned()
+            .unwrap_or_default();
+        if let Some(right) = truth.block_of(x) {
+            if right != mine.as_slice() {
+                return Some(format!(
+                    "Check $[{0}]$: it consists of all $y$ with $y \\sim {0}$, which is ${1}$, but you wrote ${2}$.",
+                    x + 1,
+                    block_tex1(right),
+                    block_tex1(&mine)
+                ));
+            }
+        }
+    }
+    Some("These are not the classes of the relation.".to_string())
+}
+
+fn gen_finite_classes(seed: u64) -> Question {
+    let (n, rel, modulus) = finite_parts(seed);
+    // The expected answer is read off the relation by the engine (Definition 3.2.0.4).
+    let truth = classes(&rel).expect("both constructions give an equivalence relation");
+    let s_tex = format!(r"\{{1, \dots, {n}\}}");
+    let described = match modulus {
+        Some(m) => format!(r"$a \sim b$ exactly when $a \equiv b \mod {m}$"),
+        None => {
+            let mut pairs = rel.pairs();
+            Rng::new(seed.wrapping_add(4100)).shuffle(&mut pairs);
+            let list = pairs
+                .iter()
+                .map(|&(x, y)| format!("${} \\sim {}$", x + 1, y + 1))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("the related pairs (all of them) are {list}")
+        }
+    };
+    let sample = truth
+        .blocks()
+        .iter()
+        .map(|b| {
+            format!(
+                "{{{}}}",
+                b.iter()
+                    .map(|x| (x + 1).to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    let listing = truth
+        .blocks()
+        .iter()
+        .map(|b| format!("[{}] = {}", b[0] + 1, block_tex1(b)))
+        .collect::<Vec<_>>()
+        .join(",\\ ");
+    let explanation = format!(
+        r"The class $[x]$ is the set of all $y$ with $y \sim x$, and two classes are equal or disjoint (Notes §3.3, Proposition 3.3.0.3, p. 76). Reading them off, ${listing}$; as a set of sets this is ${}$. Each element lies in exactly one class.",
+        blocks_tex1(truth.blocks())
+    );
+    let ok_text = explanation.clone();
+    let prompt = format!(
+        r"On the set $S = {s_tex}$ let $\sim$ be the equivalence relation for which {described}. List all the classes $[x]$ of $\sim$ as a set of sets: type each class in braces, for example {{1, 4}}, {{2}}, {{3}} (this shows the format, not the answer). The order of the classes and of the elements does not matter, and a class that has several names (such as $[1] = [4]$) is written once."
+    );
+    let mut q = Question::custom(prompt, sample, explanation, move |text| {
+        let blocks = match parse_int_blocks(text) {
+            Ok(b) => b,
+            Err(hint) => return unreadable(&hint),
+        };
+        match finite_mismatch(n, &truth, &blocks) {
+            None => Grade {
+                correct: true,
+                feedback: format!("Correct. {ok_text}"),
+            },
+            Some(why) => Grade {
+                correct: false,
+                feedback: format!("Not quite. {why} {ok_text}"),
+            },
+        }
+    });
+    if let QuestionKind::Custom { format_hint, .. } = &mut q.kind {
+        *format_hint = Some("Classes in braces, e.g. {1, 4}, {2}, {3}.");
+    }
+    q
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -849,5 +1074,108 @@ mod tests {
     fn section_is_valid() {
         let s = section();
         assert!(s.problems().is_empty(), "{:?}", s.problems());
+    }
+
+    #[test]
+    fn g24_grades_set_of_sets_exactly() {
+        let mut mods = 0;
+        for seed in (0..300u64).chain([u64::MAX]) {
+            let (n, rel, modulus) = finite_parts(seed);
+            mods += usize::from(modulus.is_some());
+            assert!(crate::engine::is_equivalence(&rel), "seed {seed}");
+            let truth = classes(&rel).unwrap();
+            let q = gen_finite_classes(seed);
+            let text = |bs: &[Vec<usize>]| {
+                bs.iter()
+                    .map(|b| {
+                        format!(
+                            "{{{}}}",
+                            b.iter()
+                                .map(|x| (x + 1).to_string())
+                                .collect::<Vec<_>>()
+                                .join(" ")
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            };
+            // Any order of classes and elements, wrapped or not, repeats of a class are fine.
+            let mut rev: Vec<Vec<usize>> = truth.blocks().iter().rev().cloned().collect();
+            for b in &mut rev {
+                b.reverse();
+            }
+            assert!(q.grade_text(&text(&rev)).correct, "seed {seed}");
+            assert!(
+                q.grade_text(&format!("{{{}}}", text(&rev).replace("; ", ", ")))
+                    .correct
+            );
+            let dup = format!(
+                "{}; {{{}}}",
+                text(&rev),
+                rev[0]
+                    .iter()
+                    .map(|x| (x + 1).to_string())
+                    .collect::<Vec<_>>()
+                    .join(",")
+            );
+            assert!(q.grade_text(&dup).correct, "seed {seed}");
+            // Wrong: merge two classes, split a class, move an element, drop one, outside S.
+            let blocks = truth.blocks().to_vec();
+            if blocks.len() >= 2 {
+                let mut merged = blocks.clone();
+                let b1 = merged.remove(1);
+                merged[0].extend(b1);
+                assert!(!q.grade_text(&text(&merged)).correct, "merge {seed}");
+                let mut moved = blocks.clone();
+                if moved[0].len() >= 1 && moved[1].len() >= 1 {
+                    let x = moved[0].remove(0);
+                    moved[1].push(x);
+                    moved.retain(|b| !b.is_empty());
+                    let g = q.grade_text(&text(&moved));
+                    assert!(!g.correct, "move {seed}");
+                }
+                let dropped = &blocks[1..];
+                let g = q.grade_text(&text(dropped));
+                assert!(
+                    !g.correct && g.feedback.contains("missing"),
+                    "{}",
+                    g.feedback
+                );
+                let mut overlap = blocks.clone();
+                overlap[1].push(blocks[0][0]);
+                let g = q.grade_text(&text(&overlap));
+                assert!(
+                    !g.correct && g.feedback.contains("more than one"),
+                    "{}",
+                    g.feedback
+                );
+            }
+            let singles: Vec<Vec<usize>> = (0..n).map(|x| vec![x]).collect();
+            assert!(!q.grade_text(&text(&singles)).correct || blocks.len() == n);
+            let g = q.grade_text(&format!("{}; {{{}}}", text(&blocks), n + 1));
+            assert!(
+                !g.correct && g.feedback.contains("not an element"),
+                "{}",
+                g.feedback
+            );
+            assert!(!q.grade_text(&format!("{}; {{0}}", text(&blocks))).correct);
+            assert!(!q.grade_text(&format!("{}; {{}}", text(&blocks))).correct);
+            for junk in [
+                "", "{", "}", "{{1,2}", "1, 2", "{a}", "{1.5}", "{{}}", "{1,,}x",
+            ] {
+                let g = q.grade_text(junk);
+                assert!(!g.correct, "{junk:?}");
+            }
+            assert!(q.grade_text("{1,").feedback.contains("Could not read"));
+            // extreme integers are plain wrong answers, never a panic
+            for big in ["{-9223372036854775808}", "{9223372036854775807}", "{−1}"] {
+                let g = q.grade_text(big);
+                assert!(!g.correct && g.feedback.contains("not an element"), "{big}");
+            }
+            // the format example in the prompt must not be the answer
+            let example = [vec![0usize, 3], vec![1], vec![2]];
+            assert!(!same_partition(truth.blocks(), &example), "seed {seed}");
+        }
+        assert!(mods > 50 && mods < 250, "both presentations occur: {mods}");
     }
 }
