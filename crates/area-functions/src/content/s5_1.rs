@@ -13,6 +13,8 @@ pub const SECTION: &str = "5.1";
 pub const LAB_ARROW: &str = "fn-arrow";
 pub const PZ_CUBIC: &str = "pz-5.1-cubic";
 pub const PZ_INVERSE: &str = "pz-5.1-inverse";
+pub const PZ_SHIFT: &str = "pz-5.1-shift";
+pub const PZ_HALVING: &str = "pz-5.1-halving";
 pub const PR_ISFN: &str = "pr-5.1-isfn";
 pub const PR_CLASSIFY: &str = "pr-5.1-classify";
 // TODO(K0): custom grader. Part 2 of pr-5.1-classify ("any valid witness") is a
@@ -33,7 +35,7 @@ pub fn section() -> SectionBundle {
             title: "Arrow-diagram lab",
             description: r"Type a domain $A$, a codomain $B$ and a set of arrows. The lab decides whether it is a function, and if so whether it is injective, surjective or bijective, always showing the witness.",
         }],
-        puzzles: vec![cubic(), inverse()],
+        puzzles: vec![cubic(), inverse(), shift(), halving()],
         practice: vec![
             PracticeGen {
                 id: PR_ISFN,
@@ -194,6 +196,8 @@ fn lesson() -> Vec<Block> {
         Block::lab(LAB_ARROW),
         Block::puzzle(PZ_INVERSE),
         Block::puzzle(PZ_CUBIC),
+        Block::puzzle(PZ_SHIFT),
+        Block::puzzle(PZ_HALVING),
         Block::practice(PR_ISFN),
         Block::practice(PR_CLASSIFY),
         Block::practice(PR_COLLISION),
@@ -327,6 +331,132 @@ fn inverse() -> Puzzle {
     }
 }
 
+fn shift() -> Puzzle {
+    Puzzle {
+        id: PZ_SHIFT,
+        title: "Shifting by three is 1-1 but not onto",
+        claim: r"Let $t \colon \mathbb N \to \mathbb N$, $t(n) = n + 3$. Then $t$ is injective but not surjective. (Here $0 \in \mathbb N$, as in Notes §1.1, Definition 1.1.0.3.)",
+        cite: Some(Cite::item(SECTION, "Definition 5.1.0.7", 106)),
+        steps: vec![
+            Step {
+                id: "inj-assume",
+                text: r"Injective: let $a, b \in \mathbb N$ with $t(a) = t(b)$.",
+                after: &[],
+            },
+            Step {
+                id: "inj-done",
+                text: r"Then $a + 3 = b + 3$, so $a = b$; hence $t$ is injective.",
+                after: &["inj-assume"],
+            },
+            Step {
+                id: "zero-target",
+                text: r"Not surjective: $0 \in \mathbb N$, so $0$ is an element of the codomain that we must test.",
+                after: &[],
+            },
+            Step {
+                id: "no-preimage",
+                text: r"Suppose $t(n) = 0$ for some $n \in \mathbb N$. Then $n + 3 = 0$, so $n = -3$, which is not in $\mathbb N$.",
+                after: &["zero-target"],
+            },
+            Step {
+                id: "not-onto",
+                text: r"So no input is sent to $0$; that is, $0 \notin \operatorname{Im} t$ and $t$ is not surjective.",
+                after: &["no-preimage"],
+            },
+            Step {
+                id: "conclude",
+                text: r"Hence $t$ is injective and not surjective.",
+                after: &["inj-done", "not-onto"],
+            },
+        ],
+        distractors: vec![
+            Distractor {
+                id: "one-value",
+                text: r"Since $t(0) = 3 \ne 0$, the number $0$ is not hit, so $t$ is not onto.",
+                why: r"one output tells nothing about the other inputs. To show that $0$ is missed, every $n \in \mathbb N$ has to be ruled out, which is what solving $n + 3 = 0$ does.",
+            },
+            Distractor {
+                id: "infinite-onto",
+                text: r"Because $\mathbb N$ is infinite, an injective map $\mathbb N \to \mathbb N$ must be onto.",
+                why: r"that principle holds for finite sets only (Theorem 5.1.0.12 needs finite sets). This very map $t$ is injective and not onto.",
+            },
+            Distractor {
+                id: "four-missed",
+                text: r"The number $4$ is not hit, because $t(n) = 4$ has no solution in $\mathbb N$.",
+                why: r"false: $t(1) = 1 + 3 = 4$. The missed values are exactly $0$, $1$ and $2$.",
+            },
+        ],
+    }
+}
+
+fn halving() -> Puzzle {
+    Puzzle {
+        id: PZ_HALVING,
+        title: "Rounding half up is onto but not 1-1",
+        claim: r"Let $q \colon \mathbb Z \to \mathbb Z$ be given by $q(x) = \dfrac{x}{2}$ for even $x$ and $q(x) = \dfrac{x + 1}{2}$ for odd $x$ (so $q(x) = \lceil x/2 \rceil$). Then $q$ is surjective but not injective.",
+        cite: Some(Cite::item(SECTION, "Definition 5.1.0.7", 106)),
+        steps: vec![
+            Step {
+                id: "wd",
+                text: r"Both formulas give integers (for even $x$ the number $x/2$, for odd $x$ the number $(x+1)/2$), so $q$ is a function $\mathbb Z \to \mathbb Z$.",
+                after: &[],
+            },
+            Step {
+                id: "surj-assume",
+                text: r"Surjective: let $y \in \mathbb Z$ be arbitrary.",
+                after: &["wd"],
+            },
+            Step {
+                id: "surj-pick",
+                text: r"Put $x := 2y$, which is an even integer.",
+                after: &["surj-assume"],
+            },
+            Step {
+                id: "surj-check",
+                text: r"Since $x$ is even, $q(x) = 2y / 2 = y$; hence $q$ is surjective.",
+                after: &["surj-pick"],
+            },
+            Step {
+                id: "val-one",
+                text: r"Not injective: $1$ is odd, so $q(1) = (1 + 1)/2 = 1$.",
+                after: &["wd"],
+            },
+            Step {
+                id: "val-two",
+                text: r"And $2$ is even, so $q(2) = 2/2 = 1$.",
+                after: &["wd"],
+            },
+            Step {
+                id: "noninj-done",
+                text: r"Thus $1 \ne 2$ but $q(1) = q(2)$, so $q$ is not injective.",
+                after: &["val-one", "val-two"],
+            },
+            Step {
+                id: "conclude",
+                text: r"Hence $q$ is surjective and not injective.",
+                after: &["surj-check", "noninj-done"],
+            },
+        ],
+        distractors: vec![
+            Distractor {
+                id: "values-differ",
+                text: r"Not injective, because $q(1) \ne q(2)$.",
+                why: r"the values are equal ($q(1) = q(2) = 1$); a failure of injectivity needs two different inputs with the same output.",
+            },
+            Distractor {
+                id: "integer-outputs",
+                text: r"Surjective: every output of $q$ is an integer, so $q$ is onto $\mathbb Z$.",
+                why: r"that only says $\operatorname{Im} q \subseteq \mathbb Z$, which holds for any function into $\mathbb Z$. Surjective means every $y \in \mathbb Z$ is hit; the proof must produce a preimage of $y$.",
+            },
+            Distractor {
+                id: "halves-equal",
+                text: r"Injective: if $x/2 = y/2$ then $x = y$, so $q$ is 1-1.",
+                why: r"the formula $x/2$ applies only to even inputs. An odd and an even input can meet: $q(1) = q(2) = 1$.",
+            },
+        ],
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -364,6 +494,75 @@ mod tests {
     }
 
     #[test]
+    fn shift_and_halving_accept_every_valid_order() {
+        let t = shift();
+        assert!(
+            t.check(&[
+                "inj-assume",
+                "inj-done",
+                "zero-target",
+                "no-preimage",
+                "not-onto",
+                "conclude"
+            ])
+            .solved
+        );
+        assert!(
+            t.check(&[
+                "zero-target",
+                "no-preimage",
+                "not-onto",
+                "inj-assume",
+                "inj-done",
+                "conclude"
+            ])
+            .solved
+        );
+        assert!(
+            t.check(&[
+                "zero-target",
+                "inj-assume",
+                "no-preimage",
+                "inj-done",
+                "not-onto",
+                "conclude"
+            ])
+            .solved
+        );
+        assert!(!t.check(&["inj-assume", "one-value"]).solved);
+        assert!(!t.check(&["conclude", "inj-assume"]).solved);
+        let q = halving();
+        assert!(
+            q.check(&[
+                "wd",
+                "val-two",
+                "val-one",
+                "noninj-done",
+                "surj-assume",
+                "surj-pick",
+                "surj-check",
+                "conclude"
+            ])
+            .solved
+        );
+        assert!(
+            q.check(&[
+                "wd",
+                "surj-assume",
+                "val-one",
+                "surj-pick",
+                "val-two",
+                "surj-check",
+                "noninj-done",
+                "conclude"
+            ])
+            .solved
+        );
+        assert!(!q.check(&["wd", "values-differ"]).solved);
+        assert!(!q.check(&["surj-pick", "wd"]).solved);
+    }
+
+    #[test]
     fn section_is_valid() {
         assert!(
             section().problems().is_empty(),
@@ -391,6 +590,8 @@ mod tests {
             "fn-arrow",
             "pz-5.1-cubic",
             "pz-5.1-inverse",
+            "pz-5.1-shift",
+            "pz-5.1-halving",
             "pr-5.1-isfn",
             "pr-5.1-classify",
             "pr-5.1-image",

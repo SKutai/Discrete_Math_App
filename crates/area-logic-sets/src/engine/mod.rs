@@ -22,6 +22,11 @@
 //! - `logic::implication_family(&Expr) -> Result<Family, NotAnImplication>`: converse, contrapositive,
 //!   the notes' "negation" `∼X ⇒ ∼Y` (not `∼(X ⇒ Y)`), and the true negation `X ∧ ∼Y`.
 //!
+//! - `family::compare(&Expr, &Expr) -> Result<Comparison {vars, rows: [CompareRow {assignment, left, right}]}, CompareError>`:
+//!   both formulas in every row (≤ 5 variables); `Comparison::{same, differing}`.
+//! - `family::family_table(&Expr) -> Result<FamilyTable, FamilyError>`: the five columns of an implication (`Role::ALL` order)
+//!   with `classes` (columns with equal values share a class, so a colour) and `FamilyTable::{expr, equal}`.
+//!
 //! # API summary (§1.6 engine)
 //!
 //! - `logic::negation_steps(&Expr) -> Vec<Step {expr, rule: NegRule}>`: push `∼e` inward one law per step
@@ -56,11 +61,20 @@
 //! - `builder::Pred::{new, atom, from_text("A & ~B", atoms), check, holds}`: logic expression over letters bound to atoms.
 //! - `builder::list(&Window, &Pred) -> Result<Vec<i64>, BuilderError>`; `builder::subset_witness(&Window, &Pred, &Pred) -> Result<Option<i64>, _>`
 //!   (smallest element of A not in B on the window; `None` = A ⊆ B on the window only); `builder::same_on_window`.
+//! # API summary (§2.2 P1 engine)
+//!
+//! - `cartesian::{cells, overlay, swap, reason}`: `A × B` as `BTreeSet<(i64, i64)>`; `Overlay` of `A × (B ∩ C)` and
+//!   `(A × B) ∩ (A × C)` (`place(cell) -> Place`, `differing()`); `Swap` of `A × B` and `B × A` with a `DifferingPair`.
+//! - `indexed::{analyze, window, contains, indices}`: families `M_k = kℕ` (indices 1..=N) and residues mod N (indices 0..N);
+//!   `Analysis::{union_witness, intersection_witness}`; `Kind`, `IndexedError`.
 
 pub mod builder;
+pub mod cartesian;
 pub mod error;
 pub mod eval;
 pub mod expr;
+pub mod family;
+pub mod indexed;
 pub mod lexer;
 pub mod logic;
 pub mod parser;
