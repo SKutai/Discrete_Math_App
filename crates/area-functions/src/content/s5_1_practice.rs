@@ -367,6 +367,7 @@ mod tests {
 
     /// A wrong answer of the right shape.
     fn wrong(q: &Question) -> Answer {
+        #[allow(unreachable_patterns)]
         match &q.kind {
             QuestionKind::MultipleChoice { options, correct } => {
                 Answer::Choice((correct + 1) % options.len())
@@ -390,6 +391,8 @@ mod tests {
                 l.push(1000);
                 Answer::List(l)
             }
+            // Future dm-kit variants: a filler answer that is certainly wrong.
+            _ => Answer::Int(i64::MIN),
         }
     }
 
