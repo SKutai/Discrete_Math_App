@@ -25,6 +25,7 @@ use crate::engine::stamps::{largest_impossible, represent};
 
 pub const SECTION: &str = "4.2";
 pub const LAB_STAMPS: &str = "stamps";
+pub const LAB_FACTOR_TREE: &str = "factor-tree";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -34,11 +35,18 @@ pub fn section() -> SectionBundle {
         title: "Strong induction",
         pages: (96, 104),
         lesson: lesson(),
-        labs: vec![LabInfo {
-            id: LAB_STAMPS,
-            title: "Stamp lab",
-            description: r"Pick two coprime stamp values $0 < c < d$. The lab finds the largest amount $F$ that cannot be paid as $ca + db$ with $a, b \ge 0$ (for $c \ge 2$ it equals $cd - c - d$; for $c = 1$ every amount can be paid), marks the base block $F + 1, \ldots, F + d$, and for any amount $n$ beyond the block shows the one earlier case $n - d$ that the strong step uses.",
-        }],
+        labs: vec![
+            LabInfo {
+                id: LAB_STAMPS,
+                title: "Stamp lab",
+                description: r"Pick two coprime stamp values $0 < c < d$. The lab finds the largest amount $F$ that cannot be paid as $ca + db$ with $a, b \ge 0$ (for $c \ge 2$ it equals $cd - c - d$; for $c = 1$ every amount can be paid), marks the base block $F + 1, \ldots, F + d$, and for any amount $n$ beyond the block shows the one earlier case $n - d$ that the strong step uses.",
+            },
+            LabInfo {
+                id: LAB_FACTOR_TREE,
+                title: "Factor tree",
+                description: r"Enter an integer $n$ with $2 \le n \le 10^9$ and split it yourself: pick a composite leaf $v$ and a divisor $a$ with $1 < a < v$, so that $v = a \cdot b$ with $2 \le a, b < v$. Every split is one use of the strong hypothesis (both factors are smaller than $v$). Whatever splits you choose, the leaves end up as the same multiset of primes.",
+            },
+        ],
         puzzles: vec![pc1(), pc2(), pc3(), pc4()],
         practice: vec![
             PracticeGen {
@@ -183,6 +191,7 @@ fn lesson() -> Vec<Block> {
             ),
         )
         .cite(Cite::item(SECTION, "Theorem 4.2.0.6", 101)),
+        Block::lab(LAB_FACTOR_TREE),
         Block::puzzle("fta-existence"),
         Block::practice("prime-divisors"),
         Block::pitfall(
