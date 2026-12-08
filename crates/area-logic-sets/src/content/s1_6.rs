@@ -145,7 +145,7 @@ fn lesson() -> Vec<Block> {
         false,
     );
     let example_71 = leak(format!(
-        r"Take the fraction $\frac{{7}}{{5}}$. Then ${}$, so the square of the fraction is a little below $2$ but not equal to it. The fraction $\frac{{17}}{{12}}$ comes closer: ${}$. The theorem says that no fraction whatsoever gets all the way to $0$.",
+        r"Take the fraction $\frac{{7}}{{5}}$. Then ${}$, so the square of the fraction is a little below $2$ but not equal to it. The fraction $\frac{{17}}{{12}}$ comes closer: ${}$. The theorem says that this number is $0$ for no fraction whatsoever.",
         near_miss_tex(7, 5),
         near_miss_tex(17, 12)
     ));
@@ -202,7 +202,7 @@ fn lesson() -> Vec<Block> {
         ),
         Block::heading("Negative definitions"),
         Block::paragraph(
-            r"“Irrational” is defined by what a number lacks: it is a real number that is not rational. We have no formula that produces irrational numbers, which is why it is not even clear at first that any exist. Definitions of this negative kind, such as calling an integer greater than $1$ composite when it is not prime, are natural targets for proof by contradiction: assuming the opposite hands us a positive property (here, a fraction) to work with. This is also the existence-proof idea of §1.4: the theorem below produces an irrational number.",
+            r"“Irrational” is defined by what a number lacks: it is a real number that is not rational. Nothing in the definition hands us an example, so it is not obvious at the start that any irrational number exists. Definitions of this negative kind, such as calling an integer greater than $1$ composite when it is not prime, suit proof by contradiction well: assuming the opposite gives us a positive property (here, a quotient of integers) to compute with. This is also the existence-proof idea of §1.4: the theorem below produces an irrational number.",
         )
         .cite(Cite::section(SECTION, 44)),
         Block::heading("The square root of two"),
@@ -211,7 +211,7 @@ fn lesson() -> Vec<Block> {
             None,
             r"The number $\sqrt{2}$ is not rational.",
             Some(
-                r"Suppose, for contradiction, that $\sqrt{2} = \frac{a}{b}$ with integers $a, b$ and $b \neq 0$. Since $\sqrt{2} > 0$, we may take $a$ and $b$ positive (change both signs if necessary), and, dividing both by $\gcd(a, b)$, we may also assume that $\gcd(a, b) = 1$. Squaring gives $2 = \frac{a^2}{b^2}$, that is, $2b^2 = a^2$. So $a^2$ is even, and by Exercise 1.5.1.11 (an integer whose square is even is even), $a$ is even: $a = 2\ell$ for some integer $\ell$. Then $2b^2 = (2\ell)^2 = 4\ell^2$, so $b^2 = 2\ell^2$ is even, and again $b$ is even: $b = 2k$ for some integer $k$. Now $2$ divides both $a$ and $b$, so $\gcd(a, b) \ge 2$, which contradicts $\gcd(a, b) = 1$. Hence $\sqrt{2}$ is not rational.",
+                r"Suppose, for contradiction, that $\sqrt{2} = \frac{a}{b}$ with integers $a, b$ and $b \neq 0$. Since $\sqrt{2} > 0$, we may take $a$ and $b$ positive (change both signs if necessary), and, dividing both by their greatest common divisor $\gcd(a, b)$ (Notes §1.1, Definition 1.1.0.11, p. 9), we may also assume that $\gcd(a, b) = 1$. Squaring gives $2 = \frac{a^2}{b^2}$, that is, $2b^2 = a^2$. So $a^2$ is even, and by Exercise 1.5.1.11 (an integer whose square is even is even), $a$ is even: $a = 2\ell$ for some integer $\ell$. Then $2b^2 = (2\ell)^2 = 4\ell^2$, so $b^2 = 2\ell^2$ is even, and again $b$ is even: $b = 2k$ for some integer $k$. Now $2$ divides both $a$ and $b$, so $\gcd(a, b) \ge 2$, which contradicts $\gcd(a, b) = 1$. Hence $\sqrt{2}$ is not rational.",
             ),
         )
         .cite(Cite::item(SECTION, "Theorem 1.6.0.3", 44)),
@@ -283,7 +283,7 @@ fn sqrt2_irrational() -> Puzzle {
             Step {
                 id: "a-even",
                 text: r"The number $a^2$ equals $2b^2$, so it is even, and therefore $a$ is even (Exercise 1.5.1.11).",
-                after: &["square"],
+                after: &["square", "lowest"],
             },
             Step {
                 id: "a-write",
@@ -555,7 +555,7 @@ fn gen_rational_or_irrational(seed: u64) -> Question {
     let simplified = value.to_tex();
     let why = if irrational {
         format!(
-            r"The value is ${simplified}$. The number $\sqrt{{{}}}$ is irrational because ${}$ is not a perfect square (the argument of Theorem 1.6.0.3 works for it), a nonzero rational multiple of an irrational number is irrational (Proposition 1.6.0.2), and adding a rational number to an irrational one cannot give a rational one (subtract it again). So the expression is irrational.",
+            r"The value is ${simplified}$. The number $\sqrt{{{}}}$ is irrational because ${}$ is not a perfect square (the idea of Theorem 1.6.0.3 extends to it), a nonzero rational multiple of an irrational number is irrational (Proposition 1.6.0.2), and adding a rational number to an irrational one cannot give a rational one (subtract it again). So the expression is irrational.",
             value.m, value.m
         )
     } else {
@@ -679,7 +679,7 @@ fn gen_assumption(seed: u64) -> Question {
             correct,
         },
         explanation: format!(
-            r"To contradict the claim we assume that it is false. An implication $P \Rightarrow Q$ is false only when $P$ is true and $Q$ is false, so the assumption is “$P$ and not $Q$”. In the table the column of $\sim(P \Rightarrow Q)$ equals the column of $P \wedge \sim Q$ and no other one. The statement $\sim P$ is too strong a start, $\sim Q \Rightarrow \sim P$ is the contrapositive (it says the same as the claim), and $\sim P \Rightarrow \sim Q$ is the notes' “negation” from §1.5, which is equivalent to the converse and not to the negation. $${table}$$"
+            r"To contradict the claim we assume that it is false. An implication $P \Rightarrow Q$ is false only when $P$ is true and $Q$ is false, so the assumption is “$P$ and not $Q$”. In the table the column of $\sim(P \Rightarrow Q)$ equals the column of $P \wedge \sim Q$ and no other one. The statement $\sim P$ is not a valid start: it denies the hypothesis, whereas the negation of the claim keeps it. Next, $\sim Q \Rightarrow \sim P$ is the contrapositive (it says the same as the claim), and $\sim P \Rightarrow \sim Q$ is the notes' “negation” from §1.5, which is equivalent to the converse and not to the negation. $${table}$$"
         ),
     }
 }
@@ -710,7 +710,7 @@ fn gen_lowest_terms(seed: u64) -> Question {
             answer: nm.a2_minus_2b2,
         },
         explanation: format!(
-            r"The numerator and denominator have the greatest common divisor ${}$, so the fraction reduces to $\frac{{{rp}}}{{{rq}}}$ (here $p = {rp}$ is {} and $q = {rq}$ is {}; they are never both even in lowest terms). Then ${nm_tex}$. This is never $0$, which is exactly what Theorem 1.6.0.3 says: no fraction squares to $2$.",
+            r"The numerator and denominator (in absolute value) have the greatest common divisor ${}$, so the fraction reduces to $\frac{{{rp}}}{{{rq}}}$ (here $p = {rp}$ is {} and $q = {rq}$ is {}; they are never both even in lowest terms). Then ${nm_tex}$. This is never $0$, which is exactly what Theorem 1.6.0.3 says: no fraction squares to $2$.",
             crate::engine::rational::gcd(a, b),
             parity(rp),
             parity(rq)
@@ -760,11 +760,18 @@ mod tests {
         let s = sqrt2_irrational();
         assert!(
             s.check(&[
-                "assume", "square", "a-even", "a-write", "b-even", "lowest", "clash", "conclude"
+                "assume", "lowest", "square", "a-even", "a-write", "b-even", "clash", "conclude"
             ])
             .solved
         );
         assert!(!s.check(&["assume", "both-even-start"]).solved);
+        // a is even only for the reduced fraction: reducing after "a-even" is out of order.
+        assert!(
+            !s.check(&[
+                "assume", "square", "a-even", "lowest", "a-write", "b-even", "clash", "conclude"
+            ])
+            .solved
+        );
         assert!(!s.check(&["clash", "assume"]).solved);
         let m = irrational_times_rational();
         assert!(
