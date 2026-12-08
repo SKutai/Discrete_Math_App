@@ -295,7 +295,6 @@ fn g5_samples_are_real_counterexamples_for_many_seeds() {
 }
 
 #[test]
-#[ignore = "review finding: G5 grader echoes typed '$' unescaped into rich-text feedback (KaTeX error in the browser)"]
 fn g5_feedback_escapes_typed_dollars() {
     let q = gen("refute-set-implication", 0);
     let g = q.grade_text(r"{$\frac$}, {}, {}");

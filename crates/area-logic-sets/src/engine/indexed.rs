@@ -126,6 +126,15 @@ impl Analysis {
     pub fn union_witness(&self) -> Option<i64> {
         self.containing.first().copied()
     }
+    /// A union witness that carries information: the smallest containing index
+    /// above 1 (for the multiples family `M_1 = ℕ` contains every point).
+    pub fn informative_union_witness(&self) -> Option<i64> {
+        self.containing
+            .iter()
+            .copied()
+            .find(|&k| k > 1)
+            .or(self.union_witness())
+    }
     /// Smallest index missing `x`: the witness for `x ∉ ⋂`.
     pub fn intersection_witness(&self) -> Option<i64> {
         self.excluding.first().copied()
