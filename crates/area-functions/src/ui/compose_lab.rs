@@ -601,7 +601,9 @@ pub fn ComposeLab() -> impl IntoView {
         })
     };
 
-    let results = move || match shown.get().0 {
+    // While an input error is shown, results of the last good input would describe fields
+    // that no longer hold that text, so they are hidden.
+    let results = move || match shown.get().0.filter(|_| shown.get().1.is_none()) {
         None => ().into_any(),
         Some(Outcome::Message(id, t)) => {
             view! { <p class="lab-note" data-testid=id role="status">{t}</p> }.into_any()
@@ -738,6 +740,58 @@ mod tests {
             let _ = compute("1", "a", "a", "x", bad, bad);
         }
         assert!(compute("1", "a", "a", "x", "1->a", "a->q").is_err());
+    }
+
+    #[test]
+    fn edge_inputs_never_panic_and_say_something_sensible() {
+        // everything empty: a function from the empty set, composite is empty
+        let m = ok("", "", "", "", "", "");
+        assert_eq!(
+            chase_line(&m, 0),
+            "A is empty, so there is no element to follow."
+        );
+        assert_eq!(
+            chase_line(&m, 5),
+            "A is empty, so there is no element to follow."
+        );
+        // empty A with non-empty B and C
+        let m = ok("", "a", "a", "x", "", "a->x");
+        assert!(m.rows[0].surj.1.starts_with("Not surjective"));
+        // non-empty A into empty B is not a function
+        assert!(matches!(
+            compute("1", "", "", "x", "", ""),
+            Ok(Outcome::Message("cmp-notfn", _)) | Err(_)
+        ));
+        // same size, different labels: undefined
+        assert!(matches!(
+            compute("1", "a, b", "a, c", "x", "1->a", "a->x, c->x"),
+            Ok(Outcome::Message("cmp-undefined", _))
+        ));
+        // duplicates and unicode are errors, not panics
+        assert!(compute("1, 1", "a", "a", "x", "", "").is_err());
+        assert!(compute("1", "a, a", "a", "x", "", "").is_err());
+        assert!(compute("1", "α", "α", "x", "1->α", "α->x").is_err());
+        // eight elements everywhere; nine is an error
+        let eight = "1, 2, 3, 4, 5, 6, 7, 8";
+        let eb = "a, b, c, d, e, f, g, h";
+        let f8 = "1->a, 2->b, 3->c, 4->d, 5->e, 6->f, 7->g, 8->h";
+        let g8 = "a->1, b->2, c->3, d->4, e->5, f->6, g->7, h->8";
+        let _ = g8;
+        let m = ok(
+            eight,
+            eb,
+            eb,
+            eight.replace(',', ",").as_str(),
+            f8,
+            "a->1, b->2, c->3, d->4, e->5, f->6, g->7, h->8",
+        );
+        assert_eq!(m.rows[2].inj.1, "Injective (1-1).");
+        assert_eq!(chase_line(&m, 7), "(g∘f)(8) = g(f(8)) = g(h) = 8");
+        assert!(compute("1, 2, 3, 4, 5, 6, 7, 8, 9", "a", "a", "x", "", "").is_err());
+        // long junk
+        let long = "x".repeat(5000);
+        assert!(compute(&long, "a", "a", "x", "", "").is_err());
+        assert!(compute("1", "a", "a", "x", &long, "").is_err());
     }
 
     #[test]
