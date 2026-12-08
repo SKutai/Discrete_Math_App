@@ -137,6 +137,104 @@ pub fn implication_family(e: &Expr) -> Result<Family, NotAnImplication> {
     })
 }
 
+/// The law used in one step of [`negation_steps`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NegRule {
+    /// `∼(X ∧ Y) ≡ ∼X ∨ ∼Y`
+    DeMorganAnd,
+    /// `∼(X ∨ Y) ≡ ∼X ∧ ∼Y`
+    DeMorganOr,
+    /// `∼∼X ≡ X`
+    DoubleNegation,
+    /// `∼(X ⇒ Y) ≡ X ∧ ∼Y`
+    NegImplication,
+    /// `∼(X ⇔ Y) ≡ (X ∧ ∼Y) ∨ (Y ∧ ∼X)`
+    NegIff,
+    /// `∼(X − Y) ≡ ∼X ∨ Y` (Diff is `X ∧ ∼Y`)
+    NegDiff,
+    /// `∼(X Δ Y) ≡ X ⇔ Y`
+    NegSymDiff,
+    /// `∼T ≡ F`, `∼F ≡ T`
+    NegConst,
+}
+
+/// One step of pushing a negation inward: the whole expression after applying `rule` once.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Step {
+    pub expr: Expr,
+    pub rule: NegRule,
+}
+
+/// Largest formula (in nodes) `negation_steps` will work on; bigger input gives no steps.
+pub const MAX_NEGATION_SIZE: usize = 400;
+const MAX_NEGATION_STEPS: usize = 400;
+
+fn neg(e: Expr) -> Expr {
+    Expr::not(e)
+}
+
+/// Rewrite the leftmost-outermost `∼(compound)` once; `None` when every `∼` sits on a variable.
+fn neg_step(e: &Expr) -> Option<(Expr, NegRule)> {
+    match e {
+        Expr::Const(_) | Expr::Var(_) => None,
+        Expr::Not(inner) => {
+            let rewritten = match &**inner {
+                Expr::Var(_) => None,
+                Expr::Const(b) => Some((Expr::Const(!*b), NegRule::NegConst)),
+                Expr::Not(x) => Some(((**x).clone(), NegRule::DoubleNegation)),
+                Expr::Bin(op, x, y) => {
+                    let (x, y) = ((**x).clone(), (**y).clone());
+                    Some(match op {
+                        BinOp::And => (Expr::or(neg(x), neg(y)), NegRule::DeMorganAnd),
+                        BinOp::Or => (Expr::and(neg(x), neg(y)), NegRule::DeMorganOr),
+                        BinOp::Implies => (Expr::and(x, neg(y)), NegRule::NegImplication),
+                        BinOp::Iff => (
+                            Expr::or(Expr::and(x.clone(), neg(y.clone())), Expr::and(y, neg(x))),
+                            NegRule::NegIff,
+                        ),
+                        BinOp::Diff => (Expr::or(neg(x), y), NegRule::NegDiff),
+                        BinOp::SymDiff => (Expr::iff(x, y), NegRule::NegSymDiff),
+                    })
+                }
+            };
+            // A negation over a variable stays; nothing further inside can need rewriting.
+            rewritten
+        }
+        Expr::Bin(op, x, y) => {
+            if let Some((nx, r)) = neg_step(x) {
+                return Some((Expr::Bin(*op, Box::new(nx), y.clone()), r));
+            }
+            let (ny, r) = neg_step(y)?;
+            Some((Expr::Bin(*op, x.clone(), Box::new(ny)), r))
+        }
+    }
+}
+
+/// Push `∼e` inward one law at a time until every `∼` is on a variable.
+///
+/// The starting point `∼e` is not listed; step `i` is the formula after `i + 1` rewrites, each
+/// equivalent to the one before. Empty when `e` is a variable or when `e` has more than
+/// `MAX_NEGATION_SIZE` nodes. Example: `∼[(P ∧ Q) ∨ (∼P ∧ ∼Q)]` goes through De Morgan (∨),
+/// De Morgan (∧) twice and double negation, ending in `(∼P ∨ ∼Q) ∧ (P ∨ Q)`.
+pub fn negation_steps(e: &Expr) -> Vec<Step> {
+    if e.size() > MAX_NEGATION_SIZE {
+        return Vec::new();
+    }
+    let mut cur = neg(e.clone());
+    let mut out = Vec::new();
+    while out.len() < MAX_NEGATION_STEPS && cur.size() <= 4 * MAX_NEGATION_SIZE {
+        let Some((next, rule)) = neg_step(&cur) else {
+            break;
+        };
+        out.push(Step {
+            expr: next.clone(),
+            rule,
+        });
+        cur = next;
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -252,5 +350,119 @@ mod tests {
         );
         assert!(implication_family(&p("X & Y")).is_err());
         assert!(implication_family(&p("X")).is_err());
+    }
+}
+
+#[cfg(test)]
+mod negation_tests {
+    use super::*;
+    use crate::engine::expr::Mode;
+    use crate::engine::parser::parse;
+    use crate::engine::print::to_text;
+
+    fn p(s: &str) -> Expr {
+        parse(s, Mode::Logic).unwrap()
+    }
+
+    /// No `∼` applies to anything but a variable.
+    fn is_pushed_in(e: &Expr) -> bool {
+        match e {
+            Expr::Const(_) | Expr::Var(_) => true,
+            Expr::Not(x) => matches!(**x, Expr::Var(_)),
+            Expr::Bin(_, a, b) => is_pushed_in(a) && is_pushed_in(b),
+        }
+    }
+
+    #[test]
+    fn notes_example_p41() {
+        // "m, n both even or both odd", with A(m) = P, A(n) = Q
+        let steps = negation_steps(&p("(P & Q) | (~P & ~Q)"));
+        let rules: Vec<_> = steps.iter().map(|s| s.rule).collect();
+        assert_eq!(
+            rules,
+            vec![
+                NegRule::DeMorganOr,
+                NegRule::DeMorganAnd,
+                NegRule::DeMorganAnd,
+                NegRule::DoubleNegation,
+                NegRule::DoubleNegation,
+            ]
+        );
+        assert_eq!(steps.last().unwrap().expr, p("(~P | ~Q) & (P | Q)"));
+        assert_eq!(
+            to_text(&steps[0].expr, Mode::Logic),
+            "∼(P ∧ Q) ∧ ∼(∼P ∧ ∼Q)"
+        );
+    }
+
+    #[test]
+    fn single_laws() {
+        let one = |s: &str| {
+            let v = negation_steps(&p(s));
+            assert_eq!(v.len(), 1, "{s}");
+            (v[0].rule, v[0].expr.clone())
+        };
+        assert_eq!(one("P & Q"), (NegRule::DeMorganAnd, p("~P | ~Q")));
+        assert_eq!(one("P | Q"), (NegRule::DeMorganOr, p("~P & ~Q")));
+        assert_eq!(one("P => Q"), (NegRule::NegImplication, p("P & ~Q")));
+        assert_eq!(one("~P"), (NegRule::DoubleNegation, p("P")));
+        assert_eq!(one("T"), (NegRule::NegConst, Expr::Const(false)));
+        assert_eq!(one("F"), (NegRule::NegConst, Expr::Const(true)));
+        assert_eq!(one("P <=> Q"), (NegRule::NegIff, p("(P & ~Q) | (Q & ~P)")));
+    }
+
+    #[test]
+    fn edge_cases() {
+        // a lone variable: ∼P is already pushed in
+        assert!(negation_steps(&p("P")).is_empty());
+        // ∼∼∼P: negating gives four ∼; two double negations remove them
+        let steps = negation_steps(&p("~~~P"));
+        assert_eq!(steps.len(), 2);
+        // four ∼ in a row collapse to nothing
+        assert_eq!(steps.last().unwrap().expr, p("P"));
+    }
+
+    #[test]
+    fn every_step_equivalent_and_terminates_pushed_in() {
+        use crate::engine::random::random_formula;
+        use dm_kit::rng::Rng;
+        for seed in 0..1000 {
+            let mut rng = Rng::new(seed);
+            let e = random_formula(&mut rng, &['P', 'Q', 'R'], 4);
+            let steps = negation_steps(&e);
+            let mut prev = Expr::not(e.clone());
+            for s in &steps {
+                assert_eq!(
+                    equivalent(&prev, &s.expr),
+                    Equivalence::Same,
+                    "{} -> {} by {:?}",
+                    to_text(&prev, Mode::Logic),
+                    to_text(&s.expr, Mode::Logic),
+                    s.rule
+                );
+                prev = s.expr.clone();
+            }
+            assert!(is_pushed_in(&prev), "{}", to_text(&prev, Mode::Logic));
+        }
+    }
+
+    #[test]
+    fn oversized_and_deep_input_do_not_panic() {
+        let mut e = Expr::Var('P');
+        for i in 0..2000 {
+            e = if i % 2 == 0 {
+                Expr::not(e)
+            } else {
+                Expr::and(e, Expr::Var('Q'))
+            };
+        }
+        assert!(negation_steps(&e).is_empty());
+        // within the limit, still finite
+        let mut e = Expr::Var('P');
+        for _ in 0..100 {
+            e = Expr::iff(e, Expr::Var('Q'));
+        }
+        let steps = negation_steps(&e);
+        assert!(steps.len() <= 400);
     }
 }

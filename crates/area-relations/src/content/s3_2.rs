@@ -60,7 +60,7 @@ fn lesson() -> Vec<Block> {
         Block::heading("Equivalence relations"),
         Block::definition(
             "Equivalence relation",
-            r"A relation $\sim$ on a set $S$ is an equivalence relation if $\sim$ is reflexive, symmetric and transitive.",
+            r"Call a relation $\sim$ on a set $S$ an equivalence relation when it has all three properties: it is reflexive, it is symmetric, and it is transitive.",
         )
         .cite(Cite::item(SECTION, "Definition 3.2.0.1", 68)),
         Block::paragraph(
@@ -74,7 +74,7 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::item(SECTION, "Example 3.2.0.2", 68)),
         Block::result(
             ResultKind::Proposition,
-            Some("Congruence is an equivalence relation"),
+            Some("Congruence is an equivalence relation (proved in Example 3.2.0.2)"),
             r"For every integer $n > 0$, the relation $\equiv \mod n$ is an equivalence relation on $\mathbb{Z}$.",
             Some(
                 r"Reflexive: for any $a$ we have $a - a = 0 = 0 \cdot n$, and $0$ is an integer, so $a \equiv a \mod n$. Symmetric: if $a \equiv b \mod n$ there is an integer $k$ with $kn = a - b$. Then $b - a = (-k)n$ and $-k$ is an integer, so $b \equiv a \mod n$. Transitive: if $a \equiv b \mod n$ and $b \equiv c \mod n$ there are integers $k, \ell$ with $kn = a - b$ and $\ell n = b - c$. Adding the two equations gives $$kn + \ell n = (a - b) + (b - c), \quad\text{that is,}\quad (k + \ell)\, n = a - c,$$ and $k + \ell$ is an integer, so $a \equiv c \mod n$.",
@@ -83,7 +83,7 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::item(SECTION, "Example 3.2.0.2", 68)),
         Block::example(
             Some("Congruences modulo 5"),
-            r"Take $n = 5$. Then $23 \equiv 3 \mod 5$ because $4 \cdot 5 = 23 - 3$, and $-7 \equiv 3 \mod 5$ because $(-2) \cdot 5 = -7 - 3$. On the other hand $12 \not\equiv 4 \mod 5$, because $12 - 4 = 8$ is not a multiple of $5$. Chains of congruent integers run in both directions: $\dots \equiv -12 \equiv -7 \equiv -2 \equiv 3 \equiv 8 \equiv 13 \equiv \dots$. Listing the integers by their remainder gives five rows (remainders $0, 1, 2, 3, 4$), and the sixth row, starting at $5$, is the first row shifted by $5$. The notes work the same way with $n = 12$.",
+            r"Take $n = 5$. Then $23 \equiv 3 \mod 5$ because $4 \cdot 5 = 23 - 3$, and $-7 \equiv 3 \mod 5$ because $(-2) \cdot 5 = -7 - 3$. On the other hand $12 \not\equiv 4 \mod 5$, because $12 - 4 = 8$ is not a multiple of $5$. Chains of congruent integers run in both directions: $\dots \equiv -12 \equiv -7 \equiv -2 \equiv 3 \equiv 8 \equiv 13 \equiv \dots$. Listing the integers by their remainder gives five rows (remainders $0, 1, 2, 3, 4$), and a sixth row starting at $5$ would list exactly the same integers as the row starting at $0$, so only five distinct rows exist. The notes work the same way with $n = 12$.",
         )
         .cite(Cite::item(SECTION, "Example 3.2.0.3", 69)),
         Block::paragraph(
@@ -93,7 +93,7 @@ fn lesson() -> Vec<Block> {
         Block::heading("Equivalence classes"),
         Block::definition(
             "Equivalence class",
-            r"Let $\sim$ be an equivalence relation on a set $S$ and let $a \in S$. The equivalence class of $a$ with respect to $\sim$ is $$[a]_\sim := \{x \in S : x \sim a\}.$$ When it is clear which relation is meant, we write just $[a]$.",
+            r"Let $\sim$ be an equivalence relation on a set $S$ and let $a \in S$. The class of $a$ under $\sim$ is the set of everything related to $a$: $$[a]_\sim := \{x \in S : x \sim a\}.$$ If only one relation is in play, the subscript can be dropped and we write $[a]$.",
         )
         .cite(Cite::item(SECTION, "Definition 3.2.0.4", 70)),
         Block::remark(
@@ -148,7 +148,7 @@ fn lesson() -> Vec<Block> {
         Block::heading("The rationals as classes"),
         Block::example(
             Some("Fractions as classes of pairs"),
-            r"Let $S = \mathbb{Z} \times \mathbb{Z} - \{(n, 0) : n \in \mathbb{Z}\}$, the pairs whose second entry is nonzero, and define $(a, b) \sim (c, d) \iff a \cdot d = b \cdot c$. The classes of this relation are the rational numbers, and we write $\frac{a}{b} := [(a, b)]$. For example $(3, 4) \sim (-6, -8)$ because $3 \cdot (-8) = -24 = 4 \cdot (-6)$, and $(3, 4) \sim (9, 12)$ because $3 \cdot 12 = 36 = 4 \cdot 9$, so $\frac{3}{4} = \frac{-6}{-8} = \frac{9}{12}$ are three names for one class. Addition of classes is defined through representatives: $$\frac{a}{b} + \frac{c}{d} := \frac{ad + bc}{bd}.$$ (The denominator is $bd$; it is nonzero because $b \ne 0$ and $d \ne 0$. One line of the notes prints $b \cdot b$ there, which is a misprint.) For instance $\frac{3}{4} + \frac{1}{6} = \frac{3 \cdot 6 + 4 \cdot 1}{4 \cdot 6} = \frac{22}{24}$, which is the same class as $\frac{11}{12}$ since $22 \cdot 12 = 264 = 24 \cdot 11$. That $\sim$ is an equivalence relation on $S$ is not proved in the text; the notes leave the check to the reader.",
+            r"Let $S = \mathbb{Z} \times \mathbb{Z} - \{(n, 0) : n \in \mathbb{Z}\}$, the pairs whose second entry is nonzero, and define $(a, b) \sim (c, d) \iff a \cdot d = b \cdot c$. The classes of this relation are the rational numbers, and we write $\frac{a}{b} := [(a, b)]$. For example $(3, 4) \sim (-6, -8)$ because $3 \cdot (-8) = -24 = 4 \cdot (-6)$, and $(3, 4) \sim (9, 12)$ because $3 \cdot 12 = 36 = 4 \cdot 9$, so $\frac{3}{4} = \frac{-6}{-8} = \frac{9}{12}$ are three names for one class. Addition of classes is defined through representatives: $$\frac{a}{b} + \frac{c}{d} := \frac{ad + bc}{bd}.$$ (The denominator is $bd$; it is nonzero because $b \ne 0$ and $d \ne 0$. The continuation of this formula at the top of p. 73 of the notes prints $b \cdot b$, which is a misprint.) For instance $\frac{3}{4} + \frac{1}{6} = \frac{3 \cdot 6 + 4 \cdot 1}{4 \cdot 6} = \frac{22}{24}$, which is the same class as $\frac{11}{12}$ since $22 \cdot 12 = 264 = 24 \cdot 11$. That $\sim$ is an equivalence relation on $S$ is not proved in the text; the notes leave the check to the reader.",
         )
         .cite(Cite::item(SECTION, "Example 3.2.0.9", 72)),
         Block::heading("Well-defined operations"),
@@ -305,7 +305,7 @@ fn classes_and_relation() -> Puzzle {
             Distractor {
                 id: "wrong-way-round",
                 text: r"By Definition 3.2.0.4, $c \in [a]$ means $aRc$.",
-                why: r"The definition is $[a] = \{x \in S : x \sim a\}$: the element comes first, so $c \in [a]$ means $cRa$. Reading it as $aRc$ would make the next transitivity step produce the wrong chain.",
+                why: r"The definition is $[a] = \{x \in S : x \sim a\}$: the element comes first, so $c \in [a]$ means $cRa$. Writing $aRc$ here misreports the definition: $cRa$ is what the definition says, and $aRc$ would follow only after an extra appeal to symmetry.",
             },
             Distractor {
                 id: "inclusion-symmetric",
@@ -422,14 +422,18 @@ fn gen_canonical_rep(seed: u64) -> Question {
     let r = canonical_rep(a, n).unwrap_or(0);
     let q = (a as i128 - r as i128) / n as i128;
     let explanation = format!(
-        r"The Division Algorithm gives ${a} = {n} \cdot {} + {r}$ with $0 \le {r} < {n}$, so $a - {r} = {} \cdot {n}$ and $[{a}]_{{{n}}} = [{r}]_{{{n}}}$. The canonical representative is ${r}$.",
+        r"The Division Algorithm gives ${a} = {n} \cdot {} + {r}$ with $0 \le {r} < {n}$, so ${a} - {r} = {} \cdot {n}$ and $[{a}]_{{{n}}} = [{r}]_{{{n}}}$. The canonical representative is ${r}$.",
         paren(q),
         paren(q)
     );
     let ok_text = explanation.clone();
+    let range = match n {
+        1 => r"$\{0\}$".to_string(),
+        2 => r"$\{0, 1\}$".to_string(),
+        _ => format!(r"$\{{0, 1, \dots, {}\}}$", n - 1),
+    };
     let prompt = format!(
-        r"Find the representative of $[{a}]_{{{n}}}$ in $\mathbb{{Z}}_{{{n}}}$ that lies in $\{{0, 1, \dots, {}\}}$. Type that one integer.",
-        n - 1
+        r"Find the representative of $[{a}]_{{{n}}}$ in $\mathbb{{Z}}_{{{n}}}$ that lies in {range}. Type that one integer.",
     );
     let mut q = Question::custom(prompt, r.to_string(), explanation, move |text| {
         let x = match parse_int(text) {

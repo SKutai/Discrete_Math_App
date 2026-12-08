@@ -6,9 +6,12 @@
 //! * [`LabFrame`] (optional `id`, `testid`), [`VerdictLine`], [`WhyPanel`]: the frame every lab uses.
 //! * [`FormulaInput`] (symbol palette, error underline, [`insert_at`]) and [`TruthGrid`] ([`GridColumn`], [`GridLabels`], [`next_value`], [`move_focus`]).
 //! * [`gallery`]: the developer-only `kit` section that shows the widgets.
+//! * [`ArrowDiagram`] ([`ArrowNode`], [`Arrow`], pure helpers [`node_center`], [`arrow_endpoints`]) and [`RelationDigraph`] ([`circle_layout`], [`clean_edges`]): SVG diagrams of functions and relations.
 //! * [`svg::NumberLine`]: an SVG number line.
 //! * [`Progress`]: progress in localStorage, provided through context.
 
+mod arrow_diagram;
+mod digraph;
 mod formula;
 pub mod gallery;
 mod katex;
@@ -21,6 +24,10 @@ mod puzzle;
 pub mod svg;
 mod truth_grid;
 
+pub use arrow_diagram::{
+    arrow_endpoints, node_center, valid_arrows, Arrow, ArrowDiagram, ArrowNode,
+};
+pub use digraph::{circle_layout, clean_edges, DigraphNode, RelationDigraph};
 pub use formula::{insert_at, split_span, symbol_name, FormulaInput, DEFAULT_SYMBOLS};
 pub use lab::{lab_testid, LabFrame, VerdictLine, WhyPanel};
 pub use lesson::{LabResolver, LessonView};

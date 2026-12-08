@@ -33,7 +33,17 @@ pub fn RelationGrid(
     rel: Signal<Relation>,
     on_toggle: Callback<(usize, usize)>,
     prefix: &'static str,
+    /// Label rows and columns `a, b, c, …` instead of `1, 2, 3, …` (test ids stay 1-based).
+    #[prop(optional)]
+    letters: bool,
 ) -> impl IntoView {
+    let name = move |x: usize| {
+        if letters {
+            crate::engine::partition_lab::letter(x).to_string()
+        } else {
+            (x + 1).to_string()
+        }
+    };
     let cursor = RwSignal::new((0usize, 0usize));
     let n = Memo::new(move |_| rel.with(|r| r.n()));
 
@@ -59,7 +69,7 @@ pub fn RelationGrid(
     let body = move || {
         let size = n.get();
         let head = (0..size)
-            .map(|b| view! { <th scope="col" style="padding:2px 6px;color:#6b6b60;font-weight:600">{b + 1}</th> })
+            .map(|b| view! { <th scope="col" style="padding:2px 6px;color:#6b6b60;font-weight:600">{name(b)}</th> })
             .collect_view();
         let rows = (0..size)
             .map(|a| {
@@ -83,7 +93,7 @@ pub fn RelationGrid(
                                     data-testid=cell_id(prefix, a, b)
                                     data-on=move || on().to_string()
                                     aria-pressed=move || on().to_string()
-                                    aria-label=format!("row {}, column {}", a + 1, b + 1)
+                                    aria-label=format!("row {}, column {}", name(a), name(b))
                                     tabindex=tab
                                     style=move || if on() {
                                         "width:38px;height:38px;padding:0;font-weight:700;background:#2f6f5e;border-color:#2f6f5e;color:#fff"
@@ -104,7 +114,7 @@ pub fn RelationGrid(
                     .collect_view();
                 view! {
                     <tr>
-                        <th scope="row" style="padding:2px 6px;color:#6b6b60;font-weight:600">{a + 1}</th>
+                        <th scope="row" style="padding:2px 6px;color:#6b6b60;font-weight:600">{name(a)}</th>
                         {cells}
                     </tr>
                 }

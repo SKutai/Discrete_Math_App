@@ -730,6 +730,8 @@ name = "dm-desktop"
 version = "0.1.0"
 dependencies = [
  "muda",
+ "serde",
+ "serde_json",
  "tao",
  "wry",
 ]
