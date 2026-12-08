@@ -217,7 +217,7 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::section(SECTION, 36)),
         Block::display_math(tbl("X ⇒ Y", Standard)),
         Block::paragraph(
-            r"Why these values? Start from a true $X$ and reach a true $Y$: the implication should count as true. Start from a true $X$ and reach a false $Y$: something went wrong along the way, so the implication is false. These two rows are easy to accept. The last two rows, where $X$ is false, are the vacuous statements: nothing can show the implication to be false, so we call it true, whatever $Y$ is.",
+            r"Where do these values come from? Think of $X \Rightarrow Y$ as a promise that whenever $X$ holds, $Y$ holds too. If $X$ and $Y$ are both true the promise is kept, and if $X$ is true while $Y$ is false it is broken, so the first two rows are natural. The last two rows have a false $X$: the promise is then never put to the test, so it cannot be broken and we count it as true, whatever $Y$ is. These are the vacuous statements.",
         )
         .cite(Cite::section(SECTION, 37)),
         Block::example(
@@ -225,7 +225,7 @@ fn lesson() -> Vec<Block> {
             r"“If $2 + 2 = 5$, then $3$ is even” is a true implication: its hypothesis is false, so it is in one of the last two rows. It does not claim that $3$ is even; it only claims that we never see a true hypothesis together with a false conclusion.",
         ),
         Block::pitfall(
-            r"In logic, the truth of $X \Rightarrow Y$ depends only on the two truth values, not on any link between the sentences: “if $5 < 3$, then $7$ is prime” is true. Mathematical implication need not express cause and effect, as everyday “if … then” often does.",
+            r"The truth of $X \Rightarrow Y$ is computed from the truth values of $X$ and $Y$ alone; the meaning of the two sentences plays no role, and neither does any link between them. So “if $5 < 3$, then $7$ is prime” is a true implication, even though one half has nothing to do with the other. Everyday “if … then” usually suggests a reason; the logical connective does not.",
         )
         .cite(Cite::section(SECTION, 37)),
         Block::heading("Biconditional and logical equivalence"),
@@ -369,6 +369,10 @@ fn lesson() -> Vec<Block> {
             ),
         )
         .cite(Cite::section(SECTION, 41)),
+        Block::pitfall(
+            r"Do not confuse this with $(X \Rightarrow Y) \wedge (\sim Y \Rightarrow \sim X)$. The two parts of that conjunction have the same truth table, so the conjunction has that table too: it is F in the row TF, hence not a tautology. It is the biconditional of the two parts, as above, that is T in every row.",
+        )
+        .cite(Cite::section(SECTION, 41)),
         Block::definition(
             "Contradiction",
             r"A compound statement whose truth table is all F is called a contradiction.",
@@ -385,6 +389,10 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::section(SECTION, 41)),
         Block::paragraph(
             r"A compound statement that is neither all T nor all F is neither a tautology nor a contradiction; its table then contains at least one T row and at least one F row. Try some formulas of your own below.",
+        ),
+        Block::heading("Summary"),
+        Block::paragraph(
+            r"A statement is T or F, and the connectives $\sim, \wedge, \vee, \Rightarrow, \Leftrightarrow$ are defined by their truth tables ($\Leftrightarrow$ through $(X \Rightarrow Y) \wedge (Y \Rightarrow X)$). Two compound statements are logically equivalent, $P \equiv Q$, when their truth tables agree row by row. An implication is equivalent to its contrapositive but not to its converse, and the notes' “negation” $\sim X \Rightarrow \sim Y$ is equivalent to the converse, not to $\sim(X \Rightarrow Y)$. A tautology is T in every row, a contradiction is F in every row. Next, §1.6 uses these facts for proof by contradiction.",
         ),
         Block::lab(LAB_TRUTH_TABLE),
         Block::practice("fill-table"),
@@ -569,17 +577,41 @@ fn rand_expr(rng: &mut Rng, vs: &[char], depth: u32) -> Expr {
     }
 }
 
-/// A random formula using exactly the variables `vs` (2 or 3 of them), depth at most 3.
+/// A node that makes the exercise pointless: `A ∧ A`, `A ⇒ A`, `A ∨ ∼A`, `∼A ⇔ A`, ...
+fn degenerate(e: &Expr) -> bool {
+    match e {
+        Expr::Not(x) => degenerate(x),
+        Expr::Bin(_, l, r) => {
+            **l == **r
+                || matches!(&**l, Expr::Not(x) if **x == **r)
+                || matches!(&**r, Expr::Not(x) if **x == **l)
+                || degenerate(l)
+                || degenerate(r)
+        }
+        _ => false,
+    }
+}
+
+/// A random formula using exactly the variables `vs` (2 or 3 of them), depth at most 3,
+/// without trivial parts and with both T and F rows.
 fn target_formula(rng: &mut Rng, vs: &[char]) -> Expr {
-    for _ in 0..400 {
+    for _ in 0..4000 {
         let e = rand_expr(rng, vs, 3);
-        if vars(&e).len() == vs.len() && e.size() >= 5 {
+        if vars(&e).len() == vs.len()
+            && e.size() >= 5
+            && !degenerate(&e)
+            && matches!(classify(&e), Class::Neither { .. })
+        {
             return e;
         }
     }
-    let a = Expr::var(vs.first().copied().unwrap_or('P'));
-    let b = Expr::var(vs.get(1).copied().unwrap_or('Q'));
-    Expr::implies(a.clone(), Expr::or(b, Expr::not(a)))
+    let v = |i: usize| Expr::var(vs.get(i).copied().unwrap_or('P'));
+    let tail = if vs.len() > 2 {
+        Expr::or(v(1), v(2))
+    } else {
+        v(1)
+    };
+    Expr::implies(v(0), tail)
 }
 
 fn tex(e: &Expr) -> String {
@@ -730,6 +762,7 @@ fn gen_equivalent(seed: u64) -> Question {
     };
     let vs = union_vars(&l, &r);
     let (mut differ, mut agree) = (Vec::new(), Vec::new());
+    let mut shown_diff = 0usize;
     for bits in rows(vs.len(), RowOrder::Standard) {
         let a: Vec<(char, bool)> = vs.iter().copied().zip(bits).collect();
         let (x, y) = (eval(&l, &a), eval(&r, &a));
@@ -757,6 +790,7 @@ fn gen_equivalent(seed: u64) -> Question {
         correct_text = equal_option;
     } else {
         let k = rng.index(differ.len().max(1));
+        shown_diff = k;
         let (a, ..) = differ.get(k).cloned().unwrap_or_default();
         correct_text = format!(
             "Not equivalent: they disagree when ${}$",
@@ -797,7 +831,7 @@ fn gen_equivalent(seed: u64) -> Question {
             "The two columns agree in every row, so the statements have the same truth table and are logically equivalent.$${cmp}$$"
         )
     } else {
-        let (a, x, y) = differ.first().cloned().unwrap_or_default();
+        let (a, x, y) = differ.get(shown_diff).cloned().unwrap_or_default();
         format!(
             "The columns differ, so the statements are not equivalent. For example, when ${}$ the left side is {} and the right side is {}.$${cmp}$$",
             assignment_tex(&a),

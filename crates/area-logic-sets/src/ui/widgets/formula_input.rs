@@ -130,7 +130,7 @@ pub fn FormulaInput(
                     <p style="margin:0 0 6px">{e.message.clone()}</p>
                     <p
                         aria-hidden="true"
-                        style="margin:0;font-family:ui-monospace,monospace;white-space:pre-wrap;word-break:break-all"
+                        style="margin:0;font-family:ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;overflow-wrap:anywhere"
                     >
                         {before}
                         <mark
