@@ -198,7 +198,7 @@ fn theorem_lines(f: &Classification, g: &Classification, gf: &Classification) ->
         if hyp5 { "" } else { NOTHING },
     );
     let t6 = format!(
-        "Proposition 5.2.0.6 (g∘f one-to-one gives f one-to-one; g∘f onto gives g onto): First hypothesis {} here, conclusion: f is {}one-to-one{}. Second hypothesis {} here, conclusion: g is {}onto{}.",
+        "From the proof of Proposition 5.2.0.6 and Exercise 5.2.1.6 (g∘f one-to-one gives f one-to-one; g∘f onto gives g onto): First hypothesis {} here, conclusion: f is {}one-to-one{}. Second hypothesis {} here, conclusion: g is {}onto{}.",
         if gfi { "holds" } else { "does not hold" },
         if fi { "" } else { "not " },
         if gfi { "" } else { NOTHING },
@@ -706,7 +706,7 @@ mod tests {
         );
         assert_eq!(m.a, vec!["-1", "0", "1"]);
         assert!(m.thm5.starts_with("Proposition 5.2.0.5"));
-        assert!(m.thm6.starts_with("Proposition 5.2.0.6"));
+        assert!(m.thm6.starts_with("From the proof of Proposition 5.2.0.6"));
     }
 
     #[test]

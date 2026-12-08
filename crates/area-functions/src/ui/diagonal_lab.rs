@@ -13,7 +13,7 @@ use crate::engine::diagonal::{
 
 const SAMPLE_DEC: &str = "0.1234\n0.5555\n0.9090\n0.0000";
 const SAMPLE_BIN: &str = "0101\n1111\n0000\n1010";
-const EXAMPLE_DEC: &str = "0.1000\n0.0999";
+const EXAMPLE_DEC: &str = "0.1000\n0.0999…";
 const EXAMPLE_BIN: &str = "1000\n0111";
 
 /// Everything the page shows for one valid input.
@@ -247,7 +247,11 @@ pub fn DiagonalLab() -> impl IntoView {
                     .map(|l| view! { <p data-testid="diag-cert-line">{l}</p> }).collect_view())}
             </div>
             <WhyPanel>
-                <RichText text="Digit $n$ of $y$ is chosen to differ from digit $n$ of the $n$-th row, so $y$ cannot equal any row. Using only the digits 1 to 8 keeps $y$ away from the two-expansion trap ($0.1000\\ldots = 0.0999\\ldots$). All later digits of $y$ are 5 (our choice)." />
+                {move || if binary.get() {
+                    view! { <RichText text="Digit $n$ of $y$ is the opposite bit of digit $n$ of the $n$-th row (0 becomes 1 and 1 becomes 0), so $y$ differs from every row in at least one place and cannot equal any row. Rows are compared as 0-1 sequences." /> }
+                } else {
+                    view! { <RichText text="Digit $n$ of $y$ is chosen to differ from digit $n$ of the $n$-th row, so $y$ cannot equal any row. Using only the digits 1 to 8 keeps $y$ away from the two-expansion trap ($0.1000\\ldots = 0.0999\\ldots$). All later digits of $y$ are 5 (our choice)." /> }
+                }}
             </WhyPanel>
         </LabFrame>
     }

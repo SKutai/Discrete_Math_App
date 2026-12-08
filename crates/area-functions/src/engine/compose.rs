@@ -2,7 +2,7 @@
 //!
 //! Pure, bounded and panic-free on every input. Elements are indices `0..n`.
 //! Notes §5.2, Def 5.2.0.1 (composition), Def 5.2.0.3 (identity),
-//! Props 5.2.0.4, 5.2.0.5, 5.2.0.6, 5.2.0.9 (pp. 109-112).
+//! Props 5.2.0.4, 5.2.0.5, 5.2.0.6, 5.2.0.9 (pp. 111-112).
 
 use super::finite_map::{classify, Classification, FnTable, MAX_SET};
 
