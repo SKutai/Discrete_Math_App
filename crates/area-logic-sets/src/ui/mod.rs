@@ -3,6 +3,7 @@
 use leptos::prelude::*;
 
 mod s1_5_equivalence_family;
+mod s1_5_negation_contrapositive;
 mod s1_5_truth_table;
 mod s1_6_defeat;
 mod s1_6_sqrt2;
@@ -20,6 +21,9 @@ pub fn lab_view(id: &str) -> Option<AnyView> {
         }
         crate::content::s1_5::LAB_EQUIV => {
             Some(view! { <s1_5_equivalence_family::EquivalenceFamilyLab /> }.into_any())
+        }
+        crate::content::s1_5::LAB_NEGATION => {
+            Some(view! { <s1_5_negation_contrapositive::NegationContrapositiveLab /> }.into_any())
         }
         crate::content::s1_6::LAB_SQRT2 => Some(view! { <s1_6_sqrt2::Sqrt2NearMiss /> }.into_any()),
         crate::content::s1_6::LAB_DEFEAT => {

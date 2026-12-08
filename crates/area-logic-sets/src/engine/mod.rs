@@ -73,6 +73,12 @@
 //! - `powertree::{build, read}`: `PowerTree {set, elements, leaves}` of a roster with at most `MAX_TREE_BASE` = 5 distinct
 //!   elements (`TreeError::TooManyElements` otherwise); `Leaf::{code, in_out}`; `PowerTree::{n, count, node_count, power_set, path}`.
 
+//! # API summary (§1.5 P2 engine)
+//!
+//! - `intpred::IntPred` (menu `ALL`, `key`/`from_key`, `to_text`, `to_tex`, `holds`); `intpred::scan(p, q) -> Contrast`
+//!   over [−50, 50] and `counterexamples(p, q, lo, hi)`: `Contrast {implication, contrapositive, p_count, q_count, scanned}`,
+//!   `vacuous()`, `implication_holds()`. The two lists are computed separately and are always equal.
+
 pub mod builder;
 pub mod cartesian;
 pub mod defeat;
@@ -81,6 +87,7 @@ pub mod eval;
 pub mod expr;
 pub mod family;
 pub mod indexed;
+pub mod intpred;
 pub mod lexer;
 pub mod logic;
 pub mod parser;
