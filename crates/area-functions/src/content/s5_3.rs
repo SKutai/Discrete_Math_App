@@ -16,6 +16,9 @@ pub const LAB_DIAGONAL: &str = "fn-diagonal";
 pub const PZ_CANTOR: &str = "pz-5.3-cantor";
 pub const PZ_ALPHA: &str = "pz-5.3-alpha";
 pub const PZ_DIAGONAL: &str = "pz-5.3-diagonal";
+pub const PZ_POWER: &str = "pz-5.3-power";
+pub const PZ_DISJOINT: &str = "pz-5.3-disjoint";
+pub const PZ_SUBSET: &str = "pz-5.3-subset";
 pub const PR_ALPHA: &str = "pr-5.3-alpha";
 pub const PR_ZIGZAG: &str = "pr-5.3-zigzag";
 pub const PR_DIAGONAL: &str = "pr-5.3-diagonal";
@@ -33,7 +36,7 @@ pub fn section() -> SectionBundle {
             title: "Diagonal game",
             description: r"Type any finite list of decimals in $[0,1]$. The lab builds a number $y$ that differs from the $n$-th number in its $n$-th digit, so $y$ is on none of your lines, and shows the digit-by-digit check.",
         }],
-        puzzles: vec![cantor(), alpha(), diagonal()],
+        puzzles: vec![cantor(), alpha(), diagonal(), power(), disjoint(), subset()],
         practice: vec![
             PracticeGen {
                 id: PR_ALPHA,
@@ -140,6 +143,8 @@ fn lesson() -> Vec<Block> {
             ),
         )
         .cite(Cite::item(SECTION, "Lemma 5.3.0.6", 117)),
+        Block::puzzle(PZ_DISJOINT),
+        Block::puzzle(PZ_SUBSET),
         Block::remark(
             r"Our addition: a closed form for the zigzag. For the cell $(i, j)$ put $s = i + j$. Then the number assigned to the cell is given below. For example $(2, 3)$ has $s = 5$, which is odd, so its number is $\frac{3 \cdot 4}{2} + 2 = 8$. Cells with $s$ odd are walked with $i$ increasing, cells with $s$ even with $j$ increasing.",
         )
@@ -209,6 +214,7 @@ fn lesson() -> Vec<Block> {
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 5.3.0.10", 120)),
+        Block::puzzle(PZ_POWER),
         // Block 15: finite case, question
         Block::paragraph(
             r"Can a set have the same cardinality as its power set? For a finite set with $n$ elements the answer is no, since $2^n > n$ (this inequality is our remark; the notes do not state it). Cantor's theorem shows that the power set is strictly bigger for every set, finite or infinite.",
@@ -440,6 +446,205 @@ fn diagonal() -> Puzzle {
     }
 }
 
+fn power() -> Puzzle {
+    Puzzle {
+        id: PZ_POWER,
+        title: "The power set of an intersection",
+        claim: r"For all sets $A$ and $B$, $\mathcal P(A \cap B) = \mathcal P(A) \cap \mathcal P(B)$.",
+        cite: Some(Cite::item(SECTION, "Proposition 5.3.0.10", 120)),
+        steps: vec![
+            Step {
+                id: "plan",
+                text: r"Two sets are equal when each is a subset of the other, so we prove both inclusions.",
+                after: &[],
+            },
+            Step {
+                id: "sub-take",
+                text: r"($\subseteq$) Let $X \in \mathcal P(A \cap B)$, that is, $X \subseteq A \cap B$.",
+                after: &["plan"],
+            },
+            Step {
+                id: "sub-both",
+                text: r"Since $A \cap B \subseteq A$ and $A \cap B \subseteq B$, we get $X \subseteq A$ and $X \subseteq B$.",
+                after: &["sub-take"],
+            },
+            Step {
+                id: "sub-done",
+                text: r"So $X \in \mathcal P(A)$ and $X \in \mathcal P(B)$, that is, $X \in \mathcal P(A) \cap \mathcal P(B)$.",
+                after: &["sub-both"],
+            },
+            Step {
+                id: "sup-take",
+                text: r"($\supseteq$) Let $X \in \mathcal P(A) \cap \mathcal P(B)$, so $X \subseteq A$ and $X \subseteq B$.",
+                after: &["plan"],
+            },
+            Step {
+                id: "sup-elem",
+                text: r"Let $x \in X$. Then $x \in A$ and $x \in B$, so $x \in A \cap B$.",
+                after: &["sup-take"],
+            },
+            Step {
+                id: "sup-done",
+                text: r"Hence $X \subseteq A \cap B$, that is, $X \in \mathcal P(A \cap B)$.",
+                after: &["sup-elem"],
+            },
+            Step {
+                id: "conclude",
+                text: r"Both inclusions hold, so $\mathcal P(A \cap B) = \mathcal P(A) \cap \mathcal P(B)$.",
+                after: &["sub-done", "sup-done"],
+            },
+        ],
+        distractors: vec![
+            Distractor {
+                id: "element-for-subset",
+                text: r"Let $x \in A \cap B$. Then $x \in \mathcal P(A \cap B)$.",
+                why: r"the elements of $\mathcal P(A \cap B)$ are subsets of $A \cap B$, not elements of it. For $A = B = \{1\}$ we have $1 \in A \cap B$ but $1 \notin \mathcal P(A \cap B) = \{\varnothing, \{1\}\}$.",
+            },
+            Distractor {
+                id: "union-version",
+                text: r"The same argument shows $\mathcal P(A \cup B) = \mathcal P(A) \cup \mathcal P(B)$.",
+                why: r"that statement is false: for $A = \{1\}$ and $B = \{2\}$ the set $\{1, 2\}$ is in $\mathcal P(A \cup B)$ but in neither $\mathcal P(A)$ nor $\mathcal P(B)$. The step $X \subseteq A$ and $X \subseteq B$ has no analogue for a union.",
+            },
+            Distractor {
+                id: "type-error",
+                text: r"So $\{X\} \subseteq A \cap B$.",
+                why: r"$\{X\}$ is a set whose only element is the set $X$; its element $X$ need not lie in $A \cap B$. The correct conclusion is $X \subseteq A \cap B$.",
+            },
+        ],
+    }
+}
+
+fn disjoint() -> Puzzle {
+    Puzzle {
+        id: PZ_DISJOINT,
+        title: "Making the sets disjoint keeps the union",
+        claim: r"Let $A_1, A_2, \dots$ be sets, $A'_1 := A_1$ and $A'_n := A_n - (A_1 \cup \dots \cup A_{n-1})$ for $n \ge 2$. Then $\bigcup_{i \ge 1} A_i = \bigcup_{i \ge 1} A'_i$.",
+        cite: Some(Cite::item(SECTION, "Lemma 5.3.0.6", 117)),
+        steps: vec![
+            Step {
+                id: "plan",
+                text: r"We prove both inclusions.",
+                after: &[],
+            },
+            Step {
+                id: "easy",
+                text: r"For every $i$ we have $A'_i \subseteq A_i$, so $\bigcup A'_i \subseteq \bigcup A_i$.",
+                after: &["plan"],
+            },
+            Step {
+                id: "take-x",
+                text: r"Conversely, let $x \in \bigcup A_i$.",
+                after: &["plan"],
+            },
+            Step {
+                id: "least",
+                text: r"The indices $i$ with $x \in A_i$ form a nonempty set of positive integers, so there is a least one, $k$.",
+                after: &["take-x"],
+            },
+            Step {
+                id: "props",
+                text: r"Then $x \in A_k$, and $x \notin A_i$ for every $i < k$, that is, $x \notin A_1 \cup \dots \cup A_{k-1}$.",
+                after: &["least"],
+            },
+            Step {
+                id: "in-prime",
+                text: r"Hence $x \in A_k - (A_1 \cup \dots \cup A_{k-1}) = A'_k$ (for $k = 1$ this reads $x \in A_1 = A'_1$).",
+                after: &["props"],
+            },
+            Step {
+                id: "in-union",
+                text: r"So $x \in \bigcup A'_i$, which shows $\bigcup A_i \subseteq \bigcup A'_i$.",
+                after: &["in-prime"],
+            },
+            Step {
+                id: "conclude",
+                text: r"Both inclusions hold, so the two unions are equal.",
+                after: &["easy", "in-union"],
+            },
+        ],
+        distractors: vec![
+            Distractor {
+                id: "largest",
+                text: r"Let $k$ be the largest index with $x \in A_k$.",
+                why: r"such a largest index need not exist (if $x$ lies in infinitely many $A_i$ there is none), and even if it does, nothing says $x$ avoids $A_1, \dots, A_{k-1}$, which is what membership in $A'_k$ needs. Well-ordering gives a least index.",
+            },
+            Distractor {
+                id: "assume-disjoint",
+                text: r"Since the $A_i$ are pairwise disjoint, $A'_i = A_i$ for every $i$.",
+                why: r"the sets $A_i$ are not assumed disjoint: making them disjoint is the purpose of the construction. For $A_1 = A_2 = \{0\}$ we get $A'_2 = \varnothing \ne A_2$.",
+            },
+            Distractor {
+                id: "every-index",
+                text: r"Then $x \in A'_i$ for every $i$.",
+                why: r"wrong quantifier: $x$ lies in $A'_k$ for the one least index $k$ and in no other $A'_i$ (for $i > k$ it is removed because it is in $A_k$).",
+            },
+        ],
+    }
+}
+
+fn subset() -> Puzzle {
+    Puzzle {
+        id: PZ_SUBSET,
+        title: "A subset of a countable set is countable",
+        claim: r"Let $A$ be countable and $S \subseteq A$. Then $S$ is countable. (Also Exercise 5.3.1.3; the proof of Theorem 5.3.0.9 uses it.)",
+        cite: Some(Cite::item(SECTION, "Definition 5.3.0.4", 117)),
+        steps: vec![
+            Step {
+                id: "take",
+                text: r"Let $A$ be countable and let $S \subseteq A$.",
+                after: &[],
+            },
+            Step {
+                id: "inj",
+                text: r"Countable means there is an injection $f \colon A \to \mathbb N$; fix one.",
+                after: &["take"],
+            },
+            Step {
+                id: "define",
+                text: r"Define $g \colon S \to \mathbb N$ by $g(s) := f(s)$ (the restriction of $f$ to $S$).",
+                after: &["inj"],
+            },
+            Step {
+                id: "is-function",
+                text: r"This makes sense, because every $s \in S$ lies in $A$, so $f(s)$ is defined; and $g$ is a function because $f$ is.",
+                after: &["define"],
+            },
+            Step {
+                id: "inj-assume",
+                text: r"Let $s, t \in S$ with $g(s) = g(t)$.",
+                after: &["define"],
+            },
+            Step {
+                id: "inj-done",
+                text: r"Then $f(s) = f(t)$, so $s = t$ because $f$ is injective. Hence $g$ is injective.",
+                after: &["inj-assume"],
+            },
+            Step {
+                id: "conclude",
+                text: r"So $\operatorname{card}(S) \le \operatorname{card}(\mathbb N)$, that is, $S$ is countable.",
+                after: &["is-function", "inj-done"],
+            },
+        ],
+        distractors: vec![
+            Distractor {
+                id: "surjection",
+                text: r"Since $S \subseteq A$, there is a surjection $A \to S$, so $S$ is countable.",
+                why: r"the inclusion $S \subseteq A$ gives an injection $S \to A$, not a surjection $A \to S$, and countability is defined through an injection into $\mathbb N$.",
+            },
+            Distractor {
+                id: "finite",
+                text: r"The set $S$ is finite, so it is countable.",
+                why: r"$S$ need not be finite: the even numbers form an infinite subset of the countable set $\mathbb N$. The proof must work for every subset.",
+            },
+            Distractor {
+                id: "converse",
+                text: r"If $s = t$ then $g(s) = g(t)$, so $g$ is injective.",
+                why: r"this is the converse of injectivity and is true for every function. Injectivity means $g(s) = g(t)$ implies $s = t$.",
+            },
+        ],
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -481,6 +686,76 @@ mod tests {
     }
 
     #[test]
+    fn power_disjoint_subset_accept_every_valid_order() {
+        let p = power();
+        assert!(
+            p.check(&[
+                "plan", "sub-take", "sub-both", "sub-done", "sup-take", "sup-elem", "sup-done",
+                "conclude"
+            ])
+            .solved
+        );
+        assert!(
+            p.check(&[
+                "plan", "sup-take", "sup-elem", "sup-done", "sub-take", "sub-both", "sub-done",
+                "conclude"
+            ])
+            .solved
+        );
+        assert!(
+            p.check(&[
+                "plan", "sub-take", "sup-take", "sub-both", "sup-elem", "sub-done", "sup-done",
+                "conclude"
+            ])
+            .solved
+        );
+        assert!(!p.check(&["plan", "sub-take", "type-error"]).solved);
+        assert!(!p.check(&["sub-take", "plan"]).solved);
+        let d = disjoint();
+        assert!(
+            d.check(&[
+                "plan", "easy", "take-x", "least", "props", "in-prime", "in-union", "conclude"
+            ])
+            .solved
+        );
+        assert!(
+            d.check(&[
+                "plan", "take-x", "least", "props", "in-prime", "in-union", "easy", "conclude"
+            ])
+            .solved
+        );
+        assert!(!d.check(&["plan", "take-x", "largest"]).solved);
+        assert!(!d.check(&["plan", "take-x", "props", "least"]).solved);
+        let s = subset();
+        assert!(
+            s.check(&[
+                "take",
+                "inj",
+                "define",
+                "is-function",
+                "inj-assume",
+                "inj-done",
+                "conclude"
+            ])
+            .solved
+        );
+        assert!(
+            s.check(&[
+                "take",
+                "inj",
+                "define",
+                "inj-assume",
+                "inj-done",
+                "is-function",
+                "conclude"
+            ])
+            .solved
+        );
+        assert!(!s.check(&["take", "inj", "converse"]).solved);
+        assert!(!s.check(&["take", "define", "inj"]).solved);
+    }
+
+    #[test]
     fn section_is_valid() {
         assert!(
             section().problems().is_empty(),
@@ -509,6 +784,9 @@ mod tests {
             "pz-5.3-cantor",
             "pz-5.3-alpha",
             "pz-5.3-diagonal",
+            "pz-5.3-power",
+            "pz-5.3-disjoint",
+            "pz-5.3-subset",
             "pr-5.3-alpha",
             "pr-5.3-zigzag",
             "pr-5.3-diagonal",
