@@ -9,7 +9,7 @@ const CLAIMS = [
   'power-ineq',
   'rational-ineq',
   'seven-pow',
-  'five-pow',
+  'four-pow',
   'odd-squares',
   'two-pow-gt-square',
 ];
@@ -85,8 +85,8 @@ test('stepper: start 0 for a sum claim is a clear message, not a crash', async (
   await expect(app.byTestId(`${P}error`)).toHaveCount(0);
   await expect(app.byTestId(`${P}base`)).toContainText('P(0) is true');
   await expect(app.byTestId(`${P}least-failure`)).toHaveText('none');
-  // five-pow is false at 0 only: no base case
-  await pick(app, 'five-pow');
+  // four-pow is false at 0 only: no base case
+  await pick(app, 'four-pow');
   await app.fill(`${P}start`, '0');
   await expect(app.byTestId(`${P}least-failure`)).toHaveText('0');
   await expect(app.byTestId(`${P}banner`)).toContainText('base case P(0) is false');

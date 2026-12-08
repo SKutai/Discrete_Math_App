@@ -69,7 +69,7 @@ test('review: accepted spellings of a start value', async ({ app }) => {
 
 test('review: extreme valid starts for every claim, including the largest exact values', async ({ app }) => {
   await app.open(LABS);
-  for (const slug of ['sum-first-n', 'sum-cubes', 'telescoping', 'power-ineq', 'rational-ineq', 'seven-pow', 'five-pow', 'odd-squares', 'two-pow-gt-square']) {
+  for (const slug of ['sum-first-n', 'sum-cubes', 'telescoping', 'power-ineq', 'rational-ineq', 'seven-pow', 'four-pow', 'odd-squares', 'two-pow-gt-square']) {
     await pick(app, slug);
     await app.fill(`${P}start`, '30');
     await expect(app.byTestId(`${P}error`), slug).toHaveCount(0);
@@ -133,7 +133,7 @@ test('review: switching claims after junk resets the start and clears the error'
   await pick(app, 'rational-ineq');
   await app.fill(`${P}start`, 'zzz');
   await expect(app.byTestId(`${P}error`)).toBeVisible();
-  await pick(app, 'five-pow');
+  await pick(app, 'four-pow');
   await expect(app.byTestId(`${P}error`)).toHaveCount(0);
   await expect(app.byTestId(`${P}start`)).toHaveValue('1');
   await app.fill(`${P}start`, '-0');

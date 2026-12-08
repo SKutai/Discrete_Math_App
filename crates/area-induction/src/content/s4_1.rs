@@ -257,7 +257,7 @@ By induction the identity holds for every $n \ge 2$.",
             None,
             r#"Sometimes the variable you induct on is hidden: it is the number of terms, factors or sets, and the statement $P(k)$ must quantify over everything else. Example (ours): if each of the integers $a_1, \ldots, a_n$ is a multiple of $5$, so is $a_1 + \cdots + a_n$. The right predicate is
 $$Q(k) \equiv \big[\text{for all } a_1, \ldots, a_k \in \mathbb{Z}: \text{ if } 5 \mid a_i \text{ for every } i, \text{ then } 5 \mid a_1 + \cdots + a_k\big],$$
-for $k \ge 1$. In the step, $a_1 + \cdots + a_k = 5x$ by (IH) and $a_{k+1} = 5y$, so the total is $5(x + y)$. The "for all $a_1, \ldots, a_k$" sits inside $Q(k)$, so the hypothesis may be applied to the first $k$ of any $k + 1$ given integers. The notes treat a prime $p$ in the same way: $P(k) \equiv [\text{for all integers } a_1, \ldots, a_k\text{: if } p \mid a_1 \cdots a_k \text{ then } p \mid a_i \text{ for some } 1 \le i \le k]$ for $k \ge 2$ (Notes §4.1.2, Exercise 4.1.2.24 (p. 95))."#,
+for $k \ge 1$. In the step, $a_1 + \cdots + a_k = 5x$ by (IH) and $a_{k+1} = 5y$, so the total is $5(x + y)$. The "for all $a_1, \ldots, a_k$" sits inside $Q(k)$, so the hypothesis may be applied to the first $k$ of any $k + 1$ given integers. For a prime $p$ the notes write $P(k) \equiv [\text{if } p \mid a_1 \cdots a_k \text{ then } p \mid a_i \text{ for some } 1 \le i \le k]$ for $k \ge 2$, with the $a_i$ arbitrary integers (Notes §4.1, p. 91; the exercise itself is Exercise 4.1.2.24 (p. 95)). Writing "for all $a_1, \ldots, a_k$" explicitly, as in $Q(k)$ above, is the safe form."#,
         )
         .cite(Cite::section(SECTION, 91)),
         Block::heading("Three ways an induction goes wrong"),
@@ -534,17 +534,21 @@ fn paren(x: i64) -> String {
     }
 }
 
-/// The closed form `n(c(n+1) + 2e)/2` for `sum_{i=1}^n (c i + e)` in TeX.
-fn closed_form_tex(c: i64, e: i64) -> String {
-    let inner = match (c, e) {
+/// The bracket `c(n+1) + 2e` of the closed form, written with the letter `n`.
+fn closed_form_inner(c: i64, e: i64) -> String {
+    match (c, e) {
         (1, 0) => "n + 1".to_string(),
         (_, 0) => format!("{c}(n+1)"),
         (1, e) if e > 0 => format!("n + 1 + {}", 2 * e),
         (1, e) => format!("n + 1 - {}", -2 * e),
         (_, e) if e > 0 => format!("{c}(n+1) + {}", 2 * e),
         (_, e) => format!("{c}(n+1) - {}", -2 * e),
-    };
-    format!(r"\frac{{n({inner})}}{{2}}")
+    }
+}
+
+/// The closed form `n(c(n+1) + 2e)/2` for `sum_{i=1}^n (c i + e)` in TeX.
+fn closed_form_tex(c: i64, e: i64) -> String {
+    format!(r"\frac{{n({})}}{{2}}", closed_form_inner(c, e))
 }
 
 fn gen_base_value(seed: u64) -> Question {
@@ -554,6 +558,8 @@ fn gen_base_value(seed: u64) -> Question {
     let n0 = rng.range(1, 8);
     let terms: Vec<i64> = (1..=n0).map(|i| c * i + e).collect();
     let v: i64 = terms.iter().sum();
+    // The prompt's own right side with n replaced by n0.
+    let inner_at_n0 = closed_form_inner(c, e).replace('n', &n0.to_string());
     let value_by_formula = n0 * (c * (n0 + 1) + 2 * e) / 2;
     let left = terms
         .iter()
@@ -568,8 +574,7 @@ fn gen_base_value(seed: u64) -> Question {
         ),
         kind: QuestionKind::Numeric { answer: v },
         explanation: format!(
-            r"Left side: ${left} = {v}$. Right side: $\frac{{{n0}({c}({n0}+1) + {})}}{{2}} = {value_by_formula}$. Both sides agree, so the base case holds.",
-            paren(2 * e)
+            r"Left side: ${left} = {v}$. Right side: $\frac{{{n0}({inner_at_n0})}}{{2}} = {value_by_formula}$. Both sides agree, so the base case holds.",
         ),
     }
 }
@@ -628,7 +633,7 @@ fn claim_template(id: ClaimId) -> &'static str {
         ClaimId::PowerIneq => r"2^{N} \le 2^{N+1} - 2^{N-1} - 1",
         ClaimId::RationalIneq => r"\frac{2 \cdot N - 18}{N^2 - 8 \cdot N + 8} < 1",
         ClaimId::SevenPow => r"6 \mid 7^{N} - 1",
-        ClaimId::FivePow => r"5^{N} + 5 < 5^{N+1}",
+        ClaimId::FourPow => r"4^{N} + 7 < 4^{N+1}",
         ClaimId::OddSquares => r"1 + 3 + \cdots + (2 \cdot N - 1) = N^2",
         ClaimId::TwoPowGtSquare => r"2^{N} > N^2",
     }

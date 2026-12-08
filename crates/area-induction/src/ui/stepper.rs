@@ -29,7 +29,7 @@ fn slug(id: ClaimId) -> &'static str {
         ClaimId::PowerIneq => "power-ineq",
         ClaimId::RationalIneq => "rational-ineq",
         ClaimId::SevenPow => "seven-pow",
-        ClaimId::FivePow => "five-pow",
+        ClaimId::FourPow => "four-pow",
         ClaimId::OddSquares => "odd-squares",
         ClaimId::TwoPowGtSquare => "two-pow-gt-square",
     }
