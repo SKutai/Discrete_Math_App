@@ -24,6 +24,7 @@ use crate::engine::sets::{check_relation, eval_set, SetEnv, Verdict};
 pub const SECTION: &str = "2.2";
 pub const LAB_VENN: &str = "venn-membership-checker";
 pub const LAB_CARTESIAN: &str = "cartesian-family-explorer";
+pub const LAB_REFUTER: &str = "claim-refuter";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -43,6 +44,11 @@ pub fn section() -> SectionBundle {
                 id: LAB_CARTESIAN,
                 title: "Cartesian grid and indexed family explorer",
                 description: r"Toggle the elements of $A$, $B$, $C \subseteq \{1, \dots, 6\}$ and watch $A \times B$ appear as cells of a grid, compare $A \times (B \cap C)$ with $(A \times B) \cap (A \times C)$, and see how $A \times B$ differs from $B \times A$. A second pane takes a family such as $M_k = k\mathbb{N}$ and a point $x$ and names an index that puts $x$ in the union, or one that keeps it out of the intersection.",
+            },
+            LabInfo {
+                id: LAB_REFUTER,
+                title: "Claim refuter",
+                description: r#"Type or pick a claim of the form "if $H$ then $K$", where $H$ and $K$ are statements such as $A \cup C = B \cup C$ or $A \subseteq B$ about $A$, $B$, $C$. The lab tries all $512$ choices of $A, B, C \subseteq \{1, 2, 3\}$ and shows the first one that makes $H$ true and $K$ false, with both statements evaluated, or reports that none exists in this universe."#,
             },
         ],
         puzzles: vec![
@@ -261,7 +267,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::section(SECTION, 56)),
         Block::example(
-            Some("A union over all integers at least 2"),
+            Some("A union over all integers at least 2 (a variant)"),
             r"For every integer $d \geq 2$ let $D_d := \{d \cdot n : n \in \mathbb{N}\}$, the multiples of $d$ in $\mathbb{N}$. We claim $$\bigcup_{d \geq 2} D_d = \mathbb{N} - \{1\}.$$ For $\subseteq$: an element $m$ of the union lies in some $D_d$, so $m = d \cdot n$ with $d \geq 2$ and $n \in \mathbb{N}$. Then $m \in \mathbb{N}$, and $m \neq 1$, because $n = 0$ gives $m = 0$ and $n \geq 1$ gives $m \geq d \geq 2$. For $\supseteq$: $0 = d \cdot 0$ lies in $D_2$, and every $m \geq 2$ lies in $D_m$ because $m = m \cdot 1$. The number $1$ is missing from every $D_d$ for the reason just given.",
         )
         .cite(Cite::item(SECTION, "Example 2.2.0.5", 57)),
@@ -308,7 +314,7 @@ fn lesson() -> Vec<Block> {
             r"Let $A$ and $B$ be sets. Their Cartesian product is the set of ordered pairs $$A \times B := \{(a, b) : (a \in A) \wedge (b \in B)\}.$$",
         )
         .cite(Cite::item(SECTION, "Definition 2.2.0.10", 58)),
-        Block::example(Some("Pairs from two sets"), product_example)
+        Block::example(Some("Pairs from two sets (a variant)"), product_example)
             .cite(Cite::item(SECTION, "Example 2.2.0.11", 58)),
         Block::result(
             ResultKind::Proposition,
@@ -362,6 +368,7 @@ fn lesson() -> Vec<Block> {
         Block::heading("Try it yourself"),
         Block::lab(LAB_VENN),
         Block::lab(LAB_CARTESIAN),
+        Block::lab(LAB_REFUTER),
         Block::practice("set-operation-value"),
         Block::practice("identity-or-counterexample"),
         Block::practice("product-list"),
@@ -389,7 +396,7 @@ fn difference_of_intersection() -> Puzzle {
             },
             Step {
                 id: "take-left",
-                text: r"For the first inclusion take $x \in C - (A \cap B)$; this means $(x \in C) \wedge (x \notin A \cap B)$.",
+                text: r"For one inclusion, $C - (A \cap B) \subseteq (C - A) \cup (C - B)$, take $x \in C - (A \cap B)$; this means $(x \in C) \wedge (x \notin A \cap B)$.",
                 after: &["plan"],
             },
             Step {
@@ -409,13 +416,13 @@ fn difference_of_intersection() -> Puzzle {
             },
             Step {
                 id: "take-right",
-                text: r"For the second inclusion take $x \in (C - A) \cup (C - B)$, so $x \in C - A$ or $x \in C - B$.",
+                text: r"For the other inclusion, $(C - A) \cup (C - B) \subseteq C - (A \cap B)$, take $x \in (C - A) \cup (C - B)$, so $x \in C - A$ or $x \in C - B$.",
                 after: &["plan"],
             },
             Step {
                 id: "reverse",
                 text: r"Factor out $x \in C$ and apply De Morgan's law backwards: in both cases $(x \in C) \wedge (x \notin A \cap B)$, so $x \in C - (A \cap B)$. This proves $(C - A) \cup (C - B) \subseteq C - (A \cap B)$.",
-                after: &["take-right", "de-morgan"],
+                after: &["take-right"],
             },
             Step {
                 id: "conclude",
@@ -431,7 +438,7 @@ fn difference_of_intersection() -> Puzzle {
             },
             Distractor {
                 id: "one-way",
-                text: r"The first inclusion already gives equality, so the second inclusion can be skipped.",
+                text: r"One inclusion already gives equality, so the other inclusion can be skipped.",
                 why: r"an inclusion in one direction only gives $\subseteq$; equality of sets needs both directions (or a chain in which every line reverses).",
             },
             Distractor {
@@ -886,6 +893,45 @@ fn integers_in(text: &str) -> Vec<i64> {
     out
 }
 
+/// Reads `text` as a roster of ordered pairs `(x, y)`: only balanced pairs of two integers,
+/// separated by commas and optionally wrapped in one pair of braces. `None` when anything else
+/// (a number outside a pair, a pair with three entries, unbalanced parentheses) appears.
+fn pairs_in(text: &str) -> Option<Vec<(i64, i64)>> {
+    let t = text.trim();
+    let t = t
+        .strip_prefix('{')
+        .map_or(t, |r| r.strip_suffix('}').unwrap_or(r));
+    let mut out = Vec::new();
+    let mut rest = t.trim();
+    while !rest.is_empty() {
+        let inner = rest.strip_prefix('(')?;
+        let close = inner.find(')')?;
+        let body = &inner[..close];
+        if body.contains('(') {
+            return None;
+        }
+        let (x, y) = body.split_once(',')?;
+        let (xs, ys) = (integers_in(x), integers_in(y));
+        // each side is exactly one integer and nothing else
+        let plain = |side: &str| {
+            let u = side.trim().replace('−', "-");
+            u.parse::<i64>().is_ok()
+        };
+        if xs.len() != 1 || ys.len() != 1 || !plain(x) || !plain(y) {
+            return None;
+        }
+        out.push((xs[0], ys[0]));
+        // pairs are separated by a comma and/or spaces
+        rest = inner[close + 1..].trim_start();
+        rest = rest.strip_prefix(',').unwrap_or(rest).trim_start();
+    }
+    if out.is_empty() {
+        None
+    } else {
+        Some(out)
+    }
+}
+
 fn gen_product_list(seed: u64) -> Question {
     let mut rng = Rng::new(seed.wrapping_mul(2_654_435_761).wrapping_add(11));
     let a = random_subset(&mut rng, 1, 6, 2, 3);
@@ -921,16 +967,15 @@ fn product_list_question(
     let expl = explanation.clone();
     let ans = answer;
     let mut q = Question::custom(prompt, sample, explanation, move |text: &str| {
-        let nums = integers_in(text);
-        if nums.is_empty() || nums.len() % 2 != 0 {
+        let Some(pairs) = pairs_in(text) else {
             return Grade {
                 correct: false,
                 feedback: format!(
-                    "Not quite: type the ordered pairs, each with two numbers, such as (1, 2). {expl}"
+                    "Not quite: $A \\times B$ consists of ordered pairs, each written $(a, b)$ with its own parentheses, for example {{(1, 2), (1, 3)}}. {expl}"
                 ),
             };
-        }
-        let given: BTreeSet<(i64, i64)> = nums.chunks(2).map(|c| (c[0], c[1])).collect();
+        };
+        let given: BTreeSet<(i64, i64)> = pairs.into_iter().collect();
         if given == ans {
             return Grade {
                 correct: true,
@@ -1596,6 +1641,35 @@ mod tests {
     }
 
     #[test]
+    fn product_list_grader_wants_ordered_pairs() {
+        let q = fallback_product_list();
+        for ok in [
+            "{(1, 3), (1, 4), (2, 3), (2, 4)}",
+            "(2,4), (1,3), (2,3), (1,4)",
+            "{(2, 4), (2, 3), (1, 4), (1, 3), (1, 3)}",
+        ] {
+            assert!(q.grade_text(ok).correct, "{ok}");
+        }
+        for bad in [
+            "{1, 3, 1, 4, 2, 3, 2, 4}",
+            "(1,3,1,4),(2,3,2,4)",
+            "1 3 1 4 2 3 2 4",
+            "{(1, 3), (1, 4), 2, 3, (2, 4)}",
+            "{(1, 3), (1, 4), (2, 3), (2, 4}",
+            "",
+        ] {
+            let g = q.grade_text(bad);
+            assert!(!g.correct, "{bad}");
+        }
+        let g = q.grade_text("{1, 3, 1, 4, 2, 3, 2, 4}");
+        assert!(g.feedback.contains("ordered pairs"), "{}", g.feedback);
+        // negative entries and a wrong pair set are still told apart
+        assert_eq!(pairs_in("{(−2, 3), (-4, 5)}"), Some(vec![(-2, 3), (-4, 5)]));
+        assert_eq!(pairs_in("(5,2,5,5)"), None);
+        assert!(!q.grade_text("{(3, 1)}").correct);
+    }
+
+    #[test]
     fn puzzles_accept_alternative_orders() {
         let p = difference_of_intersection();
         assert!(
@@ -1605,6 +1679,20 @@ mod tests {
                 "take-left",
                 "de-morgan",
                 "reverse",
+                "distribute",
+                "left-done",
+                "conclude"
+            ])
+            .solved
+        );
+        // The two inclusions may be proved in either order.
+        assert!(
+            p.check(&[
+                "plan",
+                "take-right",
+                "reverse",
+                "take-left",
+                "de-morgan",
                 "distribute",
                 "left-done",
                 "conclude"
@@ -1721,7 +1809,8 @@ mod tests {
             q.grade_text("{(2,4), (1,3), (1, 4), (2, 3), (1,3)}")
                 .correct
         );
-        assert!(q.grade_text("1 3 1 4 2 3 2 4").correct);
+        // a flat list of numbers is not a set of ordered pairs
+        assert!(!q.grade_text("1 3 1 4 2 3 2 4").correct);
         let g = q.grade_text("{(1, 3), (1, 4), (2, 3), (4, 2)}");
         assert!(!g.correct);
         assert!(g.feedback.contains("(2, 4)") && g.feedback.contains("(4, 2)"));
