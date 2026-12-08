@@ -75,7 +75,7 @@ fn lesson() -> Vec<Block> {
         Block::result(
             ResultKind::Proposition,
             Some("Congruence is an equivalence relation (proved in Example 3.2.0.2)"),
-            r"For every integer $n > 0$, the relation $\equiv \mod n$ is an equivalence relation on $\mathbb{Z}$.",
+            r"For every integer $n > 0$, congruence modulo $n$ (the relation $a \equiv b \mod n$) is an equivalence relation on $\mathbb{Z}$.",
             Some(
                 r"Reflexive: for any $a$ we have $a - a = 0 = 0 \cdot n$, and $0$ is an integer, so $a \equiv a \mod n$. Symmetric: if $a \equiv b \mod n$ there is an integer $k$ with $kn = a - b$. Then $b - a = (-k)n$ and $-k$ is an integer, so $b \equiv a \mod n$. Transitive: if $a \equiv b \mod n$ and $b \equiv c \mod n$ there are integers $k, \ell$ with $kn = a - b$ and $\ell n = b - c$. Adding the two equations gives $$kn + \ell n = (a - b) + (b - c), \quad\text{that is,}\quad (k + \ell)\, n = a - c,$$ and $k + \ell$ is an integer, so $a \equiv c \mod n$.",
             ),
@@ -112,7 +112,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Definition 3.2.0.5", 70)),
         Block::paragraph(
-            r"$\mathbb{Z}_n$ is a set of sets: each element $[a]_n$ is itself an infinite set of integers. Its canonical representatives are $0, 1, \dots, n - 1$; every integer $a$ has exactly one of them in its class, namely the remainder $r$ in $a = nq + r$ with $0 \le r < n$ from the Division Algorithm. For example $\mathbb{Z}_8 = \{[0]_8, [1]_8, \dots, [7]_8\}$, and $[-9]_8 = [7]_8$ because $-9 = 8 \cdot (-2) + 7$. For $n = 1$ the set $\mathbb{Z}_1$ has just one element, the class of $0$, which is all of $\mathbb{Z}$.",
+            r"$\mathbb{Z}_n$ is a set of sets: each element $[a]_n$ is itself an infinite set of integers. Its canonical representatives are $0, 1, \dots, n - 1$; every integer $a$ has exactly one of them in its class. Existence comes from the Division Algorithm (Theorem 1.3.0.1): $a = nq + r$ with $0 \le r < n$, so $a - r = nq$ and $a \equiv r \mod n$. Uniqueness is a short extra check that the theorem itself does not state: if $0 \le r < r' < n$ were both congruent to $a$, then $r' - r$ would be a multiple of $n$ with $0 < r' - r < n$, which is impossible. For example $\mathbb{Z}_8 = \{[0]_8, [1]_8, \dots, [7]_8\}$, and $[-9]_8 = [7]_8$ because $-9 = 8 \cdot (-2) + 7$. For $n = 1$ the set $\mathbb{Z}_1$ has just one element, the class of $0$, which is all of $\mathbb{Z}$.",
         )
         .cite(Cite::item("1.3", "Theorem 1.3.0.1", 23)),
         Block::pitfall(
@@ -148,7 +148,7 @@ fn lesson() -> Vec<Block> {
         Block::heading("The rationals as classes"),
         Block::example(
             Some("Fractions as classes of pairs"),
-            r"Let $S = \mathbb{Z} \times \mathbb{Z} - \{(n, 0) : n \in \mathbb{Z}\}$, the pairs whose second entry is nonzero, and define $(a, b) \sim (c, d) \iff a \cdot d = b \cdot c$. The classes of this relation are the rational numbers, and we write $\frac{a}{b} := [(a, b)]$. For example $(3, 4) \sim (-6, -8)$ because $3 \cdot (-8) = -24 = 4 \cdot (-6)$, and $(3, 4) \sim (9, 12)$ because $3 \cdot 12 = 36 = 4 \cdot 9$, so $\frac{3}{4} = \frac{-6}{-8} = \frac{9}{12}$ are three names for one class. Addition of classes is defined through representatives: $$\frac{a}{b} + \frac{c}{d} := \frac{ad + bc}{bd}.$$ (The denominator is $bd$; it is nonzero because $b \ne 0$ and $d \ne 0$. The continuation of this formula at the top of p. 73 of the notes prints $b \cdot b$, which is a misprint.) For instance $\frac{3}{4} + \frac{1}{6} = \frac{3 \cdot 6 + 4 \cdot 1}{4 \cdot 6} = \frac{22}{24}$, which is the same class as $\frac{11}{12}$ since $22 \cdot 12 = 264 = 24 \cdot 11$. That $\sim$ is an equivalence relation on $S$ is not proved in the text; the notes leave the check to the reader.",
+            r"Let $S = \mathbb{Z} \times \mathbb{Z} - \{(n, 0) : n \in \mathbb{Z}\}$, the pairs whose second entry is nonzero, and define $(a, b) \sim (c, d) \iff a \cdot d = b \cdot c$. The classes of this relation are the rational numbers, and we write $\frac{a}{b} := [(a, b)]$. For example $(3, 4) \sim (-6, -8)$ because $3 \cdot (-8) = -24 = 4 \cdot (-6)$, and $(3, 4) \sim (9, 12)$ because $3 \cdot 12 = 36 = 4 \cdot 9$, so $\frac{3}{4} = \frac{-6}{-8} = \frac{9}{12}$ are three names for one class. Addition of classes is defined through representatives: $$\frac{a}{b} + \frac{c}{d} := \frac{ad + bc}{bd}.$$ (The denominator is $bd$; it is nonzero because $b \ne 0$ and $d \ne 0$. The continuation of this formula at the top of p. 73 of the notes prints $b \cdot b$, which is a misprint.) For instance $\frac{3}{4} + \frac{1}{6} = \frac{3 \cdot 6 + 4 \cdot 1}{4 \cdot 6} = \frac{22}{24}$, which is the same class as $\frac{11}{12}$ since $22 \cdot 12 = 264 = 24 \cdot 11$. The notes do not prove that $\sim$ is an equivalence relation on $S$; it is a good exercise.",
         )
         .cite(Cite::item(SECTION, "Example 3.2.0.9", 72)),
         Block::heading("Well-defined operations"),
@@ -194,7 +194,7 @@ fn congruence_is_equivalence() -> Puzzle {
     Puzzle {
         id: "congruence-equivalence",
         title: "Congruence modulo n is an equivalence relation",
-        claim: r"Let $n > 0$ be an integer. Then $\equiv \mod n$ is an equivalence relation on $\mathbb{Z}$. (Prove the three properties in this order: reflexive, symmetric, transitive.)",
+        claim: r"Let $n > 0$ be an integer. Then congruence modulo $n$ (the relation $a \equiv b \mod n$) is an equivalence relation on $\mathbb{Z}$. (Prove the three properties in this order: reflexive, symmetric, transitive.)",
         cite: Some(Cite::item(SECTION, "Example 3.2.0.2", 68)),
         steps: vec![
             Step {
@@ -357,8 +357,17 @@ fn congruent_parts(seed: u64) -> (i64, i64, i64) {
     };
     let b = rng.range(-200, 200);
     if want_true {
-        let members = class_in_window(b, n, -200, 200).unwrap_or_default();
-        let a = rng.pick(&members).copied().unwrap_or(b);
+        // Distinct a and b: a = b teaches nothing. The window is wider than n, so b - n or
+        // b + n always lies in it and the class has another member.
+        let members: Vec<i64> = class_in_window(b, n, -200, 200)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|&m| m != b)
+            .collect();
+        let a = rng
+            .pick(&members)
+            .copied()
+            .unwrap_or(if b + n <= 200 { b + n } else { b - n });
         (a, b, n)
     } else {
         for _ in 0..50 {
@@ -672,6 +681,7 @@ mod tests {
             let (a, b, n) = congruent_parts(seed);
             assert!((-200..=200).contains(&a) && (-200..=200).contains(&b));
             assert!((1..=30).contains(&n));
+            assert_ne!(a, b, "seed {seed}");
             let truth = (a as i128 - b as i128).rem_euclid(n as i128) == 0;
             assert_eq!(congruent(a, b, n), Ok(truth));
             let q = gen_congruent(seed);
