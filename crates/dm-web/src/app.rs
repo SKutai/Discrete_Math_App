@@ -55,7 +55,10 @@ fn Sidebar(route: RwSignal<Route>) -> impl IntoView {
     let progress = Progress::get();
     let sections = registry::sections();
     let mut chapters: Vec<(u8, &'static str, Vec<&'static SectionBundle>)> = Vec::new();
-    for s in sections {
+    for s in sections
+        .iter()
+        .filter(|s| s.id != dm_ui_kit::gallery::KIT_SECTION)
+    {
         match chapters.last_mut() {
             Some((c, _, list)) if *c == s.chapter => list.push(s),
             _ => chapters.push((s.chapter, s.chapter_title, vec![s])),

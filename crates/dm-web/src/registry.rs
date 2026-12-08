@@ -17,6 +17,7 @@ pub fn sections() -> &'static [SectionBundle] {
         v.extend(area_relations::sections());
         v.extend(area_induction::sections());
         v.extend(area_functions::sections());
+        v.push(dm_ui_kit::gallery::gallery_section()); // developer-only, hidden from the sidebar
         v.sort_by_key(|s| key(s.id));
         v
     })
@@ -39,4 +40,5 @@ pub fn lab_view(id: &str) -> Option<AnyView> {
         .or_else(|| area_relations::lab_view(id))
         .or_else(|| area_induction::lab_view(id))
         .or_else(|| area_functions::lab_view(id))
+        .or_else(|| dm_ui_kit::gallery::gallery_lab_view(id))
 }

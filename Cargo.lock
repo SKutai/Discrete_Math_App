@@ -722,6 +722,7 @@ dependencies = [
  "area-logic-sets",
  "area-relations",
  "dm-kit",
+ "dm-ui-kit",
 ]
 
 [[package]]
