@@ -26,8 +26,29 @@ struct Route {
     primes: String,
 }
 
+/// For a whole number too long for `i64` (optional sign, then only digits), whether it is
+/// negative; `None` for anything that is not such a number.
+fn overlong_sign(text: &str) -> Option<bool> {
+    let t = text.trim().replace('−', "-");
+    let (neg, digits) = match t.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, t.strip_prefix('+').unwrap_or(&t)),
+    };
+    (!digits.is_empty()
+        && digits.bytes().all(|b| b.is_ascii_digit())
+        && parse_lab_int(text).is_none())
+    .then_some(neg)
+}
+
 fn parse_n(text: &str) -> Result<u64, String> {
     let Some(v) = parse_lab_int(text) else {
+        if let Some(neg) = overlong_sign(text) {
+            return Err(if neg {
+                "This n is negative. The theorem is about integers n > 1; enter a number from 2 to 1000000000.".to_string()
+            } else {
+                format!("This n has too many digits for exact trial division here. Enter a number up to {MAX_FACTOR_N}.")
+            });
+        }
         return Err(format!(
             "Enter n as a whole number from 2 to {MAX_FACTOR_N}, for example 360."
         ));
@@ -48,6 +69,13 @@ fn parse_n(text: &str) -> Result<u64, String> {
 /// Reads the divisor `a` the student typed for the leaf with value `v`.
 fn parse_a(text: &str, v: u64) -> Result<u64, String> {
     let Some(a) = parse_lab_int(text) else {
+        if let Some(neg) = overlong_sign(text) {
+            return Err(if neg {
+                format!("This a is negative. Choose a divisor a with 1 < a < {v}.")
+            } else {
+                format!("This a is far larger than {v}. Choose a divisor a with 1 < a < {v}.")
+            });
+        }
         return Err(format!(
             "Enter a divisor a of {v} as a whole number, for example {}.",
             smallest_factor(v).unwrap_or(2)
@@ -599,8 +627,12 @@ pub fn FactorTreeLab() -> impl IntoView {
                                 _ => return,
                             };
                             ev.prevent_default();
-                            let cur = parse_lab_int(&n_text.get_untracked()).unwrap_or(2);
+                            let text = n_text.get_untracked();
                             let max = i64::try_from(MAX_FACTOR_N).unwrap_or(i64::MAX);
+                            let cur = parse_lab_int(&text).unwrap_or(match overlong_sign(&text) {
+                                Some(false) => max,
+                                _ => 2,
+                            });
                             set_n(cur.saturating_add(delta).clamp(2, max).to_string());
                         }
                     />
@@ -655,6 +687,30 @@ mod tests {
             assert!(parse_a(bad, 360).is_err(), "{bad:?}");
         }
         assert!(parse_a("5", 12).unwrap_err().contains("does not divide"));
+        assert!(parse_a("99999999999999999999999", 12)
+            .unwrap_err()
+            .contains("larger"));
+        assert!(parse_a("-99999999999999999999999", 12)
+            .unwrap_err()
+            .contains("negative"));
+    }
+
+    #[test]
+    fn overlong_numbers_get_a_size_message() {
+        assert!(parse_n("1234567890123456789012345")
+            .unwrap_err()
+            .contains("too many digits"));
+        assert!(parse_n("+1234567890123456789012345")
+            .unwrap_err()
+            .contains("too many digits"));
+        assert!(parse_n("-1234567890123456789012345")
+            .unwrap_err()
+            .contains("negative"));
+        assert!(parse_n("abc").unwrap_err().contains("whole number"));
+        assert!(parse_n("-").unwrap_err().contains("whole number"));
+        assert_eq!(overlong_sign("12"), None);
+        assert_eq!(overlong_sign("1.5"), None);
+        assert_eq!(overlong_sign(""), None);
     }
 
     #[test]
