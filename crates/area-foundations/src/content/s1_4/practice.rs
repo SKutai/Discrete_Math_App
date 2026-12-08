@@ -548,17 +548,29 @@ fn first_non_divisor(m: i64, n: u32) -> Option<u32> {
     (2..=n).find(|&k| m % i64::from(k) != 0)
 }
 
+/// TeX for the list 2, ..., n, written out in full for n <= 4.
+fn range_list_tex(n: u32) -> String {
+    match n {
+        3 => "2$ and $3".to_string(),
+        4 => "2, 3, 4".to_string(),
+        _ => format!("2, 3, \\dots, {n}"),
+    }
+}
+
 fn gen_common_multiple(seed: u64) -> Question {
     let mut rng = Rng::new(seed.wrapping_add(3000));
     let n = rng.range(3, 10) as u32;
     let l = lcm_upto(n);
     let l64 = i64::try_from(l).unwrap_or(1);
     let expl = format!(
-        "The least such number is ${l64}$, the least common multiple of $2, \\dots, {n}$. Every positive multiple of it works too, for instance ${}$, so the answer is not unique.",
+        "The least such number is ${l64}$, the least common multiple of ${}$. Every positive multiple of it works too, for instance ${}$, so the answer is not unique.",
+        range_list_tex(n),
         2 * l64
     );
     let prompt = format!(
-        "Give a positive integer that is divisible by each of $2, 3, \\dots, {n}$. Many answers are right; type one."
+        "Give a positive integer that is divisible by {} ${}$. Many answers are right; type one.",
+        if n == 3 { "both" } else { "each of" },
+        range_list_tex(n)
     );
     let mut q = Question::custom(prompt, l64.to_string(), expl.clone(), move |text| {
         let Some(m) = parse_one(text) else {
@@ -573,7 +585,12 @@ fn gen_common_multiple(seed: u64) -> Question {
         match first_non_divisor(m, n) {
             None => grade(
                 true,
-                &format!("Each of $2, \\dots, {n}$ divides ${m}$."),
+                &format!(
+                    "{} ${}$ {} ${m}$.",
+                    if n == 3 { "Both" } else { "Each of" },
+                    range_list_tex(n),
+                    if n == 3 { "divide" } else { "divides" }
+                ),
                 &expl,
             ),
             Some(k) => grade(false, &format!("${k} \\nmid {m}$."), &expl),
@@ -590,6 +607,24 @@ mod tests {
     use super::*;
     use dm_kit::practice::Answer;
     use std::collections::BTreeSet;
+
+    #[test]
+    fn common_multiple_reads_well_for_every_seed() {
+        let mut saw3 = false;
+        for seed in 0..200 {
+            let q = gen_common_multiple(seed);
+            assert!(!q.prompt.contains("dots, 3$"), "{seed}: {}", q.prompt);
+            assert!(!q.explanation.contains("dots, 3$"), "{seed}");
+            if q.prompt.contains("both $2$ and $3$") {
+                saw3 = true;
+                assert!(q.explanation.contains("$2$ and $3$"));
+                let fb = q.grade(&Answer::Text("6".into())).feedback;
+                assert!(fb.contains("Both $2$ and $3$ divide $6$"), "{fb}");
+            }
+            assert!(q.grade(&q.correct_answer()).correct);
+        }
+        assert!(saw3);
+    }
 
     fn wrong_answer(q: &Question) -> Answer {
         match &q.kind {
@@ -721,13 +756,18 @@ mod tests {
     fn common_multiple_accepts_multiples_only() {
         for seed in 0..200 {
             let q = gen_common_multiple(seed);
-            let n = q
-                .prompt
-                .split("\\dots, ")
-                .nth(1)
-                .and_then(|s| s.split('$').next())
-                .and_then(|s| s.parse::<u32>().ok())
-                .unwrap_or(0);
+            let n = if q.prompt.contains("$2$ and $3$") {
+                3
+            } else if q.prompt.contains("$2, 3, 4$") {
+                4
+            } else {
+                q.prompt
+                    .split("\\dots, ")
+                    .nth(1)
+                    .and_then(|s| s.split('$').next())
+                    .and_then(|s| s.parse::<u32>().ok())
+                    .unwrap_or(0)
+            };
             assert!((3..=10).contains(&n));
             let l = lcm_upto(n) as i64;
             for t in [l, 2 * l, 7 * l] {

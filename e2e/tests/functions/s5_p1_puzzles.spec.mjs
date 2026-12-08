@@ -1,20 +1,25 @@
-// §5.1 and §5.3 P1 puzzles: the proofs are accepted only block by block (no interleaving).
+// §5.1 and §5.3 P1 puzzles: independent halves of a proof may come in either order.
 import { test, expect } from '../../lib/fixtures.mjs';
 
 async function addSteps(z, ids) {
   for (const s of ids) await z.locator(`.pool-step[data-step="${s}"] .step-add`).click();
 }
 
-test('P1 puzzles: shift and power solve in order, interleaved halves are refused', async ({ app }) => {
+test('P1 puzzles: shift solves with either half first, halving and power solve', async ({ app }) => {
   await app.open('#/s/5.1/puzzles');
   const shift = app.byTestId('puzzle-pz-5.1-shift');
   await expect(shift).toBeVisible();
-  // interleaving the two halves is not a proof
+  // an unfinished proof is not accepted
   await addSteps(shift, ['zero-target']);
   await shift.getByTestId('puzzle-check').click();
   await expect(shift.getByTestId('puzzle-result')).toContainText(/Not yet/);
   await shift.getByRole('button', { name: 'Reset' }).click();
   await addSteps(shift, ['inj-assume', 'inj-done', 'zero-target', 'no-preimage', 'not-onto', 'conclude']);
+  await shift.getByTestId('puzzle-check').click();
+  await expect(shift.getByTestId('puzzle-result')).toContainText('Correct');
+  // the two halves are independent: the other order is a proof as well
+  await shift.getByRole('button', { name: 'Reset' }).click();
+  await addSteps(shift, ['zero-target', 'no-preimage', 'not-onto', 'inj-assume', 'inj-done', 'conclude']);
   await shift.getByTestId('puzzle-check').click();
   await expect(shift.getByTestId('puzzle-result')).toContainText('Correct');
 

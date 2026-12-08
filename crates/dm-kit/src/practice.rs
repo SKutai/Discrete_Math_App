@@ -210,7 +210,7 @@ impl Question {
         } else {
             format!(
                 "Not quite. The answer is {}. {}",
-                self.answer_text(),
+                trim_stop(&self.answer_text()),
                 self.explanation
             )
         };
@@ -323,6 +323,17 @@ pub fn pair_set_text(set: &BTreeSet<(i64, i64)>) -> String {
                 .join(",")
         )
     }
+}
+
+/// Strips trailing whitespace and one final full stop, so a template that adds
+/// its own "." never doubles it. An ellipsis ("..." or the single character
+/// `\u{2026}`) is left alone, and so is text without a full stop.
+pub fn trim_stop(s: &str) -> &str {
+    let t = s.trim_end();
+    if t.ends_with("..") {
+        return t;
+    }
+    t.strip_suffix('.').unwrap_or(t)
 }
 
 /// Echoed typed text: cut to 30 characters, then escaped (`$` made harmless).
@@ -457,10 +468,13 @@ pub fn parse_int(text: &str) -> Result<i64, String> {
         return Err("Type an integer.".to_string());
     }
     t.parse::<i64>().map_err(|_| {
-        format!(
-            "“{}” is not an integer.",
-            crate::richtext::escape(text.trim())
-        )
+        let digits = t.strip_prefix(['+', '-']).unwrap_or(&t);
+        if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
+            // Only sign and digits, so the value is simply out of range.
+            format!("{} has too many digits (limit 18).", echo(text.trim()))
+        } else {
+            format!("“{}” is not an integer.", echo(text.trim()))
+        }
     })
 }
 
@@ -513,6 +527,68 @@ mod tests {
         assert!(parse_int("abc").is_err());
         assert!(parse_int("99999999999999999999").is_err());
         assert!(parse_int("1.5").is_err());
+    }
+
+    #[test]
+    fn parse_int_too_many_digits() {
+        let nines = "9".repeat(25);
+        let e = parse_int(&nines).unwrap_err();
+        assert!(e.ends_with("has too many digits (limit 18)."), "{e}");
+        assert!(e.starts_with("9999999999"), "{e}");
+        let e = parse_int(&format!("-{nines}")).unwrap_err();
+        assert!(e.contains("too many digits"), "{e}");
+        let e = parse_int(&format!("\u{2212}{nines}")).unwrap_err();
+        assert!(e.contains("too many digits"), "{e}");
+        assert_eq!(parse_int("12a").unwrap_err(), "“12a” is not an integer.");
+        assert_eq!(parse_int("").unwrap_err(), "Type an integer.");
+        assert_eq!(parse_int("+5"), Ok(5));
+        assert_eq!(parse_int("-"), Err("“-” is not an integer.".to_string()));
+        assert_eq!(parse_int(&i64::MAX.to_string()), Ok(i64::MAX));
+        assert_eq!(parse_int(&i64::MIN.to_string()), Ok(i64::MIN));
+        assert!(parse_int_list(&format!("1, {nines}"))
+            .unwrap_err()
+            .contains("too many digits"));
+    }
+
+    #[test]
+    fn trim_stop_cases() {
+        assert_eq!(trim_stop("Step 6 is broken."), "Step 6 is broken");
+        assert_eq!(trim_stop("Step 6 is broken. "), "Step 6 is broken");
+        assert_eq!(trim_stop("no stop"), "no stop");
+        assert_eq!(trim_stop(""), "");
+        assert_eq!(trim_stop("."), "");
+        assert_eq!(trim_stop("and so on..."), "and so on...");
+        assert_eq!(trim_stop("and so on\u{2026}"), "and so on\u{2026}");
+        assert_eq!(trim_stop("$x = 1$."), "$x = 1$");
+    }
+
+    #[test]
+    fn wrong_answer_feedback_has_one_full_stop() {
+        let q = Question {
+            prompt: "p".into(),
+            kind: QuestionKind::MultipleChoice {
+                options: vec!["Step 6 is broken.".into(), "Step 2 is broken.".into()],
+                correct: 0,
+            },
+            explanation: "Because.".into(),
+        };
+        let g = q.grade(&Answer::Choice(1));
+        assert!(!g.correct);
+        assert_eq!(
+            g.feedback,
+            "Not quite. The answer is Step 6 is broken. Because."
+        );
+        let q2 = Question {
+            kind: QuestionKind::MultipleChoice {
+                options: vec!["Yes".into(), "No".into()],
+                correct: 0,
+            },
+            ..q
+        };
+        assert_eq!(
+            q2.grade(&Answer::Choice(1)).feedback,
+            "Not quite. The answer is Yes. Because."
+        );
     }
 
     #[test]

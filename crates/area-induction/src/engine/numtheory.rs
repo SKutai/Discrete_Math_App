@@ -1,4 +1,4 @@
-//! Euclid's algorithm and Bezout coefficients (Notes §4.1.1, Corollary 4.1.1.4).
+//! Euclid's algorithm and Bézout coefficients (Notes §4.1.1, Corollary 4.1.1.4).
 //!
 //! The gcd is defined only for nonzero integers and is always positive:
 //! `gcd(m, n) = gcd(|m|, |n|)`.

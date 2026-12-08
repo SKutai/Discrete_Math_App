@@ -167,14 +167,39 @@ fn Sidebar(route: RwSignal<Route>, theme: RwSignal<Theme>) -> impl IntoView {
     }
 }
 
-/// "2/5" for `done` of `total`, or an en dash when there is nothing to do.
+/// "2 of 5" for `done` of `total`, or "none" when there is nothing to do.
 /// Stale progress keys can never push the numerator past the total.
 fn fraction(done: usize, total: usize) -> String {
     if total == 0 {
-        "–".to_string()
+        "none".to_string()
     } else {
-        format!("{}/{}", done.min(total), total)
+        format!("{} of {}", done.min(total), total)
     }
+}
+
+/// "Puzzles 1 of 3 · Practice 0 of 4": the per-section progress wording shared by the
+/// home page cards and the section header.
+fn progress_line(puzzles: (usize, usize), practice: (usize, usize)) -> String {
+    format!(
+        "Puzzles {} · Practice {}",
+        fraction(puzzles.0, puzzles.1),
+        fraction(practice.0, practice.1),
+    )
+}
+
+/// Real items of `s` that are marked done: stale or foreign keys in storage never count.
+fn solved_counts(progress: Option<Progress>, s: &'static SectionBundle) -> (usize, usize) {
+    let has = |k: String| progress.map(|p| p.has(&k)).unwrap_or(false);
+    (
+        s.puzzles
+            .iter()
+            .filter(|p| has(Progress::puzzle_key(s.id, p.id)))
+            .count(),
+        s.practice
+            .iter()
+            .filter(|p| has(Progress::practice_key(s.id, p.id)))
+            .count(),
+    )
 }
 
 #[component]
@@ -192,20 +217,7 @@ fn Home() -> impl IntoView {
         .flat_map(|c| c.sections.iter().map(|s| s.id))
         .collect();
     let total_sections = ids.len();
-    // Real items only: stale or foreign keys in storage never count.
-    let solved = move |s: &'static SectionBundle| -> (usize, usize) {
-        let has = |k: String| progress.map(|p| p.has(&k)).unwrap_or(false);
-        (
-            s.puzzles
-                .iter()
-                .filter(|p| has(Progress::puzzle_key(s.id, p.id)))
-                .count(),
-            s.practice
-                .iter()
-                .filter(|p| has(Progress::practice_key(s.id, p.id)))
-                .count(),
-        )
-    };
+    let solved = move |s: &'static SectionBundle| solved_counts(progress, s);
     let all_sections: Vec<&'static SectionBundle> = chapters
         .iter()
         .flat_map(|c| c.sections.iter().copied())
@@ -255,11 +267,7 @@ fn Home() -> impl IntoView {
                             <span class="home-counts" data-testid=format!("home-counts-{id}")>
                                 {move || {
                                     let (p, q) = solved(s);
-                                    format!(
-                                        "Puzzles {} · Practice {}",
-                                        fraction(p, puzzles_total),
-                                        fraction(q, practice_total),
-                                    )
+                                    progress_line((p, puzzles_total), (q, practice_total))
                                 }}
                             </span>
                         </li>
@@ -290,6 +298,8 @@ fn Home() -> impl IntoView {
                     .map(|s| {
                         let label = if visited(s.id) {
                             "All lessons visited. Start again with"
+                        } else if count("visited:") == 0 {
+                            "Start with"
                         } else {
                             "Continue with"
                         };
@@ -297,7 +307,7 @@ fn Home() -> impl IntoView {
                             <p class="home-continue-line">
                                 <a
                                     class="home-continue"
-                                    data-testid="home-continue"
+                                    data-testid="home-start-link"
                                     href=href(s.id, Tab::Lesson)
                                 >
                                     {format!("{label} §{} {}", s.id, s.title)}
@@ -319,8 +329,9 @@ fn Home() -> impl IntoView {
 
 #[component]
 fn SectionPage(section: &'static SectionBundle, tab: Tab) -> impl IntoView {
+    let progress = Progress::get();
     if tab == Tab::Lesson {
-        if let Some(p) = Progress::get() {
+        if let Some(p) = progress {
             p.mark(Progress::visited_key(section.id));
         }
     }
@@ -381,6 +392,12 @@ fn SectionPage(section: &'static SectionBundle, tab: Tab) -> impl IntoView {
                     {format!("Chapter {}: {} · Notes pp. {}-{}", section.chapter, section.chapter_title, section.pages.0, section.pages.1)}
                 </p>
                 <h1 data-testid="section-title">{format!("§{} {}", section.id, section.title)}</h1>
+                <p class="section-progress" data-testid="section-progress">
+                    {move || {
+                        let (p, q) = solved_counts(progress, section);
+                        progress_line((p, section.puzzles.len()), (q, section.practice.len()))
+                    }}
+                </p>
                 <nav class="tabs" aria-label="Section parts">
                     {Tab::ALL
                         .into_iter()
@@ -421,14 +438,26 @@ fn empty(msg: &'static str) -> AnyView {
 
 #[cfg(test)]
 mod tests {
-    use super::fraction;
+    use super::{fraction, progress_line};
+
+    #[test]
+    fn progress_line_wording() {
+        assert_eq!(
+            progress_line((0, 3), (1, 4)),
+            "Puzzles 0 of 3 · Practice 1 of 4"
+        );
+        assert_eq!(
+            progress_line((0, 0), (9, 2)),
+            "Puzzles none · Practice 2 of 2"
+        );
+    }
 
     #[test]
     fn fraction_formats_and_clamps() {
-        assert_eq!(fraction(0, 3), "0/3");
-        assert_eq!(fraction(2, 3), "2/3");
-        assert_eq!(fraction(5, 3), "3/3"); // stale keys never exceed the total
-        assert_eq!(fraction(0, 0), "–");
-        assert_eq!(fraction(4, 0), "–");
+        assert_eq!(fraction(0, 3), "0 of 3");
+        assert_eq!(fraction(2, 3), "2 of 3");
+        assert_eq!(fraction(5, 3), "3 of 3"); // stale keys never exceed the total
+        assert_eq!(fraction(0, 0), "none");
+        assert_eq!(fraction(4, 0), "none");
     }
 }

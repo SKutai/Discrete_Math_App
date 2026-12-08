@@ -213,7 +213,7 @@ fn compute(a_text: &str, b_text: &str, pairs_text: &str) -> Result<Model, (Field
                     (
                         State::Yes,
                         format!(
-                            "Inverse: f is injective, so f⁻¹ : {dom} → A is a function, f⁻¹ = {{{}}}. (Definition 5.1.0.10, Proposition 5.1.0.11; Notes §5.1, p. 108{}.)",
+                            "Inverse: f is injective, so f⁻¹ : {dom} → A is a function, f⁻¹ = {{{}}}. (Notes §5.1, Definition 5.1.0.10 and Proposition 5.1.0.11 (p. 108){}.)",
                             pairs.join(", "),
                             if c.bijective { "; a bijection gives f⁻¹ : B → A" } else { "" }
                         ),

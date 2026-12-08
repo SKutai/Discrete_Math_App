@@ -99,7 +99,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Definition 3.3.0.2", 76)),
         Block::paragraph(
-            r"Unpacking the “if and only if” in the parenthetical form above: for distinct $A$ and $B$ the statement $A = B$ is false, so the equivalence says that $A \cap B \ne \varnothing$ is false too, that is, $A \cap B = \varnothing$. A collection $\Lambda$ of sets is therefore a partition of $S$ exactly when three things hold: (i) every member of $\Lambda$ is a subset of $S$; (ii) any two different members share no element; (iii) every element of $S$ lies in some member. The members of $\Lambda$ are called blocks. The collection may be finite or infinite: the congruence classes of an integer modulus are infinite sets, and there are finitely many of them.",
+            r"Unpacking the “if and only if” in the parenthetical form above: for distinct $A$ and $B$ the statement $A = B$ is false, so the equivalence says that $A \cap B \ne \varnothing$ is false too, that is, $A \cap B = \varnothing$. A collection $\Lambda$ of sets is therefore a partition of $S$ exactly when three things hold: (i) every member of $\Lambda$ is a subset of $S$; (ii) any two different members share no element; (iii) every element of $S$ lies in some member. The members of $\Lambda$ are called blocks. Both the blocks and the collection may each be finite or infinite: modulo $n$ there are finitely many classes, each of them infinite, while equality on $\mathbb{Z}$ has infinitely many classes, each with one element.",
         )
         .cite(Cite::item(SECTION, "Definition 3.3.0.2", 76)),
         Block::remark(
@@ -124,7 +124,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Proposition 3.3.0.3", 76)),
         Block::paragraph(
-            r"Where each property of $\sim$ is used: reflexivity is what makes the classes cover $S$; symmetry and transitivity are what make two classes that meet coincide. Antisymmetry plays no role, which is why a partial order does not cut its set into blocks. Assemble the argument yourself; the prompt asks for the union first and the disjointness afterwards.",
+            r"Where each property of $\sim$ is used: reflexivity is what makes the classes cover $S$; symmetry and transitivity are what make two classes that meet coincide. Antisymmetry plays no role in the proof; a partial order such as $\le$ is usually not symmetric, so the disjointness step breaks down, and that is why a partial order does not cut its set into blocks. Assemble the argument yourself; the prompt asks for the union first and the disjointness afterwards.",
         ),
         Block::puzzle("classes-partition"),
         Block::heading("Every partition gives an equivalence relation"),
@@ -484,7 +484,10 @@ fn blocks_mismatch(n: usize, truth: &Partition, student: &[Vec<usize>]) -> Optio
         ));
     }
     if norm.iter().any(|b| b.is_empty()) {
-        return Some("You wrote an empty block; blocks of a partition are nonempty.".to_string());
+        return Some(
+            "You wrote an empty block; every class [x] contains x, so ∅ is not one of the classes."
+                .to_string(),
+        );
     }
     for x in 0..n {
         let holding: Vec<&Vec<usize>> = norm.iter().filter(|b| b.contains(&x)).collect();

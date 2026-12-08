@@ -61,7 +61,7 @@ fn first_propositions() -> Vec<Block> {
             None,
             r"If $n$ is an even integer, then $n + 2$ is even.",
             Some(
-                r"Step 1, assume the hypothesis: let $n$ be an even integer. Step 2, unfold it: by the definition of even there is an integer $k$ with $n = 2k$. Step 3, the goal: $n + 2$ is even. Step 4, unfold the goal: we must find an integer $\ell$ with $n + 2 = 2\ell$. Step 5, the body: $n + 2 = 2k + 2 = 2(k + 1)$, and $k + 1$ is an integer because a sum of integers is an integer. Step 6, conclude: with $\ell := k + 1$ we have $n + 2 = 2\ell$, so $n + 2$ is even. $\square$",
+                r"Step 1, assume the hypothesis: let $n$ be an even integer. Step 2, unfold it: by the definition of even there is an integer $k$ with $n = 2k$. Step 3, the goal: $n + 2$ is even. Step 4, unfold the goal: we must find an integer $\ell$ with $n + 2 = 2\ell$. Step 5, the body: $n + 2 = 2k + 2 = 2(k + 1)$, and $k + 1$ is an integer because a sum of integers is an integer. Step 6, conclude: with $\ell := k + 1$ we have $n + 2 = 2\ell$, so $n + 2$ is even.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 1.2.0.1", 14)),
@@ -74,7 +74,7 @@ fn first_propositions() -> Vec<Block> {
             None,
             r"Every nonzero integer divides itself.",
             Some(
-                r"First rewrite the claim in if-then form: if $a$ is an integer and $a \ne 0$, then $a \mid a$. Let $a$ be a nonzero integer. By the definition of divisibility, $a \mid a$ means that $a \ne 0$ (which we assumed) and that $a = a \cdot c$ for some integer $c$. Take $c := 1$: indeed $a = a \cdot 1$. Hence $a \mid a$. $\square$",
+                r"First rewrite the claim in if-then form: if $a$ is an integer and $a \ne 0$, then $a \mid a$. Let $a$ be a nonzero integer. By the definition of divisibility, $a \mid a$ means that $a \ne 0$ (which we assumed) and that $a = a \cdot c$ for some integer $c$. Take $c := 1$: indeed $a = a \cdot 1$. Hence $a \mid a$.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 1.2.0.2", 15)),
@@ -97,7 +97,7 @@ fn divisibility_and_primes() -> Vec<Block> {
             Some("Transitivity of divisibility"),
             r"Let $a$, $b$, $c$ be integers. If $a \mid b$ and $b \mid c$, then $a \mid c$.",
             Some(
-                r"Assume $a \mid b$ and $b \mid c$. The notation already tells us $a \ne 0$ and $b \ne 0$. Unfolding, there are integers $k$ and $\ell$ with $b = ak$ and $c = b\ell$. The goal $a \mid c$ means that we must find an integer $m$ with $c = am$. Substitute: $c = b\ell = (ak)\ell = a(k\ell)$. The product $k\ell$ of two integers is an integer (Notes Proposition 4.1.0.6, proved later in the notes). So with $m := k\ell$ we have $c = am$, and $a \mid c$. $\square$",
+                r"Assume $a \mid b$ and $b \mid c$. The notation already tells us $a \ne 0$ and $b \ne 0$. Unfolding, there are integers $k$ and $\ell$ with $b = ak$ and $c = b\ell$. The goal $a \mid c$ means that we must find an integer $m$ with $c = am$. Substitute: $c = b\ell = (ak)\ell = a(k\ell)$. The product $k\ell$ of two integers is an integer (Notes Proposition 4.1.0.6, proved later in the notes). So with $m := k\ell$ we have $c = am$, and $a \mid c$.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 1.2.0.3", 16)),
@@ -108,7 +108,7 @@ fn divisibility_and_primes() -> Vec<Block> {
             None,
             r"If $p$ is a prime and $p > 2$, then $p$ is odd.",
             Some(
-                r"Let $p$ be prime with $p > 2$. Every integer is even or odd (Notes Proposition 4.1.0.5), so it is enough to show that $p$ is not even. Suppose, for contradiction, that $p$ is even: $p = 2k$ for an integer $k$. Since $p > 0$ we have $k > 0$, and $p = k \cdot 2$ shows $k \mid p$. So $k$ is a positive divisor of the prime $p$, and therefore $k = 1$ or $k = p$. Case $k = 1$: then $p = 2$, contradicting $p > 2$. Case $k = p$: then $p = 2p$, hence $p = 0$ (see the hidden assumptions below), contradicting $p > 1$. Both cases are impossible, so $p$ is not even, and therefore $p$ is odd. $\square$",
+                r"Let $p$ be prime with $p > 2$. Every integer is even or odd (Notes Proposition 4.1.0.5), so it is enough to show that $p$ is not even. Suppose, for contradiction, that $p$ is even: $p = 2k$ for an integer $k$. Since $p > 0$ we have $k > 0$, and $p = k \cdot 2$ shows $k \mid p$. So $k$ is a positive divisor of the prime $p$, and therefore $k = 1$ or $k = p$. Case $k = 1$: then $p = 2$, contradicting $p > 2$. Case $k = p$: then $p = 2p$, hence $p = 0$ (see the hidden assumptions below), contradicting $p > 1$. Both cases are impossible, so $p$ is not even, and therefore $p$ is odd.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 1.2.0.4", 16)),
@@ -132,7 +132,7 @@ fn squares_and_roots() -> Vec<Block> {
             None,
             r"If $a$ is an odd integer, then $a^2$ is odd.",
             Some(
-                r"Let $a$ be odd, so $a = 2k + 1$ for an integer $k$. We must find an integer $\ell$ with $a^2 = 2\ell + 1$. Compute $a^2 = (2k + 1)^2 = 4k^2 + 4k + 1 = 2(2k^2 + 2k) + 1$. The number $2k^2 + 2k$ is an integer, because sums and products of integers are integers (Notes Corollary 4.1.0.7). With $\ell := 2k^2 + 2k$ we get $a^2 = 2\ell + 1$, so $a^2$ is odd. $\square$",
+                r"Let $a$ be odd, so $a = 2k + 1$ for an integer $k$. We must find an integer $\ell$ with $a^2 = 2\ell + 1$. Compute $a^2 = (2k + 1)^2 = 4k^2 + 4k + 1 = 2(2k^2 + 2k) + 1$. The number $2k^2 + 2k$ is an integer, because sums and products of integers are integers (Notes Corollary 4.1.0.7). With $\ell := 2k^2 + 2k$ we get $a^2 = 2\ell + 1$, so $a^2$ is odd.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 1.2.0.5", 17)),
@@ -142,7 +142,7 @@ fn squares_and_roots() -> Vec<Block> {
             None,
             r"Let $a$ and $b$ be real numbers with $0 < a < b$. Then $\sqrt{a} < \sqrt{b}$.",
             Some(
-                r"Because $a > 0$, the roots $\sqrt{a}$ and $\sqrt{b}$ are positive, so $\sqrt{b} + \sqrt{a} > 0$. Factor the difference of squares: $b - a = (\sqrt{b} - \sqrt{a})(\sqrt{b} + \sqrt{a})$. The left side is positive by hypothesis. Dividing by the positive number $\sqrt{b} + \sqrt{a}$ gives $\sqrt{b} - \sqrt{a} = \dfrac{b - a}{\sqrt{b} + \sqrt{a}} > 0$, that is, $\sqrt{a} < \sqrt{b}$. $\square$",
+                r"Because $a > 0$, the roots $\sqrt{a}$ and $\sqrt{b}$ are positive, so $\sqrt{b} + \sqrt{a} > 0$. Factor the difference of squares: $b - a = (\sqrt{b} - \sqrt{a})(\sqrt{b} + \sqrt{a})$. The left side is positive by hypothesis. Dividing by the positive number $\sqrt{b} + \sqrt{a}$ gives $\sqrt{b} - \sqrt{a} = \dfrac{b - a}{\sqrt{b} + \sqrt{a}} > 0$, that is, $\sqrt{a} < \sqrt{b}$.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 1.2.0.6", 18)),
@@ -161,7 +161,7 @@ fn iff_proposition() -> Vec<Block> {
             None,
             r"An integer $n$ is odd if and only if $n = 2\ell - 1$ for some integer $\ell$.",
             Some(
-                r"An “if and only if” claim is two implications, and each needs its own proof. ($\Rightarrow$) Assume $n$ is odd, so $n = 2k + 1$ for an integer $k$. We need $\ell$ with $n = 2\ell - 1$. Since $n = 2k + 2 - 1 = 2(k + 1) - 1$, the choice $\ell := k + 1$ works. ($\Leftarrow$) Assume $n = 2\ell - 1$ for an integer $\ell$. We need $k$ with $n = 2k + 1$. Since $n = 2\ell - 2 + 1 = 2(\ell - 1) + 1$, the choice $k := \ell - 1$ works. $\square$",
+                r"An “if and only if” claim is two implications, and each needs its own proof. ($\Rightarrow$) Assume $n$ is odd, so $n = 2k + 1$ for an integer $k$. We need $\ell$ with $n = 2\ell - 1$. Since $n = 2k + 2 - 1 = 2(k + 1) - 1$, the choice $\ell := k + 1$ works. ($\Leftarrow$) Assume $n = 2\ell - 1$ for an integer $\ell$. We need $k$ with $n = 2k + 1$. Since $n = 2\ell - 2 + 1 = 2(\ell - 1) + 1$, the choice $k := \ell - 1$ works.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 1.2.0.7", 18)),
@@ -184,7 +184,7 @@ fn absolute_value() -> Vec<Block> {
             None,
             r"Let $x$ and $y$ be real numbers. Then $|xy| = |x|\,|y|$.",
             Some(
-                r"Split by the signs of $x$ and $y$. Case 1, $x \ge 0$ and $y \ge 0$: then $xy \ge 0$, so $|xy| = xy = |x|\,|y|$. Case 2, $x < 0$ and $y < 0$: then $xy > 0$, so $|xy| = xy$, while $|x|\,|y| = (-x)(-y) = xy$. Case 3, one is non-negative and the other negative. Without loss of generality (see below) say $x \ge 0$ and $y < 0$. Then $|x|\,|y| = x \cdot (-y) = -xy$. For $|xy|$: if $x > 0$ then $xy < 0$, so $|xy| = -xy$; if $x = 0$ then $xy = 0$ and $|xy| = 0 = -xy$. Either way $|xy| = -xy = |x|\,|y|$. The three cases cover all sign patterns, so the claim holds. $\square$",
+                r"Split by the signs of $x$ and $y$. Case 1, $x \ge 0$ and $y \ge 0$: then $xy \ge 0$, so $|xy| = xy = |x|\,|y|$. Case 2, $x < 0$ and $y < 0$: then $xy > 0$, so $|xy| = xy$, while $|x|\,|y| = (-x)(-y) = xy$. Case 3, one is non-negative and the other negative. Without loss of generality (see below) say $x \ge 0$ and $y < 0$. Then $|x|\,|y| = x \cdot (-y) = -xy$. For $|xy|$: if $x > 0$ then $xy < 0$, so $|xy| = -xy$; if $x = 0$ then $xy = 0$ and $|xy| = 0 = -xy$. Either way $|xy| = -xy = |x|\,|y|$. The three cases cover all sign patterns, so the claim holds.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 1.2.1.1", 19)),
@@ -197,7 +197,7 @@ fn absolute_value() -> Vec<Block> {
             None,
             r"Let $x$ be a real number. Then $x^2 = |x|^2$.",
             Some(
-                r"If $x \ge 0$, then $|x| = x$, so $|x|^2 = x^2$. If $x < 0$, then $|x| = -x$, so $|x|^2 = (-x)^2 = x^2$. In both cases $|x|^2 = x^2$. $\square$",
+                r"If $x \ge 0$, then $|x| = x$, so $|x|^2 = x^2$. If $x < 0$, then $|x| = -x$, so $|x|^2 = (-x)^2 = x^2$. In both cases $|x|^2 = x^2$.",
             ),
         )
         .cite(Cite::item(SECTION, "Lemma 1.2.1.2", 20)),
@@ -210,7 +210,7 @@ fn absolute_value() -> Vec<Block> {
             Some("Triangle Inequality"),
             r"Let $x$ and $y$ be real numbers. Then $|x + y| \le |x| + |y|$.",
             Some(
-                r"First, $t \le |t|$ for every real $t$ (if $t \ge 0$ they are equal; if $t < 0$ then $t < 0 \le -t = |t|$). With $t = xy$ and Proposition 1.2.1.1, $xy \le |xy| = |x|\,|y|$. Now use Lemma 1.2.1.2 for $x + y$, $x$ and $y$: $$|x + y|^2 = (x + y)^2 = x^2 + 2xy + y^2 \le |x|^2 + 2|x|\,|y| + |y|^2 = (|x| + |y|)^2.$$ Put $A := |x + y|^2$ and $B := (|x| + |y|)^2$, so $0 \le A \le B$. Taking roots keeps the order: if $A < B$ and $A > 0$ this is Proposition 1.2.0.6, if $A = 0$ then $\sqrt{A} = 0 \le \sqrt{B}$, and if $A = B$ the roots agree (the proposition itself is strict, so these two easy cases are handled separately). Finally $\sqrt{t^2} = t$ for $t \ge 0$, and both $|x + y|$ and $|x| + |y|$ are non-negative, so $\sqrt{A} = |x + y|$ and $\sqrt{B} = |x| + |y|$. Hence $|x + y| \le |x| + |y|$. $\square$",
+                r"First, $t \le |t|$ for every real $t$ (if $t \ge 0$ they are equal; if $t < 0$ then $t < 0 \le -t = |t|$). With $t = xy$ and Proposition 1.2.1.1, $xy \le |xy| = |x|\,|y|$. Now use Lemma 1.2.1.2 for $x + y$, $x$ and $y$: $$|x + y|^2 = (x + y)^2 = x^2 + 2xy + y^2 \le |x|^2 + 2|x|\,|y| + |y|^2 = (|x| + |y|)^2.$$ Put $A := |x + y|^2$ and $B := (|x| + |y|)^2$, so $0 \le A \le B$. Taking roots keeps the order: if $A < B$ and $A > 0$ this is Proposition 1.2.0.6, if $A = 0$ then $\sqrt{A} = 0 \le \sqrt{B}$, and if $A = B$ the roots agree (the proposition itself is strict, so these two easy cases are handled separately). Finally $\sqrt{t^2} = t$ for $t \ge 0$, and both $|x + y|$ and $|x| + |y|$ are non-negative, so $\sqrt{A} = |x + y|$ and $\sqrt{B} = |x| + |y|$. Hence $|x + y| \le |x| + |y|$.",
             ),
         )
         .cite(Cite::item(SECTION, "Theorem 1.2.1.3", 20)),

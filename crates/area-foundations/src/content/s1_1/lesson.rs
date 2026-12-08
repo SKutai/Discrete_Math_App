@@ -53,7 +53,7 @@ fn numbers_and_order() -> Vec<Block> {
         .cite(Cite::item(SECTION, "Definition 1.1.0.1", 5)),
         Block::result(
             ResultKind::Proposition,
-            Some("Sum of integers (an axiom)"),
+            Some("Sum of integers"),
             r"Axiom: the sum of two integers is an integer.",
             None,
         )

@@ -181,24 +181,24 @@ test('home: five chapters with section links, counts and a Continue link that fo
   const summary = app.byTestId('progress-summary');
   await expect(summary.locator('strong')).toHaveCount(3);
   await expect(summary).toContainText('Lessons visited: 0');
-  await expect(app.byTestId('home-overall')).toContainText('0/');
+  await expect(app.byTestId('home-overall')).toContainText('0 of ');
 
-  const cont = app.byTestId('home-continue');
+  const cont = app.byTestId('home-start-link');
   await expect(cont).toHaveAttribute('href', `#/s/${ids[0]}`);
   await cont.click();
   await expect(app.byTestId('section-title')).toContainText(ids[0]);
   await app.page.locator('.brand').click();
-  await expect(app.byTestId('home-continue')).toHaveAttribute('href', `#/s/${ids[1]}`);
+  await expect(app.byTestId('home-start-link')).toHaveAttribute('href', `#/s/${ids[1]}`);
   await expect(app.byTestId(`home-section-${ids[0]}`).locator('.done')).toHaveText('✓');
   await expect(app.byTestId('progress-summary')).toContainText('Lessons visited: 1');
 
   // a gap: visit the third section only; Continue still names the first hole
   await app.page.locator(`.sidebar a[data-section="${ids[2]}"]`).click();
   await app.page.locator('.brand').click();
-  await expect(app.byTestId('home-continue')).toHaveAttribute('href', `#/s/${ids[1]}`);
+  await expect(app.byTestId('home-start-link')).toHaveAttribute('href', `#/s/${ids[1]}`);
   await app.page.locator(`.sidebar a[data-section="${ids[1]}"]`).click();
   await app.page.locator('.brand').click();
-  await expect(app.byTestId('home-continue')).toHaveAttribute('href', `#/s/${ids[3]}`);
+  await expect(app.byTestId('home-start-link')).toHaveAttribute('href', `#/s/${ids[3]}`);
   await app.screenshot('shell-home');
   await app.expectNoRawDollar();
 });
@@ -211,10 +211,10 @@ test('home: solved puzzles and answered practice show up in the section counts',
   await app.page.reload();
   await expect(app.byTestId('home-section-1.3').locator('.done')).toHaveText('✓');
   const counts = await app.byTestId('home-counts-1.3').innerText();
-  expect(counts).toMatch(/Puzzles 1\/\d+/);
-  expect(counts).toMatch(/Practice 1\/\d+/);
+  expect(counts).toMatch(/Puzzles 1 of \d+/);
+  expect(counts).toMatch(/Practice 1 of \d+/);
   // the neighbouring prefix is not counted
-  await expect(app.byTestId('home-counts-1.2')).toContainText(/Puzzles 0\/\d+|Puzzles –/);
+  await expect(app.byTestId('home-counts-1.2')).toContainText(/Puzzles 0 of \d+|Puzzles none/);
 });
 
 test('home: stale or foreign progress keys never count as solved items', async ({ freshApp: app }) => {
@@ -226,9 +226,9 @@ test('home: stale or foreign progress keys never count as solved items', async (
   });
   await app.page.reload();
   const counts = await app.byTestId('home-counts-1.3').innerText();
-  expect(counts).toMatch(/Puzzles 0\/\d+/);
-  expect(counts).toMatch(/Practice 0\/\d+/);
-  await expect(app.byTestId('home-overall')).toContainText(/0\/\d+ puzzles solved, 0\/\d+ practice sets done/);
+  expect(counts).toMatch(/Puzzles 0 of \d+/);
+  expect(counts).toMatch(/Practice 0 of \d+/);
+  await expect(app.byTestId('home-overall')).toContainText(/0 of \d+ puzzles solved, 0 of \d+ practice sets done/);
   // a done tick only exists for visited sections, and only those carry the aria-label
   await expect(app.byTestId('home-section-1.3').locator('.done')).toHaveAttribute('aria-label', 'visited');
   await expect(app.byTestId('home-section-1.2').locator('.done')).not.toHaveAttribute('aria-label', /.+/);

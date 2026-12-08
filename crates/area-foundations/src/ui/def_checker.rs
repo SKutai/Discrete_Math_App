@@ -567,7 +567,7 @@ fn compute_abs(x: i64) -> Outcome {
     let (branch, v) = abs_piecewise(x);
     let (cert, why) = match branch {
         AbsBranch::NonNegative => (
-            format!("{} ≥ 0, so |{}| = {} = {}", fmt(x), fmt(x), fmt(x), fmt(v)),
+            format!("{} ≥ 0, so |{}| = x = {}", fmt(x), fmt(x), fmt(v)),
             "The first case of the definition applies, so the value is x itself.".to_string(),
         ),
         AbsBranch::Negative => (

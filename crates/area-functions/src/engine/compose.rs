@@ -205,19 +205,19 @@ pub fn find_smallest(p: &Pattern) -> Option<(FnTable, FnTable)> {
 pub fn forbidden_by(p: &Pattern) -> Option<&'static str> {
     use Want::*;
     if p.gf_inj == Yes && p.f_inj == No {
-        Some("the proof of Proposition 5.2.0.6")
+        Some("Notes §5.2, the proof of Proposition 5.2.0.6 (pp. 111-112), which shows that f is 1-1 using only that g∘f is 1-1")
     } else if p.gf_surj == Yes && p.g_surj == No {
-        Some("Proposition 5.2.0.6 (second half)")
+        Some("Notes §5.2, the second claim of Proposition 5.2.0.6, which the notes leave as Exercise 5.2.1.3 (p. 114) and restate as Exercise 5.2.1.6 (p. 114); the argument for g onto needs only that g∘f is onto, since every c is g(f(a)) for some a")
     } else if p.f_surj == Yes && p.g_surj == Yes && p.gf_surj == No {
-        Some("Proposition 5.2.0.5")
+        Some("Notes §5.2, Proposition 5.2.0.5 (p. 111)")
     } else if p.f_inj == Yes && p.g_inj == Yes && p.gf_inj == No {
-        Some("Exercise 5.2.1.9")
+        Some("Notes §5.2, Exercise 5.2.1.9 (p. 115)")
     } else if p.g_inj == Yes && p.gf_surj == Yes && p.f_surj == No {
         // g injective and g∘f onto: every b has g(b) = g(f(a)) for some a, so b = f(a).
-        Some("the proof of Proposition 5.2.0.6 (g 1-1 and g∘f onto make f onto)")
+        Some("an argument of our own, not in the notes (our addition): if g is 1-1 and g∘f is onto, then each b in B has g(b) = g(f(a)) for some a, so b = f(a)")
     } else if p.f_surj == Yes && p.gf_inj == Yes && p.g_inj == No {
         // f onto and g∘f 1-1: g(f(a)) = g(f(a')) forces a = a', so g separates the points of B.
-        Some("the proof of Proposition 5.2.0.6 (f onto and g∘f 1-1 make g 1-1)")
+        Some("an argument of our own, not in the notes (our addition): if f is onto and g∘f is 1-1, then g(b) = g(b') with b = f(a) and b' = f(a') gives g(f(a)) = g(f(a')), so a = a' and b = b'")
     } else {
         None
     }
@@ -293,13 +293,13 @@ mod tests {
                     for (f, g) in pairs(na, nb, nc) {
                         let gf = compose(&f, &g).expect("composable");
                         if surj(&f) && surj(&g) {
-                            assert!(surj(&gf)); // Prop 5.2.0.5
+                            assert!(surj(&gf)); // Proposition 5.2.0.5
                         }
                         if inj(&f) && inj(&g) {
                             assert!(inj(&gf)); // Exercise 5.2.1.9
                         }
                         if classify(&gf).bijective {
-                            assert!(inj(&f) && surj(&g)); // Prop 5.2.0.6
+                            assert!(inj(&f) && surj(&g)); // Proposition 5.2.0.6
                         }
                     }
                 }

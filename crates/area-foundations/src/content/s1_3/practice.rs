@@ -228,9 +228,14 @@ fn gen_solvable_one(seed: u64) -> Question {
             signed_term(t, &q.to_string())
         )
     };
+    let primes_note = if p == q {
+        format!("(Let $p = q = {p}$, a prime.)")
+    } else {
+        format!("(Both ${p}$ and ${q}$ are prime.)")
+    };
     Question {
         prompt: format!(
-            r"Do integers $m, n$ exist with ${p} \cdot m + {q} \cdot n = 1$? (Both ${p}$ and ${q}$ are prime.)"
+            r"Do integers $m, n$ exist with ${p} \cdot m + {q} \cdot n = 1$? {primes_note}"
         ),
         kind: QuestionKind::TrueFalse { answer: p != q },
         explanation,
@@ -245,10 +250,15 @@ fn gen_possible_remainders(seed: u64) -> Question {
             r"Which remainders can occur when integers are divided by $n = {n}$? Type the set of all of them."
         ),
         kind: QuestionKind::SetAnswer { answer },
-        explanation: format!(
-            r"The condition $0 \le r < {n}$ allows exactly the integers from $0$ to ${}$, and each occurs (take $m = r$).",
-            n - 1
-        ),
+        explanation: if n == 1 {
+            r"The condition $0 \le r < 1$ allows only $r = 0$, and it occurs (take $m = 0$)."
+                .to_string()
+        } else {
+            format!(
+                r"The condition $0 \le r < {n}$ allows exactly the integers from $0$ to ${}$, and each occurs (take $m = r$).",
+                n - 1
+            )
+        },
     }
 }
 
@@ -269,6 +279,26 @@ mod tests {
             }
         }
         assert_eq!(gen_possible_remainders(0).texts().len(), 3);
+    }
+
+    #[test]
+    fn phrasing_special_cases() {
+        let mut saw_one = false;
+        let mut saw_same = false;
+        for seed in 0..400 {
+            let r = gen_possible_remainders(seed);
+            if r.prompt.contains("$n = 1$") {
+                saw_one = true;
+                assert!(r.explanation.contains("only $r = 0$"), "{seed}");
+                assert!(!r.explanation.contains("from $0$ to $0$"));
+            }
+            let c = gen_solvable_one(seed);
+            if c.prompt.contains("p = q") {
+                saw_same = true;
+                assert!(!c.prompt.contains("Both"), "{seed}");
+            }
+        }
+        assert!(saw_one && saw_same);
     }
 
     #[test]

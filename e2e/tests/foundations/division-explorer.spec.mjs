@@ -132,3 +132,17 @@ test('division explorer: Tab order is m, n, q′, r′, Check', async ({ app }) 
     await expect(app.byTestId(id)).toBeFocused();
   }
 });
+
+test('division explorer: huge m gets distinct symbolic tick labels, exact numbers in Why', async ({ app }) => {
+  await app.open(ROUTE);
+  await app.fill('div-a', '9223372036854775807');
+  await app.fill('div-b', '2');
+  await expect.poll(() => app.text('div-q')).toMatch(num('4611686018427387903'));
+  const labels = await app.page.evaluate(() => [...document.querySelectorAll('[data-testid="number-line"] text.tick-label')]
+    .map((t) => t.textContent));
+  expect(labels.length).toBeGreaterThan(1);
+  expect(new Set(labels).size).toBe(labels.length);
+  const why = app.byTestId('lab-division-explorer').locator('aside.why');
+  await expect(why).toContainText('9223372036854775807');
+  await app.expectClean();
+});

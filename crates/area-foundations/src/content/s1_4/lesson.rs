@@ -130,7 +130,7 @@ pub fn lesson() -> Vec<Block> {
         .cite(Cite::item(SECTION, "Remark 1.4.0.9", 31)),
         Block::example(
             Some("Two refutations by an existence proof"),
-            r"The claim “no integer above $100$ is composite” (Notes §1.4, 1.4.0.10, p. 31) is false, because the proof of Proposition 1.4.0.1 produces a composite one. Likewise, the claim that for all non-negative reals $a, b$ no real $C$ satisfies $\sqrt{a} + \sqrt{b} = C\sqrt{a+b}$ (Notes §1.4, 1.4.0.11, p. 32) is false: Proposition 1.4.0.2 gives such a $C$, for instance $a = 1$, $b = 0$, $C = 1$. This second claim is stronger than the plain negation of Proposition 1.4.0.2, which would say only that for some $a, b$ no $C$ exists; but the refutation works for both.",
+            r"The claim “no integer above $100$ is composite” (Notes §1.4, Prove or disprove 1.4.0.10, p. 31) is false, because the proof of Proposition 1.4.0.1 produces a composite one. Likewise, the claim that for all non-negative reals $a, b$ no real $C$ satisfies $\sqrt{a} + \sqrt{b} = C\sqrt{a+b}$ (Notes §1.4, Prove or disprove 1.4.0.11, p. 32) is false: Proposition 1.4.0.2 gives such a $C$, for instance $a = 1$, $b = 0$, $C = 1$. This second claim is stronger than the plain negation of Proposition 1.4.0.2, which would say only that for some $a, b$ no $C$ exists; but the refutation works for both.",
         )
         .cite(Cite::section(SECTION, 31)),
         Block::example(
