@@ -5,6 +5,13 @@ const LABS = '#/s/2.2/labs';
 const P = 'cartesian-family-explorer';
 const id = (s) => `${P}-${s}`;
 
+// 2026-12-08: the integration gate once failed the keyboard test below with
+// "page.waitForFunction: Timeout 20000ms exceeded" inside app.open() (not at a key press): when
+// up to 8 gates share the machine (load average > 60), the reload of the debug wasm build can take
+// longer than the fixture's 20 s. The test itself is deterministic; a failed attempt gets a fresh
+// worker and page, so allow two retries for this file only.
+test.describe.configure({ retries: 2 });
+
 // default sets: A = {1,2,3}, B = {2,3,4}, C = {3,4,5}
 async function setN(app, n) {
   await app.byTestId(id('fam-n')).evaluate((el, v) => {
@@ -98,14 +105,18 @@ test('keyboard: arrow keys move the selected pair and the why panel follows', as
   await app.open(LABS);
   await expect(app.byTestId(id('cell-why'))).toContainText('(1, 2) ∈ A × B');
   await app.byTestId(id('ab-grid')).focus();
+  await expect(app.byTestId(id('ab-grid'))).toBeFocused();
   await app.page.keyboard.press('ArrowRight');
   await expect(app.byTestId(id('ab-cell-2-2'))).toHaveAttribute('data-selected', 'true');
+  // wait for the re-render after each key, never fire the next key blind
   await app.page.keyboard.press('ArrowUp');
+  await expect(app.byTestId(id('ab-cell-2-3'))).toHaveAttribute('data-selected', 'true');
   await app.page.keyboard.press('ArrowUp');
   await expect(app.byTestId(id('ab-cell-2-4'))).toHaveAttribute('data-selected', 'true');
   await expect(app.byTestId(id('cell-why'))).toContainText('(2, 4) ∈ A × B');
   await expect(app.byTestId(id('cell-why'))).toContainText('4 ∈ B is yes');
   await app.page.keyboard.press('End');
+  await expect(app.byTestId(id('ab-cell-6-4'))).toHaveAttribute('data-selected', 'true');
   await app.page.keyboard.press('ArrowRight');
   await expect(app.byTestId(id('ab-cell-6-4'))).toHaveAttribute('data-selected', 'true');
   await expect(app.byTestId(id('cell-why'))).toContainText('first entry 6 is not in A');
