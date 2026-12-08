@@ -11,17 +11,19 @@
 use std::collections::BTreeSet;
 
 use dm_kit::lesson::ResultKind;
-use dm_kit::practice::{Grade, Question, QuestionKind};
+use dm_kit::practice::{parse_int, Grade, Question, QuestionKind};
 use dm_kit::puzzle::{Distractor, Puzzle, Step};
 use dm_kit::{Block, Cite, LabInfo, PracticeGen, Rng, SectionBundle};
 
 use crate::engine::{
-    check_partition, classes, relation_from_partition, same_partition, Partition,
+    check_partition, classes, relation_from_partition, same_partition, zn_add, zn_mul, Partition,
     PartitionViolation,
 };
 
 pub const SECTION: &str = "3.3";
 pub const LAB_RELATION_PARTITION: &str = "relation-partition";
+pub const LAB_PARTITION_CHECKER: &str = "partition-checker";
+pub const LAB_ZN_TABLES: &str = "zn-tables";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -31,11 +33,23 @@ pub fn section() -> SectionBundle {
         title: "Partitions",
         pages: (76, 79),
         lesson: lesson(),
-        labs: vec![LabInfo {
-            id: LAB_RELATION_PARTITION,
-            title: "Relation and partition",
-            description: r"Edit a relation on a small set and see whether it is an equivalence relation: if so, its classes appear as coloured blocks, and if not, the failing property is shown with a witness. In the other direction, move elements between blocks and watch the induced relation and its number of pairs $\sum_{A \in \Lambda} |A|^2$.",
-        }],
+        labs: vec![
+            LabInfo {
+                id: LAB_RELATION_PARTITION,
+                title: "Relation and partition",
+                description: r"Edit a relation on a small set and see whether it is an equivalence relation: if so, its classes appear as coloured blocks, and if not, the failing property is shown with a witness. In the other direction, move elements between blocks and watch the induced relation and its number of pairs $\sum_{A \in \Lambda} |A|^2$.",
+            },
+            LabInfo {
+                id: LAB_PARTITION_CHECKER,
+                title: "Partition checker",
+                description: r"Choose a set $S$ and type a collection $\Lambda$ of blocks. The checker tests the three conditions of the definition of a partition and names every violation: an empty block, a block that is not a subset of $S$ (with the element that sticks out), two blocks that overlap (with a shared element), and elements of $S$ that no block contains.",
+            },
+            LabInfo {
+                id: LAB_ZN_TABLES,
+                title: "Addition and multiplication tables",
+                description: r"The addition and multiplication tables of $\mathbb{Z}_n$ for $n \le 12$, with representatives $0, \dots, n-1$. In the multiplication table the nonzero classes whose product is $[0]$ (zero divisors, an extra, not in the notes) are highlighted. Click a cell to see its computation.",
+            },
+        ],
         puzzles: vec![classes_partition(), partition_equivalence()],
         practice: vec![
             PracticeGen {
@@ -52,6 +66,11 @@ pub fn section() -> SectionBundle {
                 id: "is-partition",
                 title: "Is it a partition?",
                 generate: gen_is_partition,
+            },
+            PracticeGen {
+                id: "zn-arithmetic",
+                title: "Arithmetic modulo n",
+                generate: gen_zn_arithmetic,
             },
         ],
     }
@@ -125,6 +144,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Example 3.3.0.5", 77)),
         Block::lab(LAB_RELATION_PARTITION),
+        Block::lab(LAB_PARTITION_CHECKER),
         Block::heading("Congruence classes"),
         Block::paragraph(
             r"For an integer $n > 0$, congruence modulo $n$ is an equivalence relation, so by Proposition 3.3.0.3 its classes, called congruence classes, partition $\mathbb{Z}$. The set $\mathbb{Z}_n$ of these classes is a partition of $\mathbb{Z}$ with exactly $n$ blocks, $[0]_n, \dots, [n-1]_n$.",
@@ -147,6 +167,7 @@ fn lesson() -> Vec<Block> {
             r"Multiplication of classes, $[a] \cdot [b] := [a \cdot b]$, is handled by the same method (fix representatives, write the differences as multiples of $n$, and show the products differ by a multiple of $n$); you can try it as a challenge. For example modulo $7$: $[3] + [5] = [8] = [1]$, and replacing $3$ by $10$ and $5$ by $-2$ gives $[10 + (-2)] = [8] = [1]$ again.",
         )
         .cite(Cite::section(SECTION, 78)),
+        Block::lab(LAB_ZN_TABLES),
         Block::heading("Common mistakes"),
         Block::pitfall(
             r"Having the blocks disjoint is not enough: they must also cover $S$. And covering is not enough: they must not overlap. A collection can fail either way, or have a block that sticks out of $S$.",
@@ -159,6 +180,7 @@ fn lesson() -> Vec<Block> {
         Block::practice("induced-partition"),
         Block::practice("induced-relation"),
         Block::practice("is-partition"),
+        Block::practice("zn-arithmetic"),
     ]
 }
 
@@ -835,6 +857,75 @@ fn gen_is_partition(seed: u64) -> Question {
     }
 }
 
+// ---------------------------------------------------------------- G3.4
+
+fn paren(x: i64) -> String {
+    if x < 0 {
+        format!("({x})")
+    } else {
+        x.to_string()
+    }
+}
+
+/// `(a, b, n, is_sum)`: `n` in `2..=12`, `a, b` in `-30..=30`; the raw result `a + b` or `a * b`
+/// leaves `0..n` in most seeds (and always when a negative is involved).
+fn zn_parts(seed: u64) -> (i64, i64, i64, bool) {
+    let mut rng = Rng::new(seed.wrapping_add(7000));
+    let n = rng.range(2, 12);
+    let is_sum = rng.coin();
+    let a = rng.range(-30, 30);
+    let b = rng.range(-30, 30);
+    (a, b, n, is_sum)
+}
+
+fn gen_zn_arithmetic(seed: u64) -> Question {
+    let (a, b, n, is_sum) = zn_parts(seed);
+    let (op_tex, raw, r) = if is_sum {
+        ("+", a + b, zn_add(a, b, n).unwrap_or(0))
+    } else {
+        (r"\cdot", a * b, zn_mul(a, b, n).unwrap_or(0))
+    };
+    let k = (raw - r) / n;
+    let explanation = format!(
+        r"By the definition of the operation, $[{a}]_{{{n}}} {op_tex} [{b}]_{{{n}}} = [{raw}]_{{{n}}}$ (Notes §3.3, Proposition 3.3.0.6, pp. 77-78). Since ${raw} = {} \cdot {n} + {r}$ with $0 \le {r} < {n}$, we get ${raw} \equiv {r} \mod {n}$, so the result is $[{r}]_{{{n}}}$.",
+        paren(k)
+    );
+    let ok_text = explanation.clone();
+    let prompt = format!(
+        r"In $\mathbb{{Z}}_{{{n}}}$ compute $[{a}] {op_tex} [{b}]$ (with $n = {n}$). The answer is a class $[r]$ with $0 \le r < {n}$. Type that one integer $r$.",
+    );
+    let mut q = Question::custom(prompt, r.to_string(), explanation, move |text| {
+        let x = match parse_int(text) {
+            Ok(x) => x,
+            Err(_) => return unreadable("Type a single integer, for example 4."),
+        };
+        let in_range = (0..n).contains(&x);
+        let same_class = (x as i128 - raw as i128).rem_euclid(n as i128) == 0;
+        if in_range && same_class {
+            return Grade {
+                correct: true,
+                feedback: format!("Correct. {ok_text}"),
+            };
+        }
+        let why = if same_class {
+            format!(
+                "{x} names the right class, but the answer must be the representative from $0$ to ${}$ (reduce modulo {n}), and {x} is outside that range.",
+                n - 1
+            )
+        } else {
+            format!("{x} is not in the class of {raw} modulo {n}.")
+        };
+        Grade {
+            correct: false,
+            feedback: format!("Not quite. {why} The answer is {r}. {ok_text}"),
+        }
+    });
+    if let QuestionKind::Custom { format_hint, .. } = &mut q.kind {
+        *format_hint = Some("Type one integer between 0 and n - 1.");
+    }
+    q
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1225,8 +1316,10 @@ mod tests {
         }
         let s = section();
         assert!(s.lab(LAB_RELATION_PARTITION).is_some());
+        assert!(s.lab(LAB_PARTITION_CHECKER).is_some());
+        assert!(s.lab(LAB_ZN_TABLES).is_some());
         assert_eq!(s.puzzles.len(), 2);
-        assert_eq!(s.practice.len(), 3);
+        assert_eq!(s.practice.len(), 4);
     }
 
     #[test]
@@ -1282,6 +1375,58 @@ mod tests {
             check_partition(4, &[vec![0, 1], vec![2, 3, 4]]).unwrap_err()[..],
             [PartitionViolation::NotSubset { elem: 4, .. }]
         ));
+    }
+
+    #[test]
+    fn g34_grades_zn_arithmetic_against_the_engine() {
+        let g = section()
+            .practice
+            .into_iter()
+            .find(|g| g.id == "zn-arithmetic")
+            .unwrap();
+        let (mut sums, mut prods, mut neg) = (0, 0, 0);
+        for seed in 0..400u64 {
+            let q = (g.generate)(seed);
+            let (a, b, n, is_sum) = zn_parts(seed);
+            assert!((2..=12).contains(&n) && (-30..=30).contains(&a) && (-30..=30).contains(&b));
+            let want = if is_sum {
+                zn_add(a, b, n)
+            } else {
+                zn_mul(a, b, n)
+            }
+            .unwrap();
+            assert!((0..n).contains(&want));
+            if is_sum {
+                sums += 1
+            } else {
+                prods += 1
+            }
+            if a < 0 || b < 0 {
+                neg += 1
+            }
+            assert!(q.grade_text(&want.to_string()).correct, "{seed}");
+            assert!(q.grade_text(&format!(" +{want} ")).correct, "{seed}");
+            // every other integer in a wide range is wrong; the right class outside 0..n gets a hint
+            for x in -40..=40i64 {
+                let gr = q.grade_text(&x.to_string());
+                assert_eq!(gr.correct, x == want, "{seed} {x}");
+                if !gr.correct {
+                    assert!(gr.feedback.starts_with("Not quite."));
+                    if (x - want).rem_euclid(n) == 0 {
+                        assert!(gr.feedback.contains("reduce modulo"), "{}", gr.feedback);
+                    }
+                }
+            }
+            for bad in ["", "abc", "1.5", "1e3", "99999999999999999999999999", "[3]"] {
+                let gr = q.grade_text(bad);
+                assert!(
+                    !gr.correct && gr.feedback.starts_with("Could not read"),
+                    "{bad}"
+                );
+            }
+            assert!(!q.prompt.contains("--"));
+        }
+        assert!(sums > 100 && prods > 100 && neg > 200);
     }
 
     #[test]
