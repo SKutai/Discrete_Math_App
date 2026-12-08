@@ -112,6 +112,13 @@ impl Family {
             Family::Quadratic { c } => format!("n^2 + n + {c}"),
         }
     }
+    /// The value expression with `v` substituted for the variable.
+    fn subst_tex(self, v: i64) -> String {
+        match self {
+            Family::Linear { a, b } => format!("{a} \\cdot {} + {b}", par(v)),
+            Family::Quadratic { c } => format!("{}^2 + {} + {c}", par(v), par(v)),
+        }
+    }
     fn statement(self) -> String {
         match self {
             Family::Linear { .. } => {
@@ -171,9 +178,8 @@ fn gen_find_counterexample(seed: u64) -> Question {
     };
     let x = fam.value(first);
     let expl = format!(
-        "The least counterexample is ${var} = {first}$: it meets the hypothesis ({hyp}) and ${} = {}$ with ${}$, so the conclusion fails. Any other value that meets the hypothesis and makes the number composite also works, so the answer is not unique.",
-        fam.value_tex().replace(var, &par(first)),
-        x,
+        "The least counterexample is ${var} = {first}$: it meets the hypothesis ({hyp}) and ${} = {}$, so the conclusion fails. Any other value that meets the hypothesis and makes the number composite also works, so the answer is not unique.",
+        fam.subst_tex(first),
         factor_tex(x)
     );
     let prompt = format!(
@@ -746,5 +752,71 @@ mod tests {
             .unwrap();
         assert!(q.grade_text("60").correct && q.grade_text("120").correct);
         assert!(!q.grade_text("30").correct);
+    }
+
+    #[test]
+    fn counterexample_explanation_shows_true_arithmetic() {
+        for seed in 0..200u64 {
+            let q = gen_find_counterexample(seed);
+            let e = &q.explanation;
+            let linear = e.contains("is $p = ");
+            let first: i64 = e
+                .split("is $")
+                .nth(1)
+                .unwrap()
+                .split('$')
+                .next()
+                .unwrap()
+                .split(" = ")
+                .nth(1)
+                .unwrap()
+                .parse()
+                .unwrap();
+            let (a, b, x) = if linear {
+                // recover a, b from the prompt "$a p + b$"
+                let body = q
+                    .prompt
+                    .split("number $")
+                    .nth(1)
+                    .unwrap()
+                    .split('$')
+                    .next()
+                    .unwrap();
+                let (l, r) = body.split_once("p + ").unwrap();
+                let a: i64 = l.parse().unwrap();
+                let b: i64 = r.parse().unwrap();
+                (a, b, a * first + b)
+            } else {
+                let body = q
+                    .prompt
+                    .split("number $")
+                    .nth(1)
+                    .unwrap()
+                    .split('$')
+                    .next()
+                    .unwrap();
+                let c: i64 = body.rsplit("+ ").next().unwrap().parse().unwrap();
+                (0, c, first * first + first + c)
+            };
+            let want = if linear {
+                format!("${a} \\cdot {first} + {b} = {x} = ")
+            } else {
+                format!("${first}^2 + {first} + {b} = {x} = ")
+            };
+            assert!(e.contains(&want), "seed {seed}: {e} lacks {want}");
+            assert!(!is_prime_i(x), "seed {seed}");
+            let tail = e.split(&want).nth(1).unwrap().split('$').next().unwrap();
+            let (f, g) = tail.split_once(" \\cdot ").unwrap();
+            let (f, g): (i64, i64) = (f.parse().unwrap(), g.parse().unwrap());
+            assert_eq!(f * g, x, "seed {seed}");
+            assert!(f > 1 && g > 1);
+            if linear {
+                assert!(e.contains("\\cdot"));
+            }
+        }
+    }
+
+    fn is_prime_i(n: i64) -> bool {
+        n >= 2 && (2..).take_while(|d| d * d <= n).all(|d| n % d != 0)
     }
 }
