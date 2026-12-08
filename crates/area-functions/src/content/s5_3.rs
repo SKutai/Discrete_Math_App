@@ -14,6 +14,7 @@ use super::s5_3_practice::{gen_alpha, gen_diagonal, gen_zigzag};
 pub const SECTION: &str = "5.3";
 pub const LAB_DIAGONAL: &str = "fn-diagonal";
 pub const LAB_ZIGZAG: &str = "fn-zigzag";
+pub const LAB_HOTEL: &str = "fn-hotel";
 pub const PZ_CANTOR: &str = "pz-5.3-cantor";
 pub const PZ_ALPHA: &str = "pz-5.3-alpha";
 pub const PZ_DIAGONAL: &str = "pz-5.3-diagonal";
@@ -33,6 +34,11 @@ pub fn section() -> SectionBundle {
         pages: (115, 121),
         lesson: lesson(),
         labs: vec![
+            LabInfo {
+                id: LAB_HOTEL,
+                title: "Hilbert's hotel",
+                description: r"Rooms $1, 2, 3, \dots$ are all full. Let one new guest or infinitely many arrive, see which rooms are free, and convert between $n$ and $\alpha(n)$ for the bijection $\alpha \colon \mathbb N \to \mathbb Z$.",
+            },
             LabInfo {
                 id: LAB_ZIGZAG,
                 title: "Zigzag walk",
@@ -81,7 +87,7 @@ fn lesson() -> Vec<Block> {
             r"The notes do not say which newcomer gets which odd room. Our choice: number the newcomers $k = 1, 2, 3, \dots$ and give newcomer $k$ room $2k - 1$. Then newcomer $1$ gets room $1$, newcomer $2$ gets room $3$, and every odd room is used exactly once.",
         )
         .our_addition(),
-        // TODO(lab): embed fn-hotel here when that lab exists.
+        Block::lab(LAB_HOTEL),
         // Block 2: same cardinality
         Block::definition(
             "Same cardinality",
@@ -788,6 +794,7 @@ mod tests {
             })
             .collect();
         for id in [
+            "fn-hotel",
             "fn-diagonal",
             "pz-5.3-cantor",
             "pz-5.3-alpha",
