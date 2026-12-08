@@ -18,7 +18,7 @@ pub(super) fn divisibility_transitive() -> Puzzle {
     Puzzle {
         id: "divisibility-transitive",
         title: "Divisibility is transitive",
-        claim: r"If $a \mid b$ and $b \mid c$, then $a \mid c$.",
+        claim: r"Let $a$, $b$, $c$ be integers. If $a \mid b$ and $b \mid c$, then $a \mid c$.",
         cite: Some(Cite::item(SECTION, "Proposition 1.2.0.3", 16)),
         steps: vec![
             Step {
@@ -144,7 +144,7 @@ pub(super) fn odd_squared_is_odd() -> Puzzle {
     Puzzle {
         id: "odd-squared-is-odd",
         title: "Odd squared is odd",
-        claim: r"If $a$ is an odd integer, then $a^2$ is odd.",
+        claim: r"Let $a$ be an integer. If $a$ is odd, then $a^2$ is odd.",
         cite: Some(Cite::item(SECTION, "Proposition 1.2.0.5", 17)),
         steps: vec![
             Step {
