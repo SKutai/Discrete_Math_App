@@ -246,7 +246,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Example 2.2.0.5", 57)),
         Block::example(
-            Some("Nested intervals shrinking to a point"),
+            Some("Nested intervals shrinking to a point (a variant)"),
             r"For $n \in \mathbb{N}^{+} := \{1, 2, 3, \dots\}$ let $J_n := [-\tfrac{1}{n}, \tfrac{1}{n}]$. Each interval lies inside the previous one, $J_{n+1} \subseteq J_n$, and $J_1 = [-1, 1]$, so $$\bigcup_{n \in \mathbb{N}^{+}} J_n = [-1, 1].$$ For the intersection we claim $\bigcap_{n} J_n = \{0\}$. First, $0 \in J_n$ for every $n$. Conversely suppose $x \neq 0$ lies in every $J_n$. Choose an integer $k$ with $k > 1/|x|$, which exists because the integers are unbounded. Then $1/k < |x|$, so $x \notin J_k$, a contradiction. Hence no nonzero number is in the intersection.",
         )
         .cite(Cite::item(SECTION, "Example 2.2.0.6", 57)),
@@ -266,6 +266,10 @@ fn lesson() -> Vec<Block> {
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 2.2.0.8", 57)),
+        Block::remark(
+            r"The proof moves the statement $x \in U$ inside the phrase “for all $\alpha \in \Lambda$”. That step needs at least one index, so we use the law for a family with $\Lambda \neq \emptyset$. With no indices the union is $\emptyset$ and its complement is $U$, but Definition 2.2.0.4 would let every object into an intersection over no sets, not only the elements of $U$; one then reads that intersection as $U$ by convention.",
+        )
+        .our_addition(),
         Block::result(
             ResultKind::Corollary,
             None,
@@ -291,7 +295,7 @@ fn lesson() -> Vec<Block> {
             None,
             r"Let $A$, $B$, $C$ be sets. Then $A \times (B \cap C) = (A \times B) \cap (A \times C)$.",
             Some(
-                r"Let $x \in A \times (B \cap C)$ and write $x = (a, z)$ with $a \in A$ and $z \in B \cap C$. The following lines are all equivalent. $$\begin{aligned} x \in A \times (B \cap C) &\Leftrightarrow (a \in A) \wedge (z \in B \cap C) \\ &\Leftrightarrow (a \in A) \wedge (z \in B) \wedge (z \in C) \\ &\Leftrightarrow [(a \in A) \wedge (z \in B)] \wedge [(a \in A) \wedge (z \in C)] \\ &\Leftrightarrow \big((a, z) \in A \times B\big) \wedge \big((a, z) \in A \times C\big) \\ &\Leftrightarrow x \in (A \times B) \cap (A \times C). \end{aligned}$$ The third line only repeats the statement $a \in A$, which changes nothing. Since every line is equivalent to the next, the two sets are equal.",
+                r"Every element of either side is an ordered pair, so let $x = (a, z)$ be an arbitrary pair. The following lines are all equivalent. $$\begin{aligned} (a, z) \in A \times (B \cap C) &\Leftrightarrow (a \in A) \wedge (z \in B \cap C) \\ &\Leftrightarrow (a \in A) \wedge (z \in B) \wedge (z \in C) \\ &\Leftrightarrow [(a \in A) \wedge (z \in B)] \wedge [(a \in A) \wedge (z \in C)] \\ &\Leftrightarrow \big((a, z) \in A \times B\big) \wedge \big((a, z) \in A \times C\big) \\ &\Leftrightarrow (a, z) \in (A \times B) \cap (A \times C). \end{aligned}$$ The third line only repeats the statement $a \in A$, which changes nothing. Since every line is equivalent to the next, the two sets are equal.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 2.2.0.12", 58)),
@@ -475,11 +479,11 @@ fn difference_meets_intersection() -> Puzzle {
 
 fn fallback_question() -> Question {
     Question {
-        prompt: r"Let $A = \{1, 2, 3\}$ and $B = \{3, 4\}$. Find $A \cup B$.".to_string(),
+        prompt: r"Let $A = \{1, 2, 5\}$ and $B = \{5, 6\}$. Find $A \cup B$.".to_string(),
         kind: QuestionKind::SetAnswer {
-            answer: [1, 2, 3, 4].into_iter().collect(),
+            answer: [1, 2, 5, 6].into_iter().collect(),
         },
-        explanation: r"The union contains everything that is in $A$ or in $B$: $\{1, 2, 3, 4\}$."
+        explanation: r"The union contains everything that is in $A$ or in $B$: $\{1, 2, 5, 6\}$."
             .to_string(),
     }
 }
@@ -498,7 +502,7 @@ fn gen_set_operation_value(seed: u64) -> Question {
         let mut rng = Rng::new(seed.wrapping_mul(7919).wrapping_add(attempt));
         let e = random_set_expr(&mut rng, &['A', 'B'], 2);
         let parts = subformulas(&e);
-        if parts.len() < 2 {
+        if parts.len() < 2 || vars(&e).len() < 2 || is_silly(&e) {
             continue;
         }
         let a = random_subset(&mut rng, 1, 10, 3, 6);
@@ -557,17 +561,17 @@ fn gen_set_operation_value(seed: u64) -> Question {
 /// Curated true identities (from the laws of §2.2 and the exercises' themes) and plausible false ones.
 const TRUE_PAIRS: &[(&str, &str)] = &[
     ("C - (A & B)", "(C - A) | (C - B)"),
-    ("A - (B | C)", "(A - B) & (A - C)"),
-    ("A | (A & B)", "A"),
-    ("B - (B - A)", "A & B"),
+    ("(A | B) - C", "(A - C) | (B - C)"),
+    ("A & (A | B)", "A"),
+    ("(A - B) | (A & B)", "A"),
     ("(A | B)'", "A' & B'"),
     ("(A & B)'", "A' | B'"),
-    ("(A - B) & (C - B)", "(A & C) - B"),
-    ("A & (B | C)", "(A & B) | (A & C)"),
-    ("C - (B - A)", "(A & C) | (C - B)"),
+    ("A - (B - C)", "(A - B) | (A & C)"),
+    ("A | (B & C)", "(A | B) & (A | C)"),
+    ("A - B", "A - (A & B)"),
     ("(A - B) & (A & B)", "∅"),
-    ("A - B", "A & B'"),
-    ("(A')'", "A"),
+    ("A' - B'", "B - A"),
+    ("(A - B) & (B - A)", "∅"),
 ];
 
 const FALSE_PAIRS: &[(&str, &str)] = &[
@@ -584,6 +588,15 @@ const FALSE_PAIRS: &[(&str, &str)] = &[
     ("A | (A & B)", "A & B"),
     ("B - (B - A)", "A"),
 ];
+
+/// An expression with a pointless node (`X ∪ X`, a double complement), too dull for a question.
+fn is_silly(e: &Expr) -> bool {
+    match e {
+        Expr::Const(_) | Expr::Var(_) => false,
+        Expr::Not(x) => matches!(**x, Expr::Not(_)) || is_silly(x),
+        Expr::Bin(_, x, y) => x == y || is_silly(x) || is_silly(y),
+    }
+}
 
 fn random_env(rng: &mut Rng, names: &[char]) -> SetEnv {
     let mut env = SetEnv::new(1..=3);
@@ -628,6 +641,9 @@ fn pick_pair(rng: &mut Rng) -> Option<(Expr, Expr)> {
         } else {
             wrong_law(rng, &lhs)
         };
+        if lhs == rhs || is_silly(&lhs) || is_silly(&rhs) {
+            return None;
+        }
         Some((lhs, rhs))
     }
 }
@@ -974,22 +990,43 @@ fn gen_product_size(seed: u64) -> Question {
     } else {
         (&av, &bv, ca, cb)
     };
+    let shown = |t: &str| {
+        if t == "{}" {
+            r"\varnothing".to_string()
+        } else {
+            t.replace('{', r"\{").replace('}', r"\}")
+        }
+    };
+    let listed = |t: &str| {
+        if t == "{}" {
+            0
+        } else {
+            t.matches(',').count() + 1
+        }
+    };
+    let has_repeat = listed(&ta) > ca || listed(&tb) > cb;
     let prompt = format!(
         "Let $A = {}$ and $B = {}$. How many elements does ${}$ have?",
-        av.to_tex(),
-        bv.to_tex(),
+        shown(&ta),
+        shown(&tb),
         if flip { r"B \times A" } else { r"A \times B" }
     );
-    let explanation = format!(
-        "Repeated entries in a roster count once, so the first factor is {} with {} element(s) and the second is {} with {} element(s). Each pair uses one element from each factor, so there are ${} \\cdot {} = {}$ pairs.",
-        format_args!("${}$", first.to_tex()),
-        fa,
-        format_args!("${}$", second.to_tex()),
-        fb,
-        fa,
-        fb,
-        size
-    );
+    let repeat_note = if has_repeat {
+        "A set lists each element once, so a repeated entry in a roster counts once. "
+    } else {
+        ""
+    };
+    let explanation = if size == 0 {
+        format!(
+            "{repeat_note}One factor is empty, so no pair can be formed and the product is empty: ${fa} \\cdot {fb} = 0$ pairs."
+        )
+    } else {
+        format!(
+            "{repeat_note}The first factor is ${}$ with {fa} element(s) and the second is ${}$ with {fb} element(s). Each pair uses one element from each factor, so there are ${fa} \\cdot {fb} = {size}$ pairs.",
+            first.to_tex(),
+            second.to_tex(),
+        )
+    };
     Question {
         prompt,
         kind: QuestionKind::Numeric { answer: size },

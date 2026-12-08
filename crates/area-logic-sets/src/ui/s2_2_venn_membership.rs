@@ -27,7 +27,7 @@ const PRESETS: [&str; 5] = [
     "C - (A & B) = (C - A) | (C - B)",
     "A - (B | C) = (A - B) | (A - C)",
     "(A | B)^U = A^U & B^U",
-    "A & (B | C) = (A & B) | (A & C)",
+    "A | (B & C) = (A | B) & (A | C)",
     "A <= A | B",
 ];
 
