@@ -9,7 +9,7 @@
 use dm_kit::puzzle::{Distractor, Puzzle, Step};
 use dm_kit::{Block, Cite, LabInfo, PracticeGen, ResultKind, SectionBundle};
 
-use super::s5_3_practice::{gen_alpha, gen_diagonal, gen_zigzag};
+use super::s5_3_practice::{gen_alpha, gen_cantor_b, gen_diagonal, gen_zigzag};
 
 pub const SECTION: &str = "5.3";
 pub const LAB_DIAGONAL: &str = "fn-diagonal";
@@ -25,6 +25,7 @@ pub const PZ_SUBSET: &str = "pz-5.3-subset";
 pub const PR_ALPHA: &str = "pr-5.3-alpha";
 pub const PR_ZIGZAG: &str = "pr-5.3-zigzag";
 pub const PR_DIAGONAL: &str = "pr-5.3-diagonal";
+pub const PR_CANTOR_B: &str = "pr-5.3-cantorB";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -72,6 +73,11 @@ pub fn section() -> SectionBundle {
                 id: PR_DIAGONAL,
                 title: "Build a missing number",
                 generate: gen_diagonal,
+            },
+            PracticeGen {
+                id: PR_CANTOR_B,
+                title: "The diagonal set of a map into the power set",
+                generate: gen_cantor_b,
             },
         ],
     }
