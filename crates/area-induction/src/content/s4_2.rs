@@ -713,7 +713,7 @@ fn flaw_question(claim: &str, steps: &[&str], broken: usize, explanation: &str) 
         .collect();
     Question {
         prompt: format!(
-            "The following argument is meant to prove: {claim} It contains one broken step. Which one?"
+            "The following argument is meant to prove: {claim} It contains a broken step. Which is the first step that does not hold up?"
         ),
         kind: QuestionKind::MultipleChoice {
             options,

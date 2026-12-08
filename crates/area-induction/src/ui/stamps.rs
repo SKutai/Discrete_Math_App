@@ -131,12 +131,23 @@ fn detail(md: &Model, n: u64) -> Detail {
         };
     };
     let pay = format!("{n} = {c}·{a} + {d}·{b}");
+    if n < md.start {
+        return Detail {
+            witness: format!("{pay} (a = {a}, b = {b})."),
+            arrow: None,
+            why: format!(
+                "{n} can be paid: {pay}. It lies before the base block {start}, …, {end}, so the induction does not use it: the claim \"every amount from {start} on\" starts at {start}.",
+                start = md.start,
+                end = md.end
+            ),
+        };
+    }
     if n <= md.end {
         return Detail {
             witness: format!("{pay} (a = {a}, b = {b})."),
             arrow: None,
             why: format!(
-                "{n} is in the base block {start}, …, {end} (or before it), so it is checked directly: {pay}. No earlier case is needed; this is one of the {d} base cases.",
+                "{n} is in the base block {start}, …, {end}, so it is checked directly: {pay}. No earlier case is needed; this is one of the {d} base cases.",
                 start = md.start,
                 end = md.end
             ),
