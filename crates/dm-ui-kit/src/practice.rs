@@ -30,7 +30,9 @@ pub fn PracticeWidget(
         let g = match &q.kind {
             QuestionKind::Numeric { .. }
             | QuestionKind::SetAnswer { .. }
-            | QuestionKind::ListAnswer { .. } => q.grade_text(&text.get_untracked()),
+            | QuestionKind::ListAnswer { .. }
+            | QuestionKind::TokenSet { .. }
+            | QuestionKind::Custom { .. } => q.grade_text(&text.get_untracked()),
             QuestionKind::MultipleChoice { .. } => match choice.get_untracked() {
                 Some(c) => q.grade(&Answer::Choice(c)),
                 None => Grade {
@@ -73,7 +75,9 @@ pub fn PracticeWidget(
         let input = match q.kind.clone() {
             QuestionKind::Numeric { .. }
             | QuestionKind::SetAnswer { .. }
-            | QuestionKind::ListAnswer { .. } => view! {
+            | QuestionKind::ListAnswer { .. }
+            | QuestionKind::TokenSet { .. }
+            | QuestionKind::Custom { .. } => view! {
                 <label class="typed">
                     <span class="hint">{q.format_hint().unwrap_or("")}</span>
                     <input

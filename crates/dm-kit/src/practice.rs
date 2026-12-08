@@ -6,6 +6,33 @@
 //! [`parse_int_set`], which never panic.
 
 use std::collections::BTreeSet;
+use std::fmt;
+use std::sync::Arc;
+
+/// A custom grading closure for typed answers. It receives the trimmed text
+/// and must not panic. Equality is pointer identity of the closure.
+#[derive(Clone)]
+pub struct Grader(pub Arc<dyn Fn(&str) -> Grade + Send + Sync>);
+
+impl Grader {
+    pub fn new(f: impl Fn(&str) -> Grade + Send + Sync + 'static) -> Self {
+        Grader(Arc::new(f))
+    }
+}
+
+impl fmt::Debug for Grader {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Grader(..)")
+    }
+}
+
+impl PartialEq for Grader {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for Grader {}
 
 /// What kind of answer a question expects, together with the correct answer.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,6 +62,19 @@ pub enum QuestionKind {
     ListAnswer {
         answer: Vec<i64>,
     },
+    /// Type free text, graded by a closure. `sample_answer` (rich text) is
+    /// one correct answer, shown after a wrong check; it must be non-empty
+    /// and must itself be accepted by the grader.
+    Custom {
+        grader: Grader,
+        sample_answer: String,
+        format_hint: Option<&'static str>,
+    },
+    /// Type a finite set of words/tokens: order and duplicates do not
+    /// matter; tokens are compared case-sensitively.
+    TokenSet {
+        answer: BTreeSet<String>,
+    },
 }
 
 /// A learner's answer.
@@ -46,6 +86,10 @@ pub enum Answer {
     Choices(BTreeSet<usize>),
     Set(BTreeSet<i64>),
     List(Vec<i64>),
+    /// Free text (for [`QuestionKind::Custom`]).
+    Text(String),
+    /// A set of tokens (for [`QuestionKind::TokenSet`]).
+    Tokens(BTreeSet<String>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,6 +110,24 @@ pub struct Grade {
 }
 
 impl Question {
+    /// A question graded by a closure over the typed text.
+    pub fn custom(
+        prompt: impl Into<String>,
+        sample_answer: impl Into<String>,
+        explanation: impl Into<String>,
+        f: impl Fn(&str) -> Grade + Send + Sync + 'static,
+    ) -> Self {
+        Question {
+            prompt: prompt.into(),
+            kind: QuestionKind::Custom {
+                grader: Grader::new(f),
+                sample_answer: sample_answer.into(),
+                format_hint: None,
+            },
+            explanation: explanation.into(),
+        }
+    }
+
     /// The correct answer, as an [`Answer`].
     pub fn correct_answer(&self) -> Answer {
         match &self.kind {
@@ -75,6 +137,8 @@ impl Question {
             QuestionKind::SelectMany { correct, .. } => Answer::Choices(correct.clone()),
             QuestionKind::SetAnswer { answer } => Answer::Set(answer.clone()),
             QuestionKind::ListAnswer { answer } => Answer::List(answer.clone()),
+            QuestionKind::Custom { sample_answer, .. } => Answer::Text(sample_answer.clone()),
+            QuestionKind::TokenSet { answer } => Answer::Tokens(answer.clone()),
         }
     }
 
@@ -102,11 +166,22 @@ impl Question {
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
+            QuestionKind::Custom { sample_answer, .. } => sample_answer.clone(),
+            QuestionKind::TokenSet { answer } => token_set_text(answer),
         }
     }
 
     /// Grades an answer. An answer of the wrong shape is simply incorrect.
     pub fn grade(&self, answer: &Answer) -> Grade {
+        if let QuestionKind::Custom { .. } = &self.kind {
+            return match answer {
+                Answer::Text(t) => self.grade_text(t),
+                _ => Grade {
+                    correct: false,
+                    feedback: "Type your answer as text.".to_string(),
+                },
+            };
+        }
         let correct = match (&self.kind, answer) {
             (QuestionKind::MultipleChoice { correct, .. }, Answer::Choice(c)) => c == correct,
             (QuestionKind::Numeric { answer }, Answer::Int(x)) => x == answer,
@@ -117,6 +192,7 @@ impl Question {
                 l.iter().copied().collect::<BTreeSet<_>>() == *answer
             }
             (QuestionKind::ListAnswer { answer }, Answer::List(l)) => l == answer,
+            (QuestionKind::TokenSet { answer }, Answer::Tokens(t)) => t == answer,
             _ => false,
         };
         let feedback = if correct {
@@ -135,10 +211,14 @@ impl Question {
     /// and grades it. A parse error is returned as an incorrect grade whose
     /// feedback explains the expected format.
     pub fn grade_text(&self, text: &str) -> Grade {
+        if let QuestionKind::Custom { grader, .. } = &self.kind {
+            return (grader.0)(text.trim());
+        }
         let parsed = match &self.kind {
             QuestionKind::Numeric { .. } => parse_int(text).map(Answer::Int),
             QuestionKind::SetAnswer { .. } => parse_int_set(text).map(Answer::Set),
             QuestionKind::ListAnswer { .. } => parse_int_list(text).map(Answer::List),
+            QuestionKind::TokenSet { .. } => parse_token_set(text).map(Answer::Tokens),
             _ => Err("This question is answered by choosing, not typing.".to_string()),
         };
         match parsed {
@@ -169,9 +249,53 @@ impl Question {
                 Some("Type a set of integers, e.g. {1, -2, 3}; {} is the empty set.")
             }
             QuestionKind::ListAnswer { .. } => Some("Type integers in order, e.g. 3, -1."),
+            QuestionKind::Custom { format_hint, .. } => *format_hint,
+            QuestionKind::TokenSet { .. } => {
+                Some("comma-separated, e.g. {a, b}; \u{2205} for empty")
+            }
             _ => None,
         }
     }
+}
+
+/// `{a, b}` sorted, or `∅` for the empty set.
+pub fn token_set_text(set: &BTreeSet<String>) -> String {
+    if set.is_empty() {
+        "\u{2205}".to_string()
+    } else {
+        format!(
+            "{{{}}}",
+            set.iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    }
+}
+
+/// Parses a set of tokens: optional surrounding braces, comma-separated,
+/// each token trimmed, empty tokens skipped, duplicates and order ignored.
+/// `{}`, `∅` and empty text give the empty set. Case-sensitive. Never panics.
+pub fn parse_token_set(text: &str) -> Result<BTreeSet<String>, String> {
+    let t = text.trim();
+    if t == "\u{2205}" {
+        return Ok(BTreeSet::new());
+    }
+    let starts = t.starts_with('{');
+    let ends = t.ends_with('}');
+    let inner = if starts && ends && t.len() >= 2 {
+        &t[1..t.len() - 1]
+    } else if starts != ends {
+        return Err("Unbalanced braces: expected { ... }.".to_string());
+    } else {
+        t
+    };
+    Ok(inner
+        .split(',')
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .map(str::to_string)
+        .collect())
 }
 
 /// `\{1, 2, 3\}` (TeX) or `\varnothing` for the empty set.
@@ -321,6 +445,85 @@ mod tests {
             assert!(question.grade(&question.correct_answer()).correct);
             assert!(!question.texts().is_empty());
         }
+    }
+
+    fn toks(v: &[&str]) -> BTreeSet<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn token_set_parsing_edge_cases() {
+        assert_eq!(parse_token_set(""), Ok(toks(&[])));
+        assert_eq!(parse_token_set("   "), Ok(toks(&[])));
+        assert_eq!(parse_token_set("{}"), Ok(toks(&[])));
+        assert_eq!(parse_token_set("\u{2205}"), Ok(toks(&[])));
+        assert_eq!(parse_token_set(" { a , b,a} "), Ok(toks(&["a", "b"])));
+        assert_eq!(parse_token_set("{,}"), Ok(toks(&[])));
+        assert_eq!(parse_token_set("b,a"), Ok(toks(&["a", "b"])));
+        assert_eq!(parse_token_set("{é, ∪, é}"), Ok(toks(&["é", "∪"])));
+        assert_eq!(parse_token_set("{A, a}"), Ok(toks(&["A", "a"])));
+        assert!(parse_token_set("{a, b").is_err());
+        assert!(parse_token_set("a}").is_err());
+        assert!(parse_token_set("{").is_err());
+        assert!(parse_token_set("}").is_err());
+        assert_eq!(token_set_text(&toks(&["b", "a"])), "{a, b}");
+        assert_eq!(token_set_text(&toks(&[])), "\u{2205}");
+    }
+
+    #[test]
+    fn token_set_question() {
+        let q = Question {
+            prompt: "p".into(),
+            kind: QuestionKind::TokenSet {
+                answer: toks(&["x", "y"]),
+            },
+            explanation: "e".into(),
+        };
+        assert!(q.grade_text("{y, x, y}").correct);
+        assert!(!q.grade_text("{x}").correct);
+        assert!(!q.grade_text("{X, y}").correct);
+        assert!(!q.grade_text("{x").correct);
+        assert!(q.grade(&q.correct_answer()).correct);
+        assert!(q.grade_text(&q.answer_text()).correct);
+        assert!(q.format_hint().is_some());
+        let empty = Question {
+            prompt: "p".into(),
+            kind: QuestionKind::TokenSet { answer: toks(&[]) },
+            explanation: "e".into(),
+        };
+        assert!(empty.grade_text("∅").correct);
+        assert!(empty.grade_text(&empty.answer_text()).correct);
+    }
+
+    #[test]
+    fn custom_grader() {
+        let allowed = vec!["red".to_string(), "blue".to_string()];
+        let q = Question::custom("p", "red", "because", move |t| {
+            let ok = allowed.iter().any(|a| a == t);
+            Grade {
+                correct: ok,
+                feedback: if ok {
+                    "yes".into()
+                } else {
+                    format!("{t} is not allowed")
+                },
+            }
+        });
+        assert!(q.grade_text("  blue ").correct);
+        let bad = q.grade_text("green");
+        assert!(!bad.correct);
+        assert_eq!(bad.feedback, "green is not allowed");
+        assert!(q.grade_text(&q.answer_text()).correct);
+        assert!(q.grade(&q.correct_answer()).correct);
+        assert!(!q.grade(&Answer::Int(1)).correct);
+        assert_eq!(q.clone(), q);
+        let other = Question::custom("p", "red", "because", |_| Grade {
+            correct: true,
+            feedback: String::new(),
+        });
+        assert_ne!(q, other);
+        assert_eq!(format!("{:?}", q.format_hint()), "None");
+        assert!(format!("{q:?}").contains("Grader(..)"));
     }
 
     #[test]
