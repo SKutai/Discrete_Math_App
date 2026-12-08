@@ -1,0 +1,346 @@
+# Discrete Math Lab: architecture and how to add things
+
+Read this before writing code. The reference section is Notes §1.3 in `crates/area-foundations`; every example below is taken from it. Where something does not exist yet it says `TODO (platform)`: ask for it (section 9), do not invent an API. When the compiler disagrees with this file, trust the compiler and the source (`~/.cargo/registry/src/` for third-party crates), then tell platform.
+
+## 1. Versions and crate layout
+
+| Tool | Version |
+|---|---|
+| rustc / edition | 1.100.0 / 2021, target `wasm32-unknown-unknown` installed |
+| leptos | 0.8.23 (feature `csr`, client-side rendering only) |
+| wasm-bindgen / js-sys / web-sys | 0.2.130 / 0.3.107 / 0.3.107 (web-sys features are listed once in the workspace `Cargo.toml`) |
+| wry / tao / muda (desktop) | 0.58.2 / 0.38.0 / 0.22.2 |
+| trunk | 0.21.14 (build and dev server; `data-wasm-opt` is deliberately not used, it would download binaryen) |
+| KaTeX | 0.19.1, vendored in `crates/dm-web/assets/katex` (no CDN at runtime) |
+| Playwright / node | 1.65.2 (pinned in `e2e/package-lock.json`) / node 26 |
+
+Workspace root: `/Users/seraiah/Projects/Discrete_Math/Discrete_Math_App` (main checkout). Leads work in `/Users/seraiah/Projects/Discrete_Math/worktrees/<role>` (branch `lead/<role>`); every command below works the same in a worktree. `.cargo/config.toml` sets `jobs = 2` because many builds run at once.
+
+| Crate / dir | Owner | What |
+|---|---|---|
+| `crates/dm-kit` | platform | Pure Rust model, no UI: `richtext`, `lesson` (blocks, `Cite`), `puzzle`, `practice`, `rng`, `registry` (`SectionBundle`) |
+| `crates/dm-ui-kit` | platform | Leptos widgets: `Math`, `RichText`, `LessonView`, `PuzzleWidget`, `PracticeWidget`, `LabFrame`, `WhyPanel`, `svg::NumberLine`, `Progress`, `parse_lab_int` |
+| `crates/dm-web` | platform | App shell (Trunk): hash routes, sidebar, section page with 4 tabs, home page, `style.css`, vendored KaTeX |
+| `crates/dm-desktop` | platform | wry/tao native window showing the web build; `DM_SMOKE=1` |
+| `crates/dm-catalog` | platform | Native tool over all areas: `routes`, `tex`, `check` |
+| `crates/area-foundations` | foundations | Notes §1.1-1.4 (§1.3 is the reference) |
+| `crates/area-logic-sets` | logic-sets | §1.5-1.6, §2.1-2.2 |
+| `crates/area-relations` | relations | §3.1-3.3 |
+| `crates/area-induction` | induction | §4.1-4.2 |
+| `crates/area-functions` | functions | §5.1-5.3 |
+| `e2e/` | platform (harness), each lead owns `e2e/tests/<area>/` | Playwright tests, TeX validation |
+| `scripts/` | platform | `check.sh`, `integrate.sh`, `dev.sh`, `build-app.sh` |
+
+Every area crate has the same shape (`crates/area-foundations` shown):
+
+```
+src/lib.rs            pub mod content; pub mod engine; #[cfg(feature="ui")] pub mod ui;
+                      pub use content::sections;  #[cfg(feature="ui")] pub use ui::lab_view;
+src/engine/           pure Rust, no UI dependency, exhaustively tested      (engine/division.rs)
+src/content/          lessons, puzzles, practice generators as dm-kit data  (content/s1_3.rs, content/mod.rs)
+src/ui/               Leptos lab views, only with feature `ui`              (ui/division.rs, ui/mod.rs)
+```
+
+Data flow: an area's `content::sections()` returns `Vec<SectionBundle>`. `dm-catalog` (native, no UI) and `dm-web` (wasm, areas built with feature `ui`) each keep their own list of the five areas (`crates/dm-catalog/src/lib.rs`, `crates/dm-web/src/registry.rs`); nobody adds an area crate tonight, so you normally never touch them. `dm-web` asks every area in turn for a lab view by id (`area_foundations::lab_view(id).or_else(...)`), so **lab ids are unique across the whole app**.
+
+## 2. Commands
+
+All paths absolute, no `cd` (`R=/Users/seraiah/Projects/Discrete_Math/Discrete_Math_App`, or your worktree instead of `$R`).
+
+| What | Command |
+|---|---|
+| Unit tests (fast, no web build needed) | `cargo test --workspace --manifest-path $R/Cargo.toml`; one crate: `cargo test -p area-foundations --manifest-path $R/Cargo.toml` |
+| Format (the gate checks it) | `cargo fmt --all --manifest-path $R/Cargo.toml` |
+| Lints (not in the gate; keep warning-free) | `cargo clippy --workspace --manifest-path $R/Cargo.toml` |
+| Registry check (embeds, ids, puzzles, generators, unbalanced `$`) | `cargo run -q -p dm-catalog --manifest-path $R/Cargo.toml -- check` (prints problems, exit 1) |
+| All routes / all TeX fragments (JSON lines) | `... -p dm-catalog ... -- routes` / `-- tex` |
+| Web build (debug) to `crates/dm-web/dist` | `trunk --config $R/crates/dm-web/Trunk.toml build` (add `--release` for the size-optimised build) |
+| **Gate** | `bash $R/scripts/check.sh` |
+| Dev server with live reload | `bash $R/scripts/dev.sh <port>` then open `http://127.0.0.1:<port>/` |
+| Desktop window | `cargo run -p dm-desktop --manifest-path $R/Cargo.toml` (needs a web build) |
+| Desktop smoke test | `DM_SMOKE=1 cargo run -q -p dm-desktop --manifest-path $R/Cargo.toml` |
+| The `.app` | `bash $R/scripts/build-app.sh` (prints the path: `target/bundle/Discrete Math Lab.app`) |
+| Merge into main | `bash /Users/seraiah/Projects/Discrete_Math/Discrete_Math_App/scripts/integrate.sh lead/<role>` |
+
+**Gate (`scripts/check.sh`)** runs from any directory, resolves the repo from its own location, and stops at the first failing stage. Each stage is timed. With a warm `target/` the whole gate takes about 25 s; a cold build takes several minutes (run it in the background or with Bash `timeout: 600000`).
+- a. `cargo fmt --all -- --check`
+- b. `cargo test --workspace`: unit tests plus the registry invariants of every area (`sections_are_valid` in each `content/mod.rs`)
+- c. `trunk build` (debug) into `crates/dm-web/dist`
+- d0/d. `npm ci` in `e2e/` if `node_modules` is missing, then every TeX fragment of every section is rendered with KaTeX (`throwOnError: true`); failures print the `where` (section, block, puzzle step, practice generator and seed)
+- e. Playwright (2 workers): writes `e2e/.routes.txt` from `dm-catalog routes`, opens every route (fails on any console error, page error or `.katex-error`, screenshots each), then runs every `e2e/tests/**/*.spec.mjs`
+
+**Dev server.** Each role has its own port block (platform 8110-8119, foundations 8120-8129, logic-sets 8130-8139, relations 8140-8149, induction 8150-8159, functions 8160-8169; see `/Users/seraiah/Projects/Discrete_Math/coordination/roles/`). `dev.sh` binds `127.0.0.1` only. Trunk prints a `localhost.` address; it still listens on 127.0.0.1. Stop the server when you are done. A running server rebuilds on file changes; wait for "success" in its log before testing.
+
+**Desktop.** `dm-desktop` reads the web build from disk at runtime: `$DM_DIST`, else `<exe>/../Resources/dist` (inside the `.app`), else `crates/dm-web/dist`; `DM_DEV_URL=http://127.0.0.1:<port>/` loads a dev server instead. `DM_SMOKE=1` opens the window on `#/s/1.3`, waits for the shell and typeset math, prints one line `SMOKE_OK {...}` or `SMOKE_FAIL {...}`, exits 0 or 1, and times out after 30 s. Do not use it from an unattended shell unless you must; the browser tests cover the same ground without a window.
+
+**Integrate (`scripts/integrate.sh lead/<role>`).**
+1. In your worktree: commit, `git -C <worktree> merge main`, resolve conflicts only in files you own (take `main`'s version of anyone else's), run `bash <worktree>/scripts/check.sh` until green.
+2. Run integrate.sh from the **main** checkout path. It takes the lock `coordination/locks/main.lock`, merges your branch into `main` with `--no-ff`, runs the gate there, pushes, releases the lock. It can take several minutes (the lock wait is up to 8 minutes plus the gate): run it with Bash `timeout: 600000` or in the background.
+3. Exit codes: **0** merged (a push failure prints a loud WARNING but still exits 0); **1** refused (bad usage, dirty tracked files in main, main not checked out, branch missing); **2** merge conflict (merge aborted, `main` untouched: merge `main` into your branch again and fix); **3** the gate failed on `main` (`main` is restored; fix on your branch, rerun check.sh); **4** lock timeout (retry in a few minutes; tell dm-orchestrator if it persists).
+4. Results are appended to `coordination/locks/integration.log`. Never merge or push `main` by hand.
+
+## 3. How to add a section
+
+A section is one `SectionBundle` (`crates/dm-kit/src/registry.rs`). Copy `crates/area-foundations/src/content/s1_3.rs`:
+
+```rust
+pub const SECTION: &str = "1.3";
+pub const LAB_DIVISION: &str = "division-explorer";
+
+pub fn section() -> SectionBundle {
+    SectionBundle {
+        id: SECTION,                       // "1.3": the route is #/s/1.3
+        chapter: 1,
+        chapter_title: "Fundamentals",     // identical for every section of the chapter (sidebar groups by chapter)
+        title: "Division Algorithm",       // as in the notes' table of contents
+        pages: (23, 26),                   // first and last printed page
+        lesson: lesson(),                  // Vec<Block>   (section 4)
+        labs: vec![LabInfo { id: LAB_DIVISION, title: "Division explorer", description: r"Pick integers $m$ and $n$ ..." }],
+        puzzles: vec![euclid_lemma(), coprime_product()],     // section 6
+        practice: vec![PracticeGen { id: "remainder", title: "Find the remainder", generate: gen_remainder }, /* ... */],  // section 7
+    }
+}
+```
+
+Register it in the area's `content/mod.rs` (`pub mod s1_3;` and one entry in the vector):
+
+```rust
+pub mod s1_3;
+pub fn sections() -> Vec<SectionBundle> {
+    vec![s1_3::section()]      // keep notes order; dm-web and dm-catalog sort by numeric section id anyway
+}
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn sections_are_valid() {
+        for s in super::sections() { assert!(s.problems().is_empty(), "{:?}", s.problems()); }
+    }
+}
+```
+
+A new section needs no change in `dm-web`, `dm-catalog`, the sidebar or the routes. It automatically gets four routes (`SectionBundle::routes`): `#/s/1.3` (Lesson), `#/s/1.3/labs`, `#/s/1.3/puzzles`, `#/s/1.3/practice`, plus a sidebar entry under its chapter, a "visited" tick, and the gate's route sweep. Placeholder sections (the other four areas still have one each) are replaced by changing the same `SectionBundle`; keep the id.
+
+`SectionBundle::problems()` (run by `sections_are_valid` and `dm-catalog check`) fails on: a lesson block embedding an unknown lab/puzzle/practice id; duplicate ids; a puzzle with unknown or forward dependencies or whose intended order is not accepted by its own checker; a generator whose own correct answer is graded wrong (checked for seeds 0..20); an unterminated `$`.
+
+## 4. How to write a lesson
+
+A lesson is `Vec<Block>`; a `Block` is a `BlockKind` plus an optional notes citation. Use the `const fn` constructors and `.cite(...)`:
+
+```rust
+Block::heading("The theorem"),
+Block::paragraph(r"Dividing one integer by another rarely comes out evenly. ...").cite(Cite::section(SECTION, 23)),
+Block::result(ResultKind::Theorem, Some("Division Algorithm"),
+    r"Let $m$ and $n$ be integers with $n > 0$. Then there are integers $q$ and $r$ with $0 \le r < n$ such that $m = n \cdot q + r$.",
+    None)                                                    // Some(r"...proof...") to show a proof
+    .cite(Cite::item(SECTION, "Theorem 1.3.0.1", 23)),
+Block::definition("Divisor (recall)", r"For integers $a$ and $b$ ...").cite(Cite::item("1.1", "Definition 1.1.0.5", 7)),
+Block::example(Some("Negative dividends"), r"For $m = -7$ and $n = 3$ we get ..."),   // None for no title
+Block::remark(r"..."), Block::pitfall(r"Many programming languages ... $-7 \,\%\, 3$ ..."),
+Block::display_math(r"m = n \cdot q + r"),                    // TeX without delimiters
+Block::lab(LAB_DIVISION), Block::puzzle("euclid-lemma"), Block::practice("remainder"),   // embed by id
+```
+
+Block kinds: `Heading`, `Paragraph`, `Definition{term, body}`, `Result{kind: Theorem|Proposition|Lemma|Corollary, name, statement, proof}`, `Example{title, body}`, `Remark`, `Pitfall`, `DisplayMath`, and the embeds `Lab`, `Puzzle`, `Practice` (the id must exist in the same section). Every `&'static str` field is rich text.
+
+**Citations.** `Cite::item("1.3", "Theorem 1.3.0.1", 23)` renders "Notes §1.3, Theorem 1.3.0.1 (p. 23)"; `Cite::section("1.3", 24)` renders "Notes §1.3 (p. 24)" for unnumbered text. Use the printed page (= PDF page). Put a citation on every definition and every numbered result; the first paragraph and remarks cite the section. A recalled item from another section cites that section (`Cite::item("1.1", ...)`). `TODO (platform)`: an "(our addition)" marker for blocks that go beyond the notes (K0).
+
+**Rich text** (every text field, puzzle step, question prompt, option, explanation):
+- `$...$` is inline math, `$$...$$` is display math (centered block). The TeX is passed to KaTeX untouched.
+- A literal dollar sign in prose is `\$`: `r"costs \$5"`. Inside a formula `\$` is KaTeX's dollar sign and does not close the formula.
+- An unterminated `$` is shown literally and reported by `problems()` ("unterminated $"); a stray `$` in prose means the gate fails, so escape it.
+- Prose is plain text: no HTML, no markdown (`**bold**` shows the asterisks). Curly quotes and symbols such as `“ ” ≤ ∈` are fine in prose and in math.
+- Display math (`$$...$$`) works inside paragraphs, examples and proofs. Do not use it in headings, puzzle steps or answer options (it breaks the line); put it in `Block::display_math`.
+
+**Rust strings.** Write TeX in raw strings, `r"..."`, so backslashes are not doubled. If the text contains a double quote use `r#"..."#`. Non-raw strings need `\\le` and `\\$`; avoid them. In `format!` the braces of TeX must be doubled even in a raw string (`r"\{{{}\}}"` prints `\{1, 2\}`) and `{{`/`}}` appear in every `\mathbb{{Z}}`: put the TeX in a plain raw string and splice only the numbers when you can (`format!(r"${m} = {n} \cdot {qs} + {r}$")` as in `identity()`).
+
+**KaTeX gotchas** (checked against 0.19.1). Defined: `\mid \nmid \le \ge \ne \equiv \pmod{n} \gcd \varnothing \emptyset \mathbb{Z} \N \implies \iff \therefore \square \lfloor \rfloor \dots \cdots \operatorname{...} \text{...}`, `aligned` inside `$$`. Not defined: `\lcm` (write `\operatorname{lcm}`), `\qed`, and `\begin{align}` in inline math (use `\begin{aligned}` or `$$`). `\newcommand` is accepted but does not carry over to other fragments, so spell everything out. Negative numbers in products need parentheses (`3 \cdot (-3)`), `-7 \,\%\, 3` needs `\%`. Words inside math go in `\text{...}`. The only authority is the gate's stage d (or `cargo run -q -p dm-catalog --manifest-path $R/Cargo.toml -- tex | node $R/e2e/validate-tex.mjs`, which needs `npm ci` in `e2e/` once).
+
+## 5. How to add a lab
+
+Four parts, in this order. Every lab: usable with mouse and keyboard, **never panics on any input**, shows *why* (witness or counterexample), has a browser test.
+
+**a. Engine** (`src/engine/<name>.rs`, no Leptos): total functions that return `Result`/`Option` instead of panicking, exact arithmetic (`i128` for intermediate values, `checked_*` for `i64`), and tests with edge cases and a brute-force comparison. From `engine/division.rs`:
+
+```rust
+pub fn divide(m: i64, n: i64) -> Result<(i64, i64), DivError> {
+    if n == 0 { return Err(DivError::ZeroDivisor); }
+    let q = m.checked_div_euclid(n).ok_or(DivError::Overflow)?;   // never Rust's `/` and `%`: they truncate toward zero
+    let r = m.checked_rem_euclid(n).ok_or(DivError::Overflow)?;
+    Ok((q, r))
+}
+// tests: 0, negatives, n = 1, m = ±n, i64::MIN / -1, and
+#[test]
+fn brute_force_agrees() {
+    for m in -60i64..=60 { for n in -12i64..=12 {
+        if n == 0 { continue; }
+        let r = (0..n.abs()).find(|r| (m - r) % n == 0).unwrap();     // the unique r found by search
+        assert_eq!(divide(m, n), Ok(((m - r) / n, r)), "m={m} n={n}");
+    } }
+}
+```
+
+Give the engine a function that returns the *reason* (`check_pair` returns the list of failed conditions; `bezout` returns the coefficients) so the UI can show the witness.
+
+**b. Describe the lab in the section** (`LabInfo` with a unique id, section 3) and embed it in the lesson with `Block::lab(id)`. Lab ids are unique across all areas: prefix when in doubt (`"sets-venn"`).
+
+**c. UI** (`src/ui/<name>.rs`, compiled only with feature `ui`). Wrap the lab in `LabFrame` (title, description, body) and end the results with a `WhyPanel`. Condensed from `ui/division.rs`:
+
+```rust
+use dm_ui_kit::svg::{NumberLine, Point, Span, Tick};
+use dm_ui_kit::{parse_lab_int, LabFrame, Math, WhyPanel};
+use leptos::prelude::*;
+
+#[component]
+pub fn DivisionExplorer() -> impl IntoView {
+    // Uncontrolled text inputs: set the signal in on:input, do NOT bind `prop:value`, or typing "-" gets wiped.
+    let m_text = RwSignal::new(String::from("17"));
+    let n_text = RwSignal::new(String::from("5"));
+    let outcome = Memo::new(move |_| compute(&m_text.get(), &n_text.get()));   // Outcome::Ok{..} | Outcome::Error(String)
+    let info = crate::content::s1_3::section().labs.into_iter().find(|l| l.id == LAB_DIVISION).expect("registered");
+    let results = move || match outcome.get() {
+        Outcome::Error(msg) => view! { <p class="lab-error" data-testid="div-error" role="alert">{msg}</p> }.into_any(),
+        Outcome::Ok { m, n, q, r } => view! {
+            <div class="lab-results">
+                <p>"quotient q = " <strong data-testid="div-q">{q}</strong>
+                   ", remainder r = " <strong data-testid="div-r">{r}</strong></p>
+                <Math tex=format!(r"{m} = {} \cdot {} + {r}", paren(n), paren(q)) display=true />
+                <NumberLine lo=lo hi=hi ticks=ticks spans=spans points=points testid="number-line" label="..." />
+                <WhyPanel><p>{why}</p></WhyPanel>
+            </div> }.into_any(),
+    };
+    view! {
+        <LabFrame info=info>
+            <div class="controls">
+                <label class="field"><span>"Dividend m"</span>
+                    <input type="text" inputmode="numeric" data-testid="div-a" value="17"
+                           on:input=move |ev| m_text.set(event_target_value(&ev)) /></label>
+                /* same for div-b */
+            </div>
+            {results}
+        </LabFrame>
+    }
+}
+```
+
+Rules for the UI: text inputs parse with `parse_lab_int` (accepts `+`, the Unicode minus, rejects junk) and show an error message instead of blocking input; every failure path renders a message, never `unwrap`/index/`expect` on user data (the `expect` above is on a compile-time fact); put the pure input-to-outcome function (`compute`) in the same file with a `#[cfg(test)]` test that feeds `""`, `"abc"`, `"1e3"`, huge numbers and the engine's extremes. Use `Math tex=...` for formulas and `dm_ui_kit::rich_text(&str)` / `<RichText text=... />` for prose with `$...$`. `NumberLine` takes exact `i128` values. Look at `crates/dm-web/style.css` for existing classes (`controls`, `field`, `lab-results`, `lab-error`, `lab-note`, `why`); for new CSS or widgets, request them (section 9).
+
+**d. Register the id** in the area's lab view function (`ui/mod.rs`); the app finds your lab through it, both in the lesson and on the Labs tab:
+
+```rust
+pub fn lab_view(id: &str) -> Option<AnyView> {
+    match id {
+        crate::content::s1_3::LAB_DIVISION => Some(view! { <division::DivisionExplorer /> }.into_any()),
+        _ => None,
+    }
+}
+```
+(`mod division;` at the top of `ui/mod.rs`.) A `LabInfo` without a view shows "This lab is coming soon." on the Labs tab and nothing in the lesson, so register the view in the same commit.
+
+**e. Test ids.** New labs name them `<lab-id>-<part>`: `division-explorer-input-m`, `division-explorer-q`, `division-explorer-error`, `division-explorer-why`. (The §1.3 lab predates the rule and keeps `div-a`, `div-b`, `div-q`, `div-r`, `div-identity`, `div-error`, `number-line`; its browser test depends on them.) Shell test ids already present: `sidebar`, `section-title`, `tab-lesson|labs|puzzles|practice`, `progress-summary`, `puzzle-<id>`, `puzzle-check`, `puzzle-result`, `practice-<id>`, `practice-input`, `practice-check`, `practice-new`, `practice-feedback`. `TODO (platform)`: `LabFrame` pass-through of `id`/`data-testid` and a `role="status"` verdict line (K0).
+
+## 6. How to add a puzzle
+
+A puzzle is "arrange the proof steps": the learner picks steps from a pool into an ordered list. Steps declare which steps they use (`after`), so any order that respects the dependencies is accepted, and distractors must be left out. Types are in `crates/dm-kit/src/puzzle.rs`; from `coprime_product()`:
+
+```rust
+Puzzle {
+    id: "coprime-product",                       // unique in the section; test id is puzzle-coprime-product
+    title: "Coprime divisors multiply",
+    claim: r"If $m, n$ have no common prime factor, $m \mid k$ and $n \mid k$, then $mn \mid k$.",
+    cite: Some(Cite::item(SECTION, "Proposition 1.3.0.6", 25)),
+    steps: vec![                                  // listed in ONE valid order
+        Step { id: "assume", text: r"Suppose $m \mid k$ and $n \mid k$, ...", after: &[] },
+        Step { id: "unfold", text: r"Write $k = mq$ and $k = nr$ with integers $q, r$.", after: &["assume"] },
+        Step { id: "bezout", text: r"As $\gcd(m, n) = 1$, ... $1 = sm + tn$.", after: &["assume"] },
+        Step { id: "times-k", text: r"Multiply by $k$: $k = ksm + ktn$.", after: &["bezout"] },
+        Step { id: "substitute", text: r"Use $k = nr$ ... $k = nrsm + mqtn$.", after: &["unfold", "times-k"] },
+        /* factor, conclude ... */
+    ],
+    distractors: vec![
+        Distractor { id: "ell-one", text: r"Take $\ell := sm + tn$.", why: r"$sm + tn = 1$, so this would claim $k = mn$." },
+    ],
+}
+```
+
+Rules: ids are unique across steps and distractors; `after` names earlier steps only (`problems()` rejects unknown or forward references and checks the intended order solves itself); give genuinely independent steps (`unfold` and `bezout` above) so there is more than one valid order, and add a test like `puzzles_accept_alternative_orders` that checks one alternative order and one wrong submission. Use 2-4 distractors that are *plausible mistakes* (a false inference, a misused hypothesis, a true but irrelevant statement); `why` explains the mistake and is shown after checking. The pool is shown in a fixed shuffled order (hash of the id), so listing order does not give the answer away.
+
+What the checker reports (`Puzzle::check(&[ids])`, never panics): per submitted step in submitted order `Correct`, `NeedsFirst(ids)` (in the proof but a step it uses is not earlier), or `DoesNotBelong` (distractor, unknown id, repeated step); then one `Missing` per proof step left out; `solved` is true only when every entry is `Correct`. The widget shows these messages, marks the puzzle solved in `Progress`, and exposes `puzzle-check` / `puzzle-result`.
+
+## 7. How to add a practice generator
+
+A generator is a pure `fn(seed: u64) -> Question`, listed as `PracticeGen { id, title, generate }`. The widget shows the question for seed 0 first (so a browser test sees a fixed question), then seed+1 for each "New question". Use `dm_kit::Rng` (splitmix64, identical on wasm and native): `range(lo, hi)`, `nonzero(lo, hi)`, `coin()`, `index(len)`, `pick(&slice)`, `shuffle(&mut slice)`. Derive everything from the seed; if two generators in a section would otherwise correlate, offset the seed (`seed.wrapping_add(1000)`).
+
+```rust
+fn gen_remainder(seed: u64) -> Question {
+    let (m, n) = pick_mn(seed);                       // Rng::new(seed).range(2, 12), ...
+    let (q, r) = divide(m, n).unwrap_or((0, 0));      // never unwrap on generated data without a fallback
+    Question {
+        prompt: format!(r"Apply the Division Algorithm to $m = {m}$ and $n = {n}$. What is the remainder $r$?"),
+        kind: QuestionKind::Numeric { answer: r },
+        explanation: format!("{}.", identity(m, n, q, r)),    // shown after checking: say WHY it is right
+    }
+}
+```
+
+Question kinds (`QuestionKind`): `MultipleChoice{options, correct}` (radio buttons; shuffle options and compute `correct` after shuffling, as `gen_valid_pair` does; options must be distinct), `TrueFalse{answer}`, `SelectMany{options, correct: BTreeSet<usize>}` (checkboxes), `Numeric{answer: i64}`, `SetAnswer{answer: BTreeSet<i64>}`, `ListAnswer{answer: Vec<i64>}`. Answer formats students type (parsers never panic, whitespace and a leading `+` allowed, the Unicode minus `−` accepted): `-3`; sets `{1, -2, 3}` or `1 2 3` (order and duplicates ignored, `{}` is the empty set); lists `3, -1` (order matters; commas, semicolons or spaces; optional `{}`, `()`, `[]`). The prompt must say which order to type things in (`"Type them in the order q, r"`). The widget shows `Question::format_hint()` above the box. A malformed answer is graded wrong with a message that explains the format; it never errors.
+
+Grading: `Question::grade(&Answer)` / `grade_text(&str)` returns `Grade{correct, feedback}`; the feedback says "Correct." or "Not quite. The answer is ..." followed by your `explanation`. Correct answers are recorded in `Progress` per generator.
+`TODO (platform)`: a custom exact grader (closure that accepts any valid witness, with a required `sample_answer`) and a set-of-tokens answer kind (`{}` and `∅` empty) are queued as item K0. Until they land, ask the question as one of the kinds above (for example `MultipleChoice` over candidate witnesses).
+
+**Invariants** (enforced by `SectionBundle::problems()` in your `sections_are_valid` test, `dm-catalog check` and the gate): for seeds 0..20, `q.grade(&q.correct_answer()).correct` holds, every TeX fragment of prompt, options, explanation and answer is balanced and rendered by KaTeX in stage d. Add your own test over many seeds as `generators_are_consistent` does (200 seeds, plus "four distinct options"). Generators must be total: no panic for any seed, including `u64::MAX`.
+
+## 8. How to add a browser test
+
+Create `e2e/tests/<area>/<name>.spec.mjs` (areas: `foundations`, `logic-sets`, `relations`, `induction`, `functions`; `platform` is the route sweep). Every `*.spec.mjs` below `e2e/tests/` is picked up by the gate. Copy the §1.3 one (`e2e/tests/foundations/division-explorer.spec.mjs`):
+
+```js
+import { test, expect } from '../../lib/fixtures.mjs';
+const ROUTE = '#/s/1.3/labs';
+
+test('division explorer: -7 divided by 3 gives q = -3, r = 2', async ({ app }) => {
+  await app.open(ROUTE);                                   // loads the app once per worker, then switches by hash
+  await app.fill('div-a', '-7');                           // by data-testid
+  await app.fill('div-b', '3');
+  await expect.poll(() => app.text('div-q')).toMatch(/(^|[^\d])-3(?!\d)/);   // app.text normalises the Unicode minus to "-"
+  await expect(app.byTestId('number-line')).toBeVisible();
+  await app.screenshot('division-explorer-neg7-by-3');     // -> e2e/screenshots/<name>.png
+});
+test('division explorer: b = 0 shows an error, no crash', async ({ app }) => {
+  await app.open(ROUTE); await app.fill('div-a', '7'); await app.fill('div-b', '0');
+  await expect(app.byTestId('div-error')).toBeVisible();
+  await app.expectClean();                                 // throws on console/page errors or .katex-error seen so far
+});
+```
+
+Cover per lab: a normal case with the exact displayed answer, an edge case (zero, negative, empty), junk input (`'abc'`, `''`, 23 digits) followed by recovery, and the "why" panel being visible. For puzzles and practice use the shell test ids (`puzzle-check`, `puzzle-result`, `practice-input`, `practice-check`, `practice-feedback`, `practice-new`). The first practice question is seed 0, so a test can type a wrong answer and assert the feedback starts with "Not quite"; to check a right answer, read the expected value from your engine's test or from the feedback text.
+
+The `app` fixture fails the test at the end on any console error, page error or `.katex-error` (opt out with `app.allowErrors = true`); `freshApp` gives a clean browser context with empty localStorage (progress tests). Screenshots go to `e2e/screenshots/` (gitignored); look at them (Read tool) after a UI change. Never hard-code a port: the harness serves `crates/dm-web/dist` on an OS-assigned port on 127.0.0.1 and passes it as `DM_E2E_BASE_URL`. A test needs a fresh web build: run `trunk --config $R/crates/dm-web/Trunk.toml build` first, then `npm --prefix $R/e2e exec -- playwright test --config $R/e2e/playwright.config.mjs tests/<area>` (needs `e2e/.routes.txt` only for the route sweep; the gate does all of it). More in `e2e/README.md`.
+
+## 9. Conventions
+
+- **Own words.** All app text is ours; mathematical statements are exact. Never paste the notes' prose, jokes or exercises (write new exercises of the same kind). The repo is public.
+- **Follow the notes' conventions per section** (see `planning/notes-map/*.md`): for example 0 is a natural number; `b | a` is written only for `b != 0`; the Division Algorithm is stated for `n > 0` with `0 <= r < n` (the lab's negative-divisor case is labelled an extension). Where the app must choose, it chooses what the notes choose. A wrong definition is worse than a missing feature.
+- **Citations**: `Notes §x.y, Definition x.y.z (p. N)` through `Cite::item`; numbered definitions and main results all carry one.
+- **Names**: use the notes' variable names in prose and labels (`m`, `n`, `q`, `r`); lab ids and puzzle ids are lowercase-kebab; section files `s<chapter>_<section>.rs`.
+- **Ownership**: edit only what you own (section 1). `Cargo.toml`/`Cargo.lock` at the root, `style.css`, and everything in `dm-kit`, `dm-ui-kit`, `dm-web`, `dm-desktop`, `scripts/` belong to platform. Need something? Write `/Users/seraiah/Projects/Discrete_Math/coordination/requests/<from>--platform--<slug>.md` (what you need, why, what you do meanwhile), then send Orchestrator 2 a one-line doorbell. Platform answers inside the file. Build a minimal private version in your area crate meanwhile and switch when the shared one lands.
+- **Commits**: small and often, on your branch, in your worktree; integrate after every finished item.
+
+Not built yet (`TODO (platform)`): custom practice grader and token-set answers, "(our addition)" lesson marker, `LabFrame` id/test-id pass-through, `FormulaInput`, `TruthGrid`, `VennSvg`, `ArrowDiagram`, digraph and grid widgets, glossary/search, dark mode check. Check the request files in `coordination/requests/` for their status before building private copies.
+
+## 10. Pitfalls
+
+- Rust `/` and `%` truncate toward zero: `-7 % 3 == -1`. Use `div_euclid`/`rem_euclid` (their `checked_` forms for `i64::MIN`).
+- Leptos 0.8 closures must be `Send + Sync`, so content must be `'static` data: `SectionBundle` strings are `&'static str`, the registry is a `static OnceLock` handing out `&'static SectionBundle`. Keep lab state in signals created inside the component.
+- Do not bind `prop:value` on text inputs that accept partial input (`-`, empty): it wipes what the user is typing. Use `on:input` plus an initial `value=` attribute.
+- Never `unwrap`/index/`as` on user input or generated data without a bound. Parse with `parse_lab_int` / `parse_int*`, handle `Err`, and test `""`, `"abc"`, `"1e3"`, 25 digits, `i64::MIN`.
+- `$` in prose must be `\$`; a stray one fails the gate. TeX in a `format!` needs doubled braces (see section 4). An unescaped `{`/`}` in a `format!` string is a compile error.
+- Every TeX fragment of every generator seed 0..20 is validated: a generator that produces `$--3$` or `$x = 5 \cdot -3$` fails stage d. Parenthesise negatives.
+- Lab ids are global; puzzle and practice ids are per section. Duplicate or unknown ids fail `problems()`.
+- `chapter_title` must be identical in every section of a chapter (the sidebar groups consecutive sections by chapter number).
+- A lab listed in `labs` but missing from `lab_view` is only a "coming soon" card: the gate will not tell you. Test the Labs tab.
+- The first practice question of every generator is seed 0 and the pool order of a puzzle is fixed: browser tests may rely on both; changing a generator's seed use changes what tests see.
+- `trunk build` writes `crates/dm-web/dist` (gitignored); the browser tests and the desktop app read it. After changing Rust or content, rebuild before running Playwright by hand. The gate always rebuilds.
+- Do not run `integrate.sh` from a dirty main checkout, and never edit files in the main checkout by hand; the gate may be running there.
+- Servers: only on 127.0.0.1 and only on your port block; stop every server and window you start. One zombie `trunk serve` holds the port and the build lock.
+- `cargo fmt --all` before every commit: stage a of the gate rejects unformatted code.
+- Known open issues in the skeleton: puzzle list focus is lost after Up/Down/Remove (the list re-renders); the §1.3 lab has no "try your own (q, r)" box yet (`check_pair` exists); `SectionPage` marks a lesson visited while rendering. Report others to platform as requests.
