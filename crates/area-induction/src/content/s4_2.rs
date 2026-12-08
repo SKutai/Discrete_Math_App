@@ -25,6 +25,7 @@ use crate::engine::stamps::{largest_impossible, represent};
 
 pub const SECTION: &str = "4.2";
 pub const LAB_STAMPS: &str = "stamps";
+pub const LAB_FACTOR_TREE: &str = "factor-tree";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -34,11 +35,18 @@ pub fn section() -> SectionBundle {
         title: "Strong induction",
         pages: (96, 104),
         lesson: lesson(),
-        labs: vec![LabInfo {
-            id: LAB_STAMPS,
-            title: "Stamp lab",
-            description: r"Pick two coprime stamp values $0 < c < d$. The lab finds the largest amount $F$ that cannot be paid as $ca + db$ with $a, b \ge 0$ (it equals $cd - c - d$), marks the base block $F + 1, \ldots, F + d$, and for any amount $n$ beyond the block shows the one earlier case $n - d$ that the strong step uses.",
-        }],
+        labs: vec![
+            LabInfo {
+                id: LAB_STAMPS,
+                title: "Stamp lab",
+                description: r"Pick two coprime stamp values $0 < c < d$. The lab finds the largest amount $F$ that cannot be paid as $ca + db$ with $a, b \ge 0$ (for $c \ge 2$ it equals $cd - c - d$; for $c = 1$ every amount can be paid), marks the base block $F + 1, \ldots, F + d$, and for any amount $n$ beyond the block shows the one earlier case $n - d$ that the strong step uses.",
+            },
+            LabInfo {
+                id: LAB_FACTOR_TREE,
+                title: "Factor tree",
+                description: r"Enter an integer $n$ with $2 \le n \le 10^9$ and split it yourself: pick a composite leaf $v$ and a divisor $a$ with $1 < a < v$, so that $v = a \cdot b$ with $2 \le a, b < v$. Every split is one use of the strong hypothesis (both factors are smaller than $v$). Whatever splits you choose, the leaves end up as the same multiset of primes.",
+            },
+        ],
         puzzles: vec![pc1(), pc2(), pc3(), pc4()],
         practice: vec![
             PracticeGen {
@@ -103,7 +111,7 @@ fn lesson() -> Vec<Block> {
             Some("Principle of strong induction"),
             r"Let $a, b \in \mathbb{N}$ with $b \ge a$, and let $P(n)$ be a statement defined for every integer $n \ge a$. Suppose (i) $P(a), P(a+1), \ldots, P(b)$ are all true (the base block), and (ii) for every integer $k \ge b$: if $P(j)$ is true for every $j$ with $a \le j \le k$, then $P(k+1)$ is true. Then $P(n)$ is true for every integer $n \ge a$.",
             Some(
-                r"This is one half of Theorem 4.2.0.2, which is proved below: strong induction follows from weak induction.",
+                r"It is proved below, as part of Theorem 4.2.0.2: strong induction follows from weak induction.",
             ),
         )
         .cite(Cite::item(SECTION, "Theorem 4.2.0.1", 97)),
@@ -131,7 +139,7 @@ fn lesson() -> Vec<Block> {
             Some("A recurrence with two base cases"),
             r"Let $g_1 = 3$, $g_2 = 5$ and $g_k = 3g_{k-1} - 2g_{k-2}$ for every $k \ge 3$. Then $g_n = 2^n + 1$ for every $n \ge 1$.",
             Some(
-                r"Strong induction on $n$, starting at $n = 1$. Base cases: $g_1 = 3 = 2^1 + 1$ and $g_2 = 5 = 2^2 + 1$. There are two of them because the recurrence looks back two places. Hypothesis: for some $k \ge 2$, $g_j = 2^j + 1$ for every $j$ with $1 \le j \le k$. Goal: $g_{k+1} = 2^{k+1} + 1$. Step: since $k + 1 \ge 3$ the recurrence applies, and the indices $k$ and $k - 1$ both lie in $[1, k]$, so the hypothesis can be used at both: $$\begin{aligned} g_{k+1} &= 3g_k - 2g_{k-1} \\ &= 3(2^k + 1) - 2(2^{k-1} + 1) \quad \text{(IH)} \\ &= 3 \cdot 2^k + 3 - 2^k - 2 = 2 \cdot 2^k + 1 = 2^{k+1} + 1. \end{aligned}$$ By strong induction $g_n = 2^n + 1$ for every $n \ge 1$. (Our reading: the recurrence is used only from $k \ge 3$ and the range of the hypothesis starts at $1$. At $k = 2$ the recurrence would need $g_0$ and would contradict the given $g_2 = 5$.)",
+                r"Strong induction on $n$, starting at $n = 1$. Base cases: $g_1 = 3 = 2^1 + 1$ and $g_2 = 5 = 2^2 + 1$. There are two of them because the recurrence looks back two places. Hypothesis: for some $k \ge 2$, $g_j = 2^j + 1$ for every $j$ with $1 \le j \le k$. Goal: $g_{k+1} = 2^{k+1} + 1$. Step: since $k + 1 \ge 3$ the recurrence applies, and the indices $k$ and $k - 1$ both lie in $[1, k]$, so the hypothesis can be used at both: $$\begin{aligned} g_{k+1} &= 3g_k - 2g_{k-1} \\ &= 3(2^k + 1) - 2(2^{k-1} + 1) \quad \text{(IH)} \\ &= 3 \cdot 2^k + 3 - 2^k - 2 = 2 \cdot 2^k + 1 = 2^{k+1} + 1. \end{aligned}$$ By strong induction $g_n = 2^n + 1$ for every $n \ge 1$. (Our reading: the recurrence is used only from $k \ge 3$ and the range of the hypothesis starts at $1$. At $k = 2$ the recurrence would refer to $g_0$, which is not defined; $g_2 = 5$ is given directly, not computed.)",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 4.2.0.3", 99)),
@@ -179,10 +187,11 @@ fn lesson() -> Vec<Block> {
             Some("Fundamental Theorem of Arithmetic"),
             r"Every integer $n > 1$ is either a prime or a product of primes, and this factorisation is unique up to the order of the factors: if $n = p_1^{\alpha_1} \cdots p_s^{\alpha_s} = q_1^{\beta_1} \cdots q_r^{\beta_r}$ with distinct primes $p_1, \ldots, p_s$, distinct primes $q_1, \ldots, q_r$ and all exponents $\ge 1$, then $r = s$ and, after renumbering, $q_i = p_i$ and $\beta_i = \alpha_i$ for each $i$.",
             Some(
-                r"Existence. Strong induction on $n$, starting at $2$. Base case: $2$ is prime. Hypothesis: for some $k \ge 2$, every $j$ with $2 \le j \le k$ is prime or a product of primes. Goal: $k + 1$ is prime or a product of primes. Step: if $k + 1$ is prime we are done. Otherwise it has a divisor strictly between $1$ and $k + 1$, so $k + 1 = a \cdot b$ with $2 \le a, b \le k$. Both factors lie in the range of the hypothesis, so each is prime or a product of primes (IH); multiplying, $k + 1 = a \cdot b$ is a product of primes. Uniqueness (strong induction on $n \ge 2$, in the same style). Hypothesis: every $m$ with $2 \le m < n$ has a factorisation that is unique up to order. Take two factorisations of $n$ as in the statement. Since $p_1 \mid n = q_1^{\beta_1} \cdots q_r^{\beta_r}$, Euclid's lemma gives $p_1 \mid q_j^{\beta_j}$ for some $j$, hence $p_1 \mid q_j$ and $p_1 = q_j$; renumber so that $j = 1$. Suppose $\alpha_1 > \beta_1$. Cancelling $p_1^{\beta_1}$ from both sides gives $p_1^{\alpha_1 - \beta_1} p_2^{\alpha_2} \cdots p_s^{\alpha_s} = q_2^{\beta_2} \cdots q_r^{\beta_r}$. The left side is divisible by $p_1$, so the right side is not $1$, and by Euclid's lemma $p_1 = q_i$ for some $i \ge 2$, which contradicts that the $q$'s are distinct. The case $\alpha_1 < \beta_1$ is symmetric, so $\alpha_1 = \beta_1$. Cancelling $p_1^{\alpha_1}$ leaves $m = n / p_1^{\alpha_1} < n$ with two factorisations that do not involve $p_1$. If $m = 1$ both products are empty (a product of one or more primes exceeds $1$), so $r = s = 1$. Otherwise $2 \le m < n$ and the hypothesis (IH) says the two factorisations agree up to order, hence so do those of $n$. (Our reading: the notes finish by “continuing the process”; we make it a strong induction on $n$. “Unique” means up to the order of the factors, since $12 = 2^2 \cdot 3 = 3 \cdot 2^2$.)",
+                r"Existence. Strong induction on $n$, starting at $2$. Base case: $2$ is prime. Hypothesis: for some $k \ge 2$, every $j$ with $2 \le j \le k$ is prime or a product of primes. Goal: $k + 1$ is prime or a product of primes. Step: if $k + 1$ is prime we are done. Otherwise it has a divisor strictly between $1$ and $k + 1$, so $k + 1 = a \cdot b$ with $2 \le a, b \le k$. Both factors lie in the range of the hypothesis, so each is prime or a product of primes (IH); multiplying, $k + 1 = a \cdot b$ is a product of primes. Uniqueness (strong induction on $n \ge 2$, in the same style). Base case: if $2 = p_1^{\alpha_1} \cdots p_s^{\alpha_s}$, each $p_i$ divides $2$, so $p_i = 2$; thus $s = 1$ and $2^{\alpha_1} = 2$ forces $\alpha_1 = 1$, so $2$ has only the factorisation $2^1$. Hypothesis: for some $k \ge 2$, every $m$ with $2 \le m \le k$ has a factorisation that is unique up to order. Goal: the same for $n = k + 1$. Take two factorisations of $n$ as in the statement. Since $p_1 \mid n = q_1^{\beta_1} \cdots q_r^{\beta_r}$, Euclid's lemma gives $p_1 \mid q_j^{\beta_j}$ for some $j$, hence $p_1 \mid q_j$ and $p_1 = q_j$; renumber so that $j = 1$. Suppose $\alpha_1 > \beta_1$. Cancelling $p_1^{\beta_1}$ from both sides gives $p_1^{\alpha_1 - \beta_1} p_2^{\alpha_2} \cdots p_s^{\alpha_s} = q_2^{\beta_2} \cdots q_r^{\beta_r}$. The left side is divisible by $p_1$, so the right side is not $1$, and by Euclid's lemma $p_1 = q_i$ for some $i \ge 2$, which contradicts that the $q$'s are distinct. The case $\alpha_1 < \beta_1$ is symmetric, so $\alpha_1 = \beta_1$. Cancelling $p_1^{\alpha_1}$ leaves $m = n / p_1^{\alpha_1} < n$ with two factorisations that do not involve $p_1$. If $m = 1$ both products are empty (a product of one or more primes exceeds $1$), so $r = s = 1$. Otherwise $2 \le m < n$ and the hypothesis (IH) says the two factorisations agree up to order, hence so do those of $n$. (Our reading: the notes finish by “continuing the process”; we make it a strong induction on $n$. “Unique” means up to the order of the factors, since $12 = 2^2 \cdot 3 = 3 \cdot 2^2$.)",
             ),
         )
         .cite(Cite::item(SECTION, "Theorem 4.2.0.6", 101)),
+        Block::lab(LAB_FACTOR_TREE),
         Block::puzzle("fta-existence"),
         Block::practice("prime-divisors"),
         Block::pitfall(
@@ -190,7 +199,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Corollary 4.2.0.7", 102)),
         Block::pitfall(
-            r"Three checks for a strong induction. (1) Count the base cases from the look-back: if the step for $k + 1$ uses the value at $k + 1 - L$ (the farthest index it reaches), the first $L$ values cannot come from the step and must be checked directly. The recurrence $g_k = 3g_{k-1} - 2g_{k-2}$ has $L = 2$; the stamp step $k + 1 = (k - 4) + 5$ has $L = 5$. (2) Check that every index you apply the hypothesis to is in range: write down the range of the hypothesis (for the stamps, $12 \le j \le k$) and verify from the assumed bound on $k$ that $k - 4$ lies in it (“since $k \ge 16$, $k - 4 \ge 12$”). (3) Never use a recurrence where it is undefined: $g_k = 3g_{k-1} - 2g_{k-2}$ is stated for $k \ge 3$, and using it at $k = 2$ would refer to $g_0$ and overwrite the given $g_2 = 5$. Try to find the broken step in each of the following arguments.",
+            r"Three checks for a strong induction. (1) Count the base cases from the look-back: if the step for $k + 1$ uses the value at $k + 1 - L$ (the farthest index it reaches), the first $L$ values cannot come from the step and must be checked directly. The recurrence $g_k = 3g_{k-1} - 2g_{k-2}$ has $L = 2$; the stamp step $k + 1 = (k - 4) + 5$ has $L = 5$. (2) Check that every index you apply the hypothesis to is in range: write down the range of the hypothesis (for the stamps, $12 \le j \le k$) and verify from the assumed bound on $k$ that $k - 4$ lies in it (“since $k \ge 16$, $k - 4 \ge 12$”). (3) Never use a recurrence where it is undefined: $g_k = 3g_{k-1} - 2g_{k-2}$ is stated for $k \ge 3$, and using it at $k = 2$ would refer to $g_0$, which is not defined. Try to find the broken step in each of the following arguments.",
         )
         .cite(Cite::section(SECTION, 100)),
         Block::practice("flaw-stamps-start"),
@@ -363,7 +372,7 @@ fn pc3() -> Puzzle {
             distractor(
                 "d2",
                 r"Since $k + 1 \ge 2$, the recurrence gives $g_{k+1} = 3g_k - 2g_{k-1}$.",
-                r"The recurrence is only defined from index $3$ on. At $k + 1 = 2$ it would refer to $g_0$ and contradict the given $g_2 = 5$.",
+                r"The recurrence is only defined from index $3$ on. At index $2$ it would refer to $g_0$, which is not defined. The step is fine here only because $k \ge 2$ gives $k + 1 \ge 3$, and that is the reason to give.",
             ),
         ],
     }
@@ -504,8 +513,14 @@ fn gen_nth_term(seed: u64) -> Question {
             answer: i64::try_from(answer).unwrap_or(0),
         },
         explanation: format!(
-            "Compute the terms one after the other: {}. Each term uses the two before it, which is why a proof about such a sequence needs two base cases and a hypothesis covering both $k$ and $k - 1$.",
-            lines.join("; ")
+            "Compute the terms one after the other: {}. {}",
+            lines.join("; "),
+            match (p, q) {
+                (0, 0) => "Here every term from $a_2$ on is $0$.",
+                (_, 0) => "Here the recurrence uses only $a_{n-1}$, but it starts at $n = 2$, so $a_1$ is given rather than computed from $a_0$.",
+                (0, _) => "Each term uses the term two places before it, which is why a proof about such a sequence needs two base cases and a hypothesis reaching back to $k - 1$.",
+                _ => "Each term uses the two before it, which is why a proof about such a sequence needs two base cases and a hypothesis covering both $k$ and $k - 1$.",
+            }
         ),
     }
 }
@@ -530,10 +545,14 @@ fn gen_base_cases(seed: u64) -> Question {
         kind: QuestionKind::Numeric {
             answer: i64::try_from(l).unwrap_or(1),
         },
-        explanation: format!(
-            r"To get $a_{{k+1}}$ the recurrence reaches back to $a_{{k+1-{l}}}$, the farthest term with a nonzero coefficient. The first ${l}$ values $a_0, \ldots, a_{{{}}}$ have no terms ${l}$ places earlier to be built from, so they must be checked by hand. Here $L = {l}$.",
-            l - 1
-        ),
+        explanation: if l == 1 {
+            r"To get $a_{k+1}$ the recurrence reaches back to $a_k$, one place. The first value $a_0$ has no term one place earlier to be built from, so it must be checked by hand. Here $L = 1$.".to_string()
+        } else {
+            format!(
+                r"To get $a_{{k+1}}$ the recurrence reaches back to $a_{{k+1-{l}}}$, the farthest term with a nonzero coefficient. The first ${l}$ values $a_0, \ldots, a_{{{}}}$ have no terms ${l}$ places earlier to be built from, so they must be checked by hand. Here $L = {l}$.",
+                l - 1
+            )
+        },
     }
 }
 
@@ -699,7 +718,7 @@ fn gen_strong_hypothesis(seed: u64) -> Question {
         ),
         kind: QuestionKind::MultipleChoice { options, correct },
         explanation: format!(
-            r"The step writes $k + 1 = (k + 1 - {d}) + {d}$, so it applies the hypothesis to the index $k + 1 - {d}$, which can be as small as ${s}$ (when $k = {top}$). The hypothesis must therefore cover every $j$ from the start ${s}$ up to $k$. The options that stop at $k - 1$ and $k$ miss the index $k + 1 - {d} \le k - 3$, and the one starting at ${top}$ leaves out the indices from ${s}$ to ${}$.",
+            r"The step writes $k + 1 = (k + 1 - {d}) + {d}$, so it applies the hypothesis to the index $k + 1 - {d}$, which can be as small as ${s}$ (when $k = {top}$). The hypothesis must therefore cover every $j$ from the start ${s}$ up to $k$. The options that only mention $k$, or only $k - 1$ and $k$, miss the index $k + 1 - {d} \le k - 3$, and the one starting at ${top}$ leaves out the indices from ${s}$ to ${}$.",
             top - 1
         ),
     }
@@ -769,7 +788,7 @@ fn gen_flaw_split(_seed: u64) -> Question {
             r"By strong induction the claim holds for every $n \ge 2$.",
         ],
         5,
-        r"Step 6 is broken (the faulty split was made in step 5). Neither factor lies in the range $2 \le j \le k$ of the hypothesis: $k + 1$ is the very number to be treated, and $1$ is below the start, so the hypothesis says nothing about either. The fix is to split $k + 1$ as $a \cdot b$ with $2 \le a, b \le k$ when $k + 1$ is not prime, which is where being composite is used.",
+        r"Step 6 is broken. Step 5 is a true equation, but it is useless: neither factor lies in the range $2 \le j \le k$ of the hypothesis: $k + 1$ is the very number to be treated, and $1$ is below the start, so the hypothesis says nothing about either. The fix is to split $k + 1$ as $a \cdot b$ with $2 \le a, b \le k$ when $k + 1$ is not prime, which is where being composite is used.",
     )
 }
 

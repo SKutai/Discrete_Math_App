@@ -16,7 +16,8 @@ use dm_kit::{Block, Cite, LabInfo, PracticeGen, ResultKind, Rng, SectionBundle};
 
 use crate::engine::eval::eval;
 use crate::engine::expr::{vars, Expr, Mode};
-use crate::engine::logic::{classify, equivalent, Class, Equivalence};
+use crate::engine::family::Role;
+use crate::engine::logic::{classify, equivalent, implication_family, Class, Equivalence};
 use crate::engine::parser::parse;
 use crate::engine::table::{rows, truth_table, RowOrder, TruthTable};
 
@@ -24,6 +25,8 @@ pub const SECTION: &str = "1.5";
 
 /// Lab id of the truth-table workbench.
 pub const LAB_TRUTH_TABLE: &str = "truth-table-workbench";
+/// Lab id of the equivalence checker and implication family view.
+pub const LAB_EQUIV: &str = "equivalence-implication-family";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -37,8 +40,13 @@ pub fn section() -> SectionBundle {
             id: LAB_TRUTH_TABLE,
             title: "Truth-table workbench",
             description: "Type a formula and watch its truth table appear column by column. Hover or focus a row to see why each value is what it is, or hide the answer column and fill it in yourself.",
+        },
+        LabInfo {
+            id: LAB_EQUIV,
+            title: "Equivalence checker and implication family",
+            description: "Type two formulas and see whether they have the same truth table; if not, the first row where they differ is shown with both values. Then type an implication and compare it with its converse, contrapositive, the notes' “negation” and its true negation: columns with equal values share a colour.",
         }],
-        puzzles: vec![distributive_law(), negate_parity()],
+        puzzles: vec![distributive_law(), negate_parity(), contrapositive_square()],
         practice: vec![
             PracticeGen {
                 id: "fill-table",
@@ -54,6 +62,16 @@ pub fn section() -> SectionBundle {
                 id: "classify",
                 title: "Tautology, contradiction or neither",
                 generate: gen_classify,
+            },
+            PracticeGen {
+                id: "implication-family",
+                title: "Converse, contrapositive and negation",
+                generate: gen_family_pick,
+            },
+            PracticeGen {
+                id: "sentence-kind",
+                title: "Statement, predicate or neither?",
+                generate: gen_sentence_kind,
             },
         ],
     }
@@ -169,6 +187,7 @@ fn lesson() -> Vec<Block> {
             None,
             r"“$x + 3 = 8$” is a predicate. Substituting $x = 5$ gives a true statement, substituting $x = 2$ gives a false one. In the same way, “It is larger than $10$” becomes a statement once “it” is replaced by a particular number.",
         ),
+        Block::practice("sentence-kind"),
         Block::heading("Truth values, compound statements, truth tables"),
         Block::paragraph(
             r"We name statements with capital Roman letters such as $X, Y$ or $P, Q, R$. Since a statement is either true or false, its truth value is T (true) or F (false). From single statements we build compound statements, and the aim is to compute the truth value of a compound statement from the truth values of its parts.",
@@ -301,6 +320,11 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::section(SECTION, 41)),
         Block::display_math(tbl("∼X ⇒ ∼Y", Standard)),
         Block::paragraph(
+            r"Compare any two formulas, and see all five relatives of an implication side by side, in the lab below.",
+        ),
+        Block::lab(LAB_EQUIV),
+        Block::practice("implication-family"),
+        Block::paragraph(
             r"Equivalent claims are useful because one may be easier to prove. A statement and its contrapositive stand or fall together, and the next two propositions are an example.",
         )
         .cite(Cite::section(SECTION, 40)),
@@ -322,6 +346,7 @@ fn lesson() -> Vec<Block> {
             r"Proposition 1.5.0.5 is the contrapositive of Proposition 1.5.0.4, so the two are logically equivalent. (That “not even” means odd is shown in Proposition 4.1.0.5; the notes return to the use of the contrapositive in Chapter 4.)",
         )
         .cite(Cite::section(SECTION, 40)),
+        Block::puzzle("square-even-contrapositive"),
         Block::heading("Negating compound statements"),
         Block::result(
             ResultKind::Proposition,
@@ -900,13 +925,322 @@ fn gen_classify(seed: u64) -> Question {
 }
 
 // ---------------------------------------------------------------------------
+// P1: puzzle 3, implication-family practice, sentence-kind practice
+// ---------------------------------------------------------------------------
+
+fn contrapositive_square() -> Puzzle {
+    Puzzle {
+        id: "square-even-contrapositive",
+        title: "If a² is even then a is even, by the contrapositive",
+        claim: r"For every integer $a$: if $a^2$ is even, then $a$ is even.",
+        cite: Some(Cite::item(SECTION, "Exercise 1.5.1.11", 43)),
+        steps: vec![
+            Step {
+                id: "goal",
+                text: r"We must prove: for an integer $a$, “$a^2$ is even” $\Rightarrow$ “$a$ is even”.",
+                after: &[],
+            },
+            Step {
+                id: "contra",
+                text: r"An implication has the same truth table as its contrapositive, so it is enough to prove “$a$ is not even” $\Rightarrow$ “$a^2$ is not even”.",
+                after: &["goal"],
+            },
+            Step {
+                id: "dichotomy",
+                text: r"Every integer is even or odd, and none is both, so for an integer “not even” means “odd” (Propositions 4.1.0.5 and 2.2.0.14, proved later in the notes).",
+                after: &["goal"],
+            },
+            Step {
+                id: "suppose",
+                text: r"Suppose $a$ is not even; by the previous remark, $a$ is odd.",
+                after: &["contra", "dichotomy"],
+            },
+            Step {
+                id: "square",
+                text: r"The square of an odd integer is odd (Proposition 1.2.0.5), so $a^2$ is odd.",
+                after: &["suppose"],
+            },
+            Step {
+                id: "not-even",
+                text: r"Since no integer is both odd and even, $a^2$ is not even.",
+                after: &["square", "dichotomy"],
+            },
+            Step {
+                id: "conclude",
+                text: r"The contrapositive is proved, so the original implication holds: if $a^2$ is even, then $a$ is even.",
+                after: &["not-even"],
+            },
+        ],
+        distractors: vec![
+            Distractor {
+                id: "converse",
+                text: r"Suppose $a$ is even, say $a = 2k$; then $a^2 = 4k^2 = 2(2k^2)$ is even.",
+                why: r"this proves “$a$ even $\Rightarrow$ $a^2$ even”, which is the converse of the statement we need. A converse does not have the truth table of the original, so proving it proves nothing here.",
+            },
+            Distractor {
+                id: "swap-negation",
+                text: r"The contrapositive of “$a^2$ even $\Rightarrow$ $a$ even” is “$a^2$ not even $\Rightarrow$ $a$ not even”.",
+                why: r"that statement negates both parts but keeps their order, so it is the notes' “negation” $\sim X \Rightarrow \sim Y$, which has the table of the converse. The contrapositive swaps the parts as well: “$a$ not even $\Rightarrow$ $a^2$ not even”.",
+            },
+        ],
+    }
+}
+
+/// A role-and-options description of a "which one is it?" question. Kept separate from the
+/// text so that a test can check the options with the engine.
+pub(crate) struct FamilyPick {
+    pub original: Expr,
+    pub role: Role,
+    pub options: Vec<Expr>,
+    pub correct: usize,
+}
+
+const FAMILY_X: [&str; 4] = ["{a}", "{b}", "{a} ∧ {b}", "{a} ∨ {b}"];
+const FAMILY_Y: [&str; 4] = ["{c}", "{b} ∨ {c}", "{c} ∧ {d}", "{d}"];
+
+fn fill_letters(template: &str, l: &[char; 4]) -> String {
+    template
+        .replace("{a}", &l[0].to_string())
+        .replace("{b}", &l[1].to_string())
+        .replace("{c}", &l[2].to_string())
+        .replace("{d}", &l[3].to_string())
+}
+
+pub(crate) fn family_pick(seed: u64) -> Option<FamilyPick> {
+    let mut rng = Rng::new(seed.wrapping_add(4000));
+    let sets = [
+        ['P', 'Q', 'R', 'S'],
+        ['K', 'L', 'M', 'N'],
+        ['A', 'B', 'C', 'D'],
+    ];
+    let letters = sets[rng.index(sets.len())];
+    let x = parse(
+        &fill_letters(FAMILY_X[rng.index(FAMILY_X.len())], &letters),
+        Mode::Logic,
+    )
+    .ok()?;
+    let y_template = FAMILY_Y[rng.index(FAMILY_Y.len())];
+    let y = parse(&fill_letters(y_template, &letters), Mode::Logic).ok()?;
+    let original = Expr::implies(x.clone(), y.clone());
+    let fam = implication_family(&original).ok()?;
+    let role = [
+        Role::Converse,
+        Role::Contrapositive,
+        Role::NotesNegation,
+        Role::TrueNegation,
+    ][rng.index(4)];
+    let target = match role {
+        Role::Converse => fam.converse.clone(),
+        Role::Contrapositive => fam.contrapositive.clone(),
+        Role::NotesNegation => fam.notes_negation.clone(),
+        _ => fam.true_negation.clone(),
+    };
+    // Distractors: the other relatives (only those that are NOT equivalent to the target,
+    // so there is one correct choice) and two plausible mis-writings.
+    let mut pool = vec![
+        fam.converse.clone(),
+        fam.contrapositive.clone(),
+        fam.notes_negation.clone(),
+        fam.true_negation.clone(),
+        Expr::implies(x.clone(), Expr::not(y.clone())),
+        Expr::implies(Expr::not(x.clone()), y.clone()),
+        Expr::or(Expr::not(x), y),
+    ];
+    rng.shuffle(&mut pool);
+    let mut options = vec![target.clone()];
+    for cand in pool {
+        if options.len() == 4 {
+            break;
+        }
+        let differs = matches!(equivalent(&cand, &target), Equivalence::Differ { .. });
+        let fresh = options.iter().all(|o| *o != cand && tex(o) != tex(&cand));
+        if differs && fresh {
+            options.push(cand);
+        }
+    }
+    if options.len() < 4 {
+        return None;
+    }
+    rng.shuffle(&mut options);
+    let correct = options.iter().position(|o| *o == target)?;
+    Some(FamilyPick {
+        original,
+        role,
+        options,
+        correct,
+    })
+}
+
+fn gen_family_pick(seed: u64) -> Question {
+    let Some(pk) = family_pick(seed) else {
+        return fallback_question();
+    };
+    let o = tex(&pk.original);
+    let (what, why) = match pk.role {
+        Role::Converse => (
+            "the converse".to_string(),
+            r"The converse swaps the two parts of the implication: $Y \Rightarrow X$. It is not equivalent to the original, but it has the same truth table as the notes' “negation” $\sim X \Rightarrow \sim Y$, which is why that statement is not among the choices.".to_string(),
+        ),
+        Role::Contrapositive => (
+            "the contrapositive".to_string(),
+            r"The contrapositive swaps the two parts and negates both: $\sim Y \Rightarrow \sim X$. It has the same truth table as the original, so the two are logically equivalent.".to_string(),
+        ),
+        Role::NotesNegation => (
+            r"the notes' “negation” (the statement many books call the inverse)".to_string(),
+            r"The notes' “negation” of $X \Rightarrow Y$ negates both parts and keeps their order: $\sim X \Rightarrow \sim Y$. It has the same truth table as the converse, so the converse is not among the choices. It is not the logical negation $\sim(X \Rightarrow Y)$.".to_string(),
+        ),
+        _ => (
+            r"the logical negation $\sim(X \Rightarrow Y)$, written without a leading $\sim$".to_string(),
+            r"The implication $X \Rightarrow Y$ is false only when $X$ is true and $Y$ is false, so its negation is true exactly then: $X \wedge \sim Y$.".to_string(),
+        ),
+    };
+    let correct_tex = pk.options.get(pk.correct).map(tex).unwrap_or_default();
+    Question {
+        prompt: format!("Here $X \\Rightarrow Y$ is ${o}$. Which statement is {what} of it?"),
+        kind: QuestionKind::MultipleChoice {
+            options: pk.options.iter().map(|e| format!("${}$", tex(e))).collect(),
+            correct: pk.correct,
+        },
+        explanation: format!("{why} Here it is ${correct_tex}$."),
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum SentenceKind {
+    Statement,
+    Predicate,
+    Question,
+    Command,
+    Opinion,
+    Nonsense,
+}
+
+const SENTENCE_KINDS: [(SentenceKind, &str); 6] = [
+    (SentenceKind::Statement, "A statement"),
+    (SentenceKind::Predicate, "A predicate"),
+    (SentenceKind::Question, "A question"),
+    (SentenceKind::Command, "A command"),
+    (SentenceKind::Opinion, "An opinion"),
+    (SentenceKind::Nonsense, "Nonsense"),
+];
+
+/// Curated sentences (TeX allowed in `$...$`); each belongs to exactly one kind.
+const SENTENCES: [(SentenceKind, &str); 32] = [
+    (
+        SentenceKind::Statement,
+        "The number $91$ is divisible by $7$.",
+    ),
+    (SentenceKind::Statement, "Every multiple of $6$ is even."),
+    (SentenceKind::Statement, "The number $51$ is prime."),
+    (
+        SentenceKind::Statement,
+        "The sum of two odd integers is odd.",
+    ),
+    (SentenceKind::Statement, "$0$ is a natural number."),
+    (SentenceKind::Statement, "$7 + 8 = 15$."),
+    (
+        SentenceKind::Statement,
+        "The square of every integer is nonnegative.",
+    ),
+    (
+        SentenceKind::Statement,
+        "There are exactly four primes below $10$.",
+    ),
+    (SentenceKind::Predicate, "$x^2 = 49$."),
+    (SentenceKind::Predicate, "$n$ is divisible by $5$."),
+    (SentenceKind::Predicate, "$y + 4 > 10$."),
+    (SentenceKind::Predicate, "$m$ is a prime number."),
+    (SentenceKind::Predicate, "$k$ lies between $3$ and $8$."),
+    (SentenceKind::Question, "Is $51$ a prime number?"),
+    (
+        SentenceKind::Question,
+        "How many even numbers lie between $1$ and $20$?",
+    ),
+    (SentenceKind::Question, "Which integers divide $24$?"),
+    (SentenceKind::Question, "Does $7$ divide $343$?"),
+    (SentenceKind::Command, "Factor $84$ into primes."),
+    (
+        SentenceKind::Command,
+        "Show that the sum of two even integers is even.",
+    ),
+    (SentenceKind::Command, "List the divisors of $30$."),
+    (
+        SentenceKind::Command,
+        "Draw the truth table of $P \\wedge Q$.",
+    ),
+    (
+        SentenceKind::Opinion,
+        "Truth tables are the most elegant tool in logic.",
+    ),
+    (
+        SentenceKind::Opinion,
+        "The number $7$ is luckier than $13$.",
+    ),
+    (
+        SentenceKind::Opinion,
+        "Proofs by contradiction are more satisfying than direct proofs.",
+    ),
+    (SentenceKind::Opinion, "Seven is a beautiful number."),
+    (
+        SentenceKind::Nonsense,
+        "Prime the over tabulates divisible.",
+    ),
+    (SentenceKind::Nonsense, "Blorp the zindle quarmly."),
+    (SentenceKind::Nonsense, "If seventeen then wherever and."),
+    (
+        SentenceKind::Nonsense,
+        "Therefore of both implies sideways.",
+    ),
+    (SentenceKind::Statement, "Every integer is even or odd."),
+    (SentenceKind::Predicate, "$z$ is an even integer."),
+    (
+        SentenceKind::Opinion,
+        "Mathematics is more fun on rainy days.",
+    ),
+];
+
+fn gen_sentence_kind(seed: u64) -> Question {
+    let mut rng = Rng::new(seed.wrapping_add(5000));
+    // Walk the bank in a seed-dependent order; consecutive seeds give different kinds.
+    let (kind, sentence) = SENTENCES[(seed as usize).wrapping_mul(7) % SENTENCES.len()];
+    let mut options: Vec<(SentenceKind, &str)> = SENTENCE_KINDS.to_vec();
+    rng.shuffle(&mut options);
+    let correct = options.iter().position(|(k, _)| *k == kind).unwrap_or(0);
+    let why = match kind {
+        SentenceKind::Statement => {
+            r"It is definitely true or definitely false (whichever it is, and whoever reads it), so it is a statement."
+        }
+        SentenceKind::Predicate => {
+            r"It contains a variable and becomes a statement as soon as a value is substituted for it, so it is a predicate, not yet a statement."
+        }
+        SentenceKind::Question => {
+            r"It asks something instead of asserting something, so it is neither true nor false."
+        }
+        SentenceKind::Command => r"It tells the reader to do something, so it has no truth value.",
+        SentenceKind::Opinion => {
+            r"Whether it holds depends on taste, so it is not definitely true or false."
+        }
+        SentenceKind::Nonsense => {
+            r"The words do not form a meaningful sentence, so there is nothing to be true or false."
+        }
+    };
+    Question {
+        prompt: format!("What kind of sentence is this? “{sentence}”"),
+        kind: QuestionKind::MultipleChoice {
+            options: options.iter().map(|(_, t)| t.to_string()).collect(),
+            correct,
+        },
+        explanation: why.to_string(),
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::engine::logic::implication_family;
 
     fn p(s: &str) -> Expr {
         parse(s, Mode::Logic).unwrap()
@@ -989,7 +1323,7 @@ mod tests {
 
     #[test]
     fn generators_are_consistent() {
-        let mut kinds = [BTreeSet::new(), BTreeSet::new(), BTreeSet::new()];
+        let mut kinds = vec![BTreeSet::new(); section().practice.len()];
         for seed in (0..200).chain([u64::MAX, u64::MAX - 1]) {
             for (i, g) in section().practice.into_iter().enumerate() {
                 let q = (g.generate)(seed);
@@ -1029,6 +1363,73 @@ mod tests {
             }
         }
         assert_eq!(seen.len(), 3);
+    }
+
+    #[test]
+    fn contrapositive_square_puzzle() {
+        let z = contrapositive_square();
+        assert_eq!(z.steps.len(), 7);
+        assert!(
+            z.check(&[
+                "goal",
+                "dichotomy",
+                "contra",
+                "suppose",
+                "square",
+                "not-even",
+                "conclude"
+            ])
+            .solved
+        );
+        assert!(!z.check(&["goal", "contra", "converse"]).solved);
+        assert!(
+            !z.check(&["goal", "contra", "suppose", "square", "not-even", "conclude"])
+                .solved
+        );
+    }
+
+    #[test]
+    fn family_pick_has_exactly_one_right_option() {
+        let mut roles = BTreeSet::new();
+        for seed in 0..400 {
+            let pk = family_pick(seed).expect("always builds");
+            let fam = implication_family(&pk.original).unwrap();
+            let target = &pk.options[pk.correct];
+            let expect = match pk.role {
+                Role::Converse => &fam.converse,
+                Role::Contrapositive => &fam.contrapositive,
+                Role::NotesNegation => &fam.notes_negation,
+                _ => &fam.true_negation,
+            };
+            assert_eq!(target, expect);
+            assert_eq!(pk.options.len(), 4);
+            roles.insert(pk.role.key());
+            // no other option has the same truth table as the right one
+            for (i, o) in pk.options.iter().enumerate() {
+                if i != pk.correct {
+                    assert!(
+                        matches!(equivalent(o, target), Equivalence::Differ { .. }),
+                        "seed {seed}"
+                    );
+                }
+            }
+        }
+        assert_eq!(roles.len(), 4);
+    }
+
+    #[test]
+    fn sentence_bank_covers_every_kind_and_every_sentence_is_reached() {
+        for (k, _) in SENTENCE_KINDS {
+            assert!(
+                SENTENCES.iter().filter(|(x, _)| *x == k).count() >= 4,
+                "{k:?}"
+            );
+        }
+        let seen: BTreeSet<String> = (0..64).map(|s| gen_sentence_kind(s).prompt).collect();
+        assert_eq!(seen.len(), SENTENCES.len());
+        for (_, t) in SENTENCES {
+            assert_eq!(t.matches('$').count() % 2, 0, "{t}");
+        }
     }
 
     #[test]

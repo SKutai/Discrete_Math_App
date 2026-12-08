@@ -2,6 +2,7 @@
 
 pub mod common;
 pub mod divalg;
+pub mod factor;
 pub mod numtheory;
 pub mod stamps;
 pub mod stepper;

@@ -30,7 +30,7 @@ pub fn section() -> SectionBundle {
         labs: vec![LabInfo {
             id: LAB_RELATION_EDITOR,
             title: "Relation editor",
-            description: r"Switch pairs on and off in a grid for a relation $R$ on $\{1, \dots, n\}$ (row $a$, column $b$ is on exactly when $aRb$) and see which of the four properties hold, with a witness for each one that fails.",
+            description: r"Switch pairs on and off in a grid for a relation $R$ on $\{1, \dots, n\}$ (row $a$, column $b$ is on exactly when $aRb$) and see which of the four properties hold, with a witness for each one that fails. A digraph view draws the same relation as arrows between dots, and a “Repair it” panel shows the smallest relation containing $R$ that has a chosen property (extra, not in the notes).",
         }],
         puzzles: vec![pow3_transitive(), pow3_antisymmetric()],
         practice: vec![
@@ -150,7 +150,7 @@ fn lesson() -> Vec<Block> {
             r"Reflexivity depends on the set $A$, not only on the listed pairs. The relation $\{(1, 1), (2, 2)\}$ is reflexive on $A = \{1, 2\}$ but not on $A = \{1, 2, 3\}$, where $3 \not\mathrel{R} 3$. Always know the set.",
         ),
         Block::pitfall(
-            r"Take “$a$ divides $b$” on $\mathbb{N}$. Since $b \mid a$ is only written for $b \ne 0$, we have $0 \nmid 0$, so this relation is not reflexive, even though $a \mid a$ holds for every $a \ne 0$.",
+            r"Take “$a$ divides $b$” on $\mathbb{N}$. Since $a \mid b$ is only written for $a \ne 0$, the statement $0 \mid 0$ is not defined, so $0$ is not related to itself and the relation is not reflexive, even though $a \mid a$ holds for every $a \ne 0$.",
         )
         .cite(Cite::item("1.1", "Definition 1.1.0.5", 7)),
         Block::heading("Practice"),

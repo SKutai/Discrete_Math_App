@@ -457,7 +457,7 @@ fn gen_gcd(seed: u64) -> Question {
             answer: i64::try_from(d).unwrap_or(1),
         },
         explanation: format!(
-            "Work with $|m|$ and $|n|$, since the gcd ignores signs. Euclid's algorithm gives {}; the last nonzero remainder is ${d}$. Working backwards gives ${d} = {} \\cdot {} + {} \\cdot {}$.",
+            "Work with $|m|$ and $|n|$, since the gcd ignores signs. Euclid's algorithm gives {}; the divisor in the last line, which divides exactly, is ${d}$. Working backwards gives ${d} = {} \\cdot {} + {} \\cdot {}$.",
             steps.join(", "),
             par(s),
             par(m),
@@ -647,12 +647,12 @@ fn gen_flaw_division(_seed: u64) -> Question {
         &[
             r"Fix $m$ and $n > 0$ and let $S = \{m - nx : x \in \mathbb{Z}\}$.",
             r"$S \ne \varnothing$ since $m = m - n \cdot 0 \in S$.",
-            r"By well-ordering, $S$ has a least element $r = m - nq$, so $m = nq + r$.",
+            r"By well-ordering, $S$ has a least element $r = m - nq$, a natural number, so $r \ge 0$ and $m = nq + r$.",
             r"If $r \ge n$, then $r - n = m - n(q + 1) \in S$ is smaller than $r$, a contradiction; so $r < n$.",
             r"Hence $0 \le r < n$ and $m = nq + r$.",
         ],
         2,
-        r"Step 3 is broken. $S$ is not a subset of $\mathbb{N}$: letting $x$ grow, $m - nx$ takes arbitrarily negative values, so $S$ has no least element and well-ordering does not apply. This is also why step 5 gets $0 \le r$ for free, which nothing justifies. The correct proof keeps only the values $m - nx \ge 0$ (and then needs a witness such as $x = -|m|$ for nonemptiness, since $m \in S$ only when $m \ge 0$).",
+        r"Step 3 is broken. $S$ is not a subset of $\mathbb{N}$: letting $x$ grow, $m - nx$ takes arbitrarily negative values, so $S$ has no least element and well-ordering does not apply. Step 3 is also where $r \ge 0$ slipped in; steps 4 and 5 only use what step 3 claimed. The correct proof keeps only the values $m - nx \ge 0$ (and then needs a witness such as $x = -|m|$ for nonemptiness, since $m \in S$ only when $m \ge 0$).",
     )
 }
 

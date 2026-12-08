@@ -23,6 +23,7 @@ use crate::engine::sets::{check_relation, eval_set, SetEnv, Verdict};
 
 pub const SECTION: &str = "2.2";
 pub const LAB_VENN: &str = "venn-membership-checker";
+pub const LAB_CARTESIAN: &str = "cartesian-family-explorer";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -32,14 +33,23 @@ pub fn section() -> SectionBundle {
         title: "Set operations",
         pages: (54, 62),
         lesson: lesson(),
-        labs: vec![LabInfo {
-            id: LAB_VENN,
-            title: "Venn and membership-table identity checker",
-            description: r"Type a statement such as $C - (A \cap B) = (C - A) \cup (C - B)$ or $A \subseteq B \cup C$ about the sets $A$, $B$, $C$. The lab shades both sides on a Venn diagram, fills in the membership table row by row, and either confirms the statement for all sets or hands you a concrete counterexample.",
-        }],
+        labs: vec![
+            LabInfo {
+                id: LAB_VENN,
+                title: "Venn and membership-table identity checker",
+                description: r"Type a statement such as $C - (A \cap B) = (C - A) \cup (C - B)$ or $A \subseteq B \cup C$ about the sets $A$, $B$, $C$. The lab shades both sides on a Venn diagram, fills in the membership table row by row, and either confirms the statement for all sets or hands you a concrete counterexample.",
+            },
+            LabInfo {
+                id: LAB_CARTESIAN,
+                title: "Cartesian grid and indexed family explorer",
+                description: r"Toggle the elements of $A$, $B$, $C \subseteq \{1, \dots, 6\}$ and watch $A \times B$ appear as cells of a grid, compare $A \times (B \cap C)$ with $(A \times B) \cap (A \times C)$, and see how $A \times B$ differs from $B \times A$. A second pane takes a family such as $M_k = k\mathbb{N}$ and a point $x$ and names an index that puts $x$ in the union, or one that keeps it out of the intersection.",
+            },
+        ],
         puzzles: vec![
             difference_of_intersection(),
             difference_meets_intersection(),
+            product_over_intersection(),
+            even_meets_odd(),
         ],
         practice: vec![
             PracticeGen {
@@ -61,6 +71,16 @@ pub fn section() -> SectionBundle {
                 id: "product-size",
                 title: "Size of a Cartesian product",
                 generate: gen_product_size,
+            },
+            PracticeGen {
+                id: "indexed-family-membership",
+                title: "Membership in an indexed union or intersection",
+                generate: gen_indexed_membership,
+            },
+            PracticeGen {
+                id: "refute-set-implication",
+                title: "Refute a set implication",
+                generate: gen_refute_implication,
             },
         ],
     }
@@ -341,10 +361,13 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::item(SECTION, "Definition 2.2.0.7", 57)),
         Block::heading("Try it yourself"),
         Block::lab(LAB_VENN),
+        Block::lab(LAB_CARTESIAN),
         Block::practice("set-operation-value"),
         Block::practice("identity-or-counterexample"),
         Block::practice("product-list"),
         Block::practice("product-size"),
+        Block::practice("indexed-family-membership"),
+        Block::practice("refute-set-implication"),
     ]
 }
 
@@ -1035,6 +1058,479 @@ fn gen_product_size(seed: u64) -> Question {
 }
 
 // ---------------------------------------------------------------------------
+// Puzzles 3 and 4 (P1)
+// ---------------------------------------------------------------------------
+
+fn product_over_intersection() -> Puzzle {
+    Puzzle {
+        id: "product-over-intersection",
+        title: "A product over an intersection",
+        claim: r"For all sets $A, B, C$ we have $A \times (B \cap C) = (A \times B) \cap (A \times C)$.",
+        cite: Some(Cite::item(SECTION, "Proposition 2.2.0.12", 58)),
+        steps: vec![
+            Step {
+                id: "plan",
+                text: r"Every step below will be an equivalence, so one chain of equivalences shows that the two sets have exactly the same elements.",
+                after: &[],
+            },
+            Step {
+                id: "write-pair",
+                text: r"An element of $A \times (B \cap C)$ is an ordered pair, so write it as $(a, z)$ with $a \in A$ and $z \in B \cap C$.",
+                after: &["plan"],
+            },
+            Step {
+                id: "split",
+                text: r"Being in $B \cap C$ means being in both sets, so the condition becomes $(a \in A) \wedge (z \in B) \wedge (z \in C)$.",
+                after: &["write-pair"],
+            },
+            Step {
+                id: "repeat",
+                text: r"Use $P \equiv P \wedge P$ for the statement $a \in A$ and regroup: $[(a \in A) \wedge (z \in B)] \wedge [(a \in A) \wedge (z \in C)]$.",
+                after: &["split"],
+            },
+            Step {
+                id: "recognise",
+                text: r"The first bracket says $(a, z) \in A \times B$ and the second says $(a, z) \in A \times C$.",
+                after: &["repeat"],
+            },
+            Step {
+                id: "combine",
+                text: r"Both statements hold together exactly when $(a, z) \in (A \times B) \cap (A \times C)$.",
+                after: &["recognise"],
+            },
+            Step {
+                id: "conclude",
+                text: r"Each line was equivalent to the one before, so the chain also runs backwards: the two sets have the same elements and are equal.",
+                after: &["combine"],
+            },
+        ],
+        distractors: vec![
+            Distractor {
+                id: "swap-factors",
+                text: r"An element of $A \times (B \cap C)$ is a pair $(a, z)$ with $a \in B \cap C$ and $z \in A$.",
+                why: r"the first entry of a pair in $A \times (B \cap C)$ comes from the first factor $A$ and the second entry from $B \cap C$.",
+            },
+            Distractor {
+                id: "union",
+                text: r"The two statements hold together exactly when $(a, z) \in (A \times B) \cup (A \times C)$.",
+                why: r"“together” (the connective $\wedge$) corresponds to $\cap$; $\cup$ would only ask for one of the two statements.",
+            },
+            Distractor {
+                id: "one-example",
+                text: r"For $A = \{1\}$, $B = \{1, 2\}$, $C = \{2, 3\}$ both sides equal $\{(1, 2)\}$, which finishes the proof.",
+                why: r"an example does not prove a statement about all sets $A, B, C$; the argument must work for an arbitrary pair.",
+            },
+        ],
+    }
+}
+
+fn even_meets_odd() -> Puzzle {
+    Puzzle {
+        id: "even-meets-odd",
+        title: "No integer is both even and odd",
+        claim: r"If $E$ is the set of even integers and $O$ the set of odd integers, then $E \cap O = \varnothing$.",
+        cite: Some(Cite::item(SECTION, "Proposition 2.2.0.14", 60)),
+        steps: vec![
+            Step {
+                id: "assume",
+                text: r"Assume, for a contradiction, that $E \cap O \neq \varnothing$, so some integer $n$ lies in both sets.",
+                after: &[],
+            },
+            Step {
+                id: "even",
+                text: r"Since $n \in E$, we have $n = 2k$ for some $k \in \mathbb{Z}$.",
+                after: &["assume"],
+            },
+            Step {
+                id: "odd",
+                text: r"Since $n \in O$, we have $n = 2\ell - 1$ for some $\ell \in \mathbb{Z}$. (This is the same kind of number as $2m + 1$: put $m = \ell - 1$.)",
+                after: &["assume"],
+            },
+            Step {
+                id: "equate",
+                text: r"Both expressions equal $n$, so $2\ell - 1 = 2k$.",
+                after: &["even", "odd"],
+            },
+            Step {
+                id: "solve",
+                text: r"Divide by $2$ and rearrange: $\ell - \tfrac{1}{2} = k$.",
+                after: &["equate"],
+            },
+            Step {
+                id: "clash",
+                text: r"But $\ell$ is an integer, so $\ell - \tfrac{1}{2}$ lies halfway between two integers and is not one; hence $k \notin \mathbb{Z}$, contradicting $k \in \mathbb{Z}$.",
+                after: &["solve"],
+            },
+            Step {
+                id: "conclude",
+                text: r"The assumption was false: no integer is in both sets, so $E \cap O = \varnothing$.",
+                after: &["clash"],
+            },
+        ],
+        distractors: vec![
+            Distractor {
+                id: "still-integer",
+                text: r"Since $\ell$ is an integer, $k = \ell - \tfrac{1}{2}$ is an integer too, and the argument goes on.",
+                why: r"subtracting $\tfrac{1}{2}$ from an integer never gives an integer, and that is exactly where the contradiction comes from.",
+            },
+            Distractor {
+                id: "one-number",
+                text: r"The number $6$ is even and not odd, so $E \cap O = \varnothing$.",
+                why: r"one even number that is not odd proves nothing about all integers; the claim is that no integer at all is in both sets.",
+            },
+            Distractor {
+                id: "same-integer",
+                text: r"Since $n = 2k$ and $n = 2\ell - 1$, we may take $k = \ell$.",
+                why: r"nothing makes $k$ and $\ell$ equal: they are two different integers, and $2k = 2\ell - 1$ would then give $0 = -1$ only by assuming something unproved.",
+            },
+        ],
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Practice G4: indexed families
+// ---------------------------------------------------------------------------
+
+fn gen_indexed_membership(seed: u64) -> Question {
+    let mut rng = Rng::new(seed.wrapping_mul(1_103_515_245).wrapping_add(97));
+    let primes_pool = rng.coin();
+    let pool: Vec<i64> = if primes_pool {
+        vec![2, 3, 5, 7, 11, 13]
+    } else {
+        (2..=9).collect()
+    };
+    let mut shuffled = pool.clone();
+    rng.shuffle(&mut shuffled);
+    let take = 2 + rng.index(2); // 2 or 3 indices
+    let mut ks: Vec<i64> = shuffled.into_iter().take(take).collect();
+    ks.sort_unstable();
+    let lcm = ks.iter().fold(1i64, |acc, &k| {
+        let g = gcd_i(acc, k);
+        acc / g * k
+    });
+    let union = rng.coin();
+    let x = if union {
+        if rng.index(10) < 3 {
+            // a point that lies in no M_k (if one can be found)
+            (10..=60)
+                .filter(|v| ks.iter().all(|k| v % k != 0))
+                .nth(rng.index(20))
+                .unwrap_or(13)
+        } else {
+            let k = ks[rng.index(ks.len())];
+            k * (1 + rng.range(0, 7))
+        }
+    } else if lcm <= 40 && rng.coin() {
+        lcm * (1 + rng.range(0, (60 / lcm).max(1) - 1))
+    } else {
+        let k = ks[rng.index(ks.len())];
+        k * (1 + rng.range(0, 7))
+    };
+    let member = |k: i64| x >= 0 && x % k == 0;
+    let list = ks.iter().map(i64::to_string).collect::<Vec<_>>().join(", ");
+    let index_set = if primes_pool {
+        format!(r"each prime $k \in \{{{list}\}}$")
+    } else {
+        format!(r"each $k \in \{{{list}\}}$")
+    };
+    let (prompt, answer, explanation) = if union {
+        let w = ks.iter().copied().find(|&k| member(k)).unwrap_or(0);
+        let prompt = format!(
+            "For {index_set} let $M_k = \\{{k \\cdot n : n \\in \\mathbb{{N}}\\}}$ (here $0 \\in \\mathbb{{N}}$). Is ${x} \\in \\bigcup_k M_k$? Enter the smallest index $k$ in the list with ${x} \\in M_k$, or $0$ if there is no such index."
+        );
+        let expl = if w == 0 {
+            let checks = ks
+                .iter()
+                .map(|k| format!("${k} \\nmid {x}$"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("${x} \\in M_k$ means $k$ divides ${x}$. Here {checks}, so no member contains ${x}$ and ${x} \\notin \\bigcup_k M_k$; the answer is $0$.")
+        } else {
+            format!("${x} \\in M_k$ means $k$ divides ${x}$. The smallest listed $k$ that does is ${w}$, because ${x} = {w} \\cdot {}$. One member containing ${x}$ is enough, so ${x} \\in \\bigcup_k M_k$.", x / w)
+        };
+        (prompt, w, expl)
+    } else {
+        let w = ks.iter().copied().find(|&k| !member(k)).unwrap_or(0);
+        let prompt = format!(
+            "For {index_set} let $M_k = \\{{k \\cdot n : n \\in \\mathbb{{N}}\\}}$ (here $0 \\in \\mathbb{{N}}$). Is ${x} \\in \\bigcap_k M_k$? Enter the smallest index $k$ in the list with ${x} \\notin M_k$, or $0$ if ${x}$ is in every $M_k$."
+        );
+        let expl = if w == 0 {
+            format!("Every listed $k$ divides ${x}$, so ${x}$ is in every $M_k$ and therefore in $\\bigcap_k M_k$ (the intersection is $\\operatorname{{lcm}}\\mathbb{{N}} = {lcm}\\mathbb{{N}}$); there is no excluding index, so the answer is $0$.")
+        } else {
+            format!("An element of $\\bigcap_k M_k$ must be in all the sets. The smallest listed $k$ with ${w} \\nmid {x}$ is ${w}$, so ${x} \\notin M_{{{w}}}$ and ${x} \\notin \\bigcap_k M_k$.")
+        };
+        (prompt, w, expl)
+    };
+    Question {
+        prompt,
+        kind: QuestionKind::Numeric { answer },
+        explanation,
+    }
+}
+
+fn gcd_i(a: i64, b: i64) -> i64 {
+    if b == 0 {
+        a.abs()
+    } else {
+        gcd_i(b, a % b)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Practice G5: refute a set implication
+// ---------------------------------------------------------------------------
+
+/// Implications "if hyp then con" that are false for some sets A, B, C (own examples).
+const FALSE_IMPLICATIONS: &[(&str, &str)] = &[
+    ("A & C = B & C", "A = B"),
+    ("A - B = A - C", "B = C"),
+    ("A <= B | C", "A <= B"),
+    ("A & B <= C", "A <= C"),
+    ("A | B = A | C", "B = C"),
+    ("A & B = A & C", "B = C"),
+    ("A - B <= C", "A <= C"),
+    ("A & B = ∅", "A = ∅"),
+    ("A - B = C - B", "A = C"),
+    ("A | B <= A | C", "B <= C"),
+];
+
+const REFUTE_UNIVERSE: [i64; 3] = [1, 2, 3];
+
+/// Both sides' values, whether the relation holds, and the parsed relation.
+type RelEval = (BTreeSet<i64>, BTreeSet<i64>, bool, Rel, Expr, Expr);
+
+/// Both sides of a relation text on `env`, and whether the relation holds.
+fn relation_on(text: &str, env: &SetEnv) -> Option<RelEval> {
+    let (l, rel, r) = crate::engine::parser::parse_set_relation(text).ok()?;
+    let lv = eval_set(&l, env).ok()?;
+    let rv = eval_set(&r, env).ok()?;
+    let holds = match rel {
+        Rel::Equal => lv == rv,
+        Rel::Subset => lv.is_subset(&rv),
+    };
+    Some((lv, rv, holds, rel, l, r))
+}
+
+fn rel_tex(text: &str) -> String {
+    match crate::engine::parser::parse_set_relation(text) {
+        Ok((l, rel, r)) => format!(
+            "{} {} {}",
+            to_tex(&l, Mode::Set),
+            if rel == Rel::Equal { "=" } else { r"\subseteq" },
+            to_tex(&r, Mode::Set)
+        ),
+        Err(_) => text.to_string(),
+    }
+}
+
+fn refute_env(a: &BTreeSet<i64>, b: &BTreeSet<i64>, c: &BTreeSet<i64>) -> SetEnv {
+    SetEnv::new(REFUTE_UNIVERSE)
+        .with('A', a.iter().copied())
+        .with('B', b.iter().copied())
+        .with('C', c.iter().copied())
+}
+
+/// All triples `(A, B, C)` of subsets of `{1, 2, 3}` with hypothesis true and conclusion false.
+fn counterexamples(hyp: &str, con: &str) -> Vec<[BTreeSet<i64>; 3]> {
+    let subsets: Vec<BTreeSet<i64>> = (0u32..8)
+        .map(|m| {
+            REFUTE_UNIVERSE
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| m >> i & 1 == 1)
+                .map(|(_, v)| *v)
+                .collect()
+        })
+        .collect();
+    let mut out = Vec::new();
+    for a in &subsets {
+        for b in &subsets {
+            for c in &subsets {
+                let env = refute_env(a, b, c);
+                let h = relation_on(hyp, &env).map(|t| t.2);
+                let k = relation_on(con, &env).map(|t| t.2);
+                if h == Some(true) && k == Some(false) {
+                    out.push([a.clone(), b.clone(), c.clone()]);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The sets typed in `text` in order: `{1, 2}`, `{}` or `∅`.
+fn read_sets(text: &str) -> Result<Vec<BTreeSet<i64>>, String> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut sets = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        match chars[i] {
+            '∅' => {
+                sets.push(BTreeSet::new());
+                i += 1;
+            }
+            '{' => {
+                let Some(len) = chars[i..].iter().position(|&c| c == '}') else {
+                    return Err("a set is missing its closing brace }".to_string());
+                };
+                let inner: String = chars[i + 1..i + len].iter().collect();
+                if inner.chars().any(|c| {
+                    !(c.is_ascii_digit() || c == ',' || c == '-' || c == '−' || c.is_whitespace())
+                }) {
+                    return Err(format!(
+                        "“{{{inner}}}” has something other than whole numbers in it"
+                    ));
+                }
+                sets.push(integers_in(&inner).into_iter().collect());
+                i += len + 1;
+            }
+            _ => i += 1,
+        }
+    }
+    Ok(sets)
+}
+
+fn sets_plain(a: &BTreeSet<i64>, b: &BTreeSet<i64>, c: &BTreeSet<i64>) -> String {
+    let f = |s: &BTreeSet<i64>| {
+        if s.is_empty() {
+            "{}".to_string()
+        } else {
+            format!(
+                "{{{}}}",
+                s.iter().map(i64::to_string).collect::<Vec<_>>().join(", ")
+            )
+        }
+    };
+    format!("A = {}, B = {}, C = {}", f(a), f(b), f(c))
+}
+
+fn refute_question(hyp: &'static str, con: &'static str, sample: [BTreeSet<i64>; 3]) -> Question {
+    let (ht, ct) = (rel_tex(hyp), rel_tex(con));
+    let prompt = format!(
+        "The statement “if ${ht}$, then ${ct}$” is not true for all sets. Give sets $A, B, C \\subseteq \\{{1, 2, 3\\}}$ (in this order) that make the hypothesis true and the conclusion false."
+    );
+    let sample_text = sets_plain(&sample[0], &sample[1], &sample[2]);
+    let (sa, sb, sc) = (
+        set_tex(&sample[0]),
+        set_tex(&sample[1]),
+        set_tex(&sample[2]),
+    );
+    let senv = refute_env(&sample[0], &sample[1], &sample[2]);
+    let sample_values = match (relation_on(hyp, &senv), relation_on(con, &senv)) {
+        (Some(h), Some(k)) => format!(
+            " For example $A = {sa}$, $B = {sb}$, $C = {sc}$: the hypothesis holds (${} = {}$ and ${} = {}$ compare as required) while the conclusion fails (${}$ and ${}$ do not).",
+            to_tex(&h.4, Mode::Set),
+            set_tex(&h.0),
+            to_tex(&h.5, Mode::Set),
+            set_tex(&h.1),
+            to_tex(&k.4, Mode::Set),
+            to_tex(&k.5, Mode::Set),
+        ),
+        _ => String::new(),
+    };
+    let explanation = format!(
+        "A counterexample to “if $P$ then $Q$” needs $P$ true and $Q$ false at the same time. Check the hypothesis first, then make sure the conclusion breaks.{sample_values}"
+    );
+    let expl = explanation.clone();
+    let mut q = Question::custom(prompt, sample_text, explanation, move |text: &str| {
+        let sets = match read_sets(text) {
+            Ok(s) => s,
+            Err(e) => {
+                return Grade {
+                    correct: false,
+                    feedback: format!(
+                        "Not quite: I could not read the sets ({e}). Type three sets in the order A, B, C, for example {{1}}, {{1, 2}}, {{}}."
+                    ),
+                }
+            }
+        };
+        if sets.len() != 3 {
+            return Grade {
+                correct: false,
+                feedback: format!(
+                    "Not quite: I found {} set(s); type exactly three, for A, B and C in this order, for example {{1}}, {{1, 2}}, {{}}.",
+                    sets.len()
+                ),
+            };
+        }
+        if let Some(bad) = sets.iter().flatten().find(|v| !REFUTE_UNIVERSE.contains(v)) {
+            return Grade {
+                correct: false,
+                feedback: format!("Not quite: ${bad}$ is not in $\\{{1, 2, 3\\}}$, and all three sets must be subsets of it."),
+            };
+        }
+        let env = refute_env(&sets[0], &sets[1], &sets[2]);
+        let (Some(h), Some(k)) = (relation_on(hyp, &env), relation_on(con, &env)) else {
+            return Grade {
+                correct: false,
+                feedback: "Not quite: the sets could not be checked.".to_string(),
+            };
+        };
+        let side = |r: &RelEval| {
+            format!(
+                "${}$ is ${}$ and ${}$ is ${}$",
+                to_tex(&r.4, Mode::Set),
+                set_tex(&r.0),
+                to_tex(&r.5, Mode::Set),
+                set_tex(&r.1)
+            )
+        };
+        if !h.2 {
+            return Grade {
+                correct: false,
+                feedback: format!(
+                    "Not quite: with these sets the hypothesis ${ht}$ is false ({}), but a counterexample needs the hypothesis to be true. {expl}",
+                    side(&h)
+                ),
+            };
+        }
+        if k.2 {
+            return Grade {
+                correct: false,
+                feedback: format!(
+                    "Not quite: the hypothesis holds ({}), but the conclusion ${ct}$ holds as well ({}), so these sets do not refute the statement. {expl}",
+                    side(&h),
+                    side(&k)
+                ),
+            };
+        }
+        Grade {
+            correct: true,
+            feedback: format!(
+                "Correct: the hypothesis holds ({}) while the conclusion fails ({}).",
+                side(&h),
+                side(&k)
+            ),
+        }
+    });
+    if let QuestionKind::Custom { format_hint, .. } = &mut q.kind {
+        *format_hint = Some("Three sets in the order A, B, C, e.g. {1}, {1, 2}, {}");
+    }
+    q
+}
+
+fn gen_refute_implication(seed: u64) -> Question {
+    let mut rng = Rng::new(
+        seed.wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(31),
+    );
+    let (hyp, con) = FALSE_IMPLICATIONS[rng.index(FALSE_IMPLICATIONS.len())];
+    let all = counterexamples(hyp, con);
+    match all.get(rng.index(all.len().max(1))) {
+        Some(s) => refute_question(hyp, con, s.clone()),
+        None => fallback_refute(),
+    }
+}
+
+fn fallback_refute() -> Question {
+    refute_question(
+        "A & C = B & C",
+        "A = B",
+        [[1].into_iter().collect(), BTreeSet::new(), BTreeSet::new()],
+    )
+}
+
+// ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
@@ -1229,6 +1725,118 @@ mod tests {
         assert!(g.feedback.contains("(2, 4)") && g.feedback.contains("(4, 2)"));
         assert!(!q.grade_text("{(1, 3), (1, 4), (2, 3)}").correct);
         assert_eq!(integers_in("(−2, 3) -4"), vec![-2, 3, -4]);
+    }
+
+    #[test]
+    fn p1_puzzles_solve_and_reject_decoys() {
+        let p = product_over_intersection();
+        assert_eq!(p.steps.len(), 7);
+        assert!(
+            p.check(&[
+                "plan",
+                "write-pair",
+                "split",
+                "repeat",
+                "recognise",
+                "combine",
+                "conclude"
+            ])
+            .solved
+        );
+        assert!(!p.check(&["plan", "write-pair", "swap-factors"]).solved);
+        assert!(
+            !p.check(&[
+                "plan",
+                "write-pair",
+                "split",
+                "repeat",
+                "recognise",
+                "union"
+            ])
+            .solved
+        );
+        let q = even_meets_odd();
+        assert_eq!(q.steps.len(), 7);
+        assert!(
+            q.check(&["assume", "odd", "even", "equate", "solve", "clash", "conclude"])
+                .solved
+        );
+        assert!(
+            !q.check(&["assume", "even", "odd", "equate", "solve", "still-integer"])
+                .solved
+        );
+        assert!(!q.check(&["assume", "even", "odd", "solve"]).solved);
+        for pz in [p, q] {
+            assert!(pz.distractors.len() >= 2);
+        }
+    }
+
+    #[test]
+    fn refutation_bank_is_all_refutable_and_graded_by_evaluation() {
+        for (h, c) in FALSE_IMPLICATIONS {
+            assert!(!counterexamples(h, c).is_empty(), "{h} => {c}");
+        }
+        let q = fallback_refute();
+        // A = {1}, B = {}, C = {}: A & C = {} = B & C, but A != B
+        assert!(q.grade_text("{1}, {}, {}").correct);
+        assert!(q.grade_text("A = {1}, B = ∅, C = ∅").correct);
+        // hypothesis false: A & C = {1} but B & C = {}
+        let g = q.grade_text("{1}, {}, {1}");
+        assert!(!g.correct && g.feedback.contains("hypothesis"));
+        // conclusion true: A = B
+        let g = q.grade_text("{1}, {1}, {1}");
+        assert!(!g.correct && g.feedback.contains("conclusion"));
+        for junk in [
+            "",
+            "{1}, {2}",
+            "{1}, {2}, {3}, {1}",
+            "{1, 5}, {}, {}",
+            "{x}, {}, {}",
+            "{1, {}, {}",
+            "}}}{{{",
+        ] {
+            let g = q.grade_text(junk);
+            assert!(
+                !g.correct && g.feedback.starts_with("Not quite"),
+                "{junk:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn indexed_generator_answers_match_the_engine() {
+        use crate::engine::indexed::{contains, Kind};
+        let (mut zero, mut nonzero) = (0, 0);
+        for seed in 0..300 {
+            let q = gen_indexed_membership(seed);
+            let QuestionKind::Numeric { answer } = q.kind else {
+                panic!()
+            };
+            // recompute from the prompt: the first braces hold the indices, the point follows "Is $"
+            let open = q.prompt.find(r"\{").unwrap() + 2;
+            let close = q.prompt.find(r"\}").unwrap();
+            let ks = integers_in(&q.prompt[open..close]);
+            let tail = &q.prompt[q.prompt.find("Is $").unwrap() + 4..];
+            let x = integers_in(tail)[0];
+            let union = q.prompt.contains(r"\bigcup");
+            let want = if union {
+                ks.iter()
+                    .copied()
+                    .find(|&k| contains(Kind::Multiples, 1, k, x))
+            } else {
+                ks.iter()
+                    .copied()
+                    .find(|&k| !contains(Kind::Multiples, 1, k, x))
+            }
+            .unwrap_or(0);
+            assert_eq!(answer, want, "{}", q.prompt);
+            if want == 0 {
+                zero += 1;
+            } else {
+                nonzero += 1;
+            }
+        }
+        assert!(zero >= 10 && nonzero >= 100, "{zero} {nonzero}");
     }
 
     #[test]
