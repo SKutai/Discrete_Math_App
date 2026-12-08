@@ -10,12 +10,15 @@ use std::collections::BTreeSet;
 
 use dm_kit::practice::{Question, QuestionKind};
 use dm_kit::puzzle::{Distractor, Puzzle, Step};
-use dm_kit::{Block, Cite, PracticeGen, ResultKind, Rng, SectionBundle};
+use dm_kit::{Block, Cite, LabInfo, PracticeGen, ResultKind, Rng, SectionBundle};
 
 use crate::engine::builder::{list, Atom, CmpOp, Pred, Window};
 use crate::engine::roster::{parse_roster, power_set, SetVal};
 
 pub const SECTION: &str = "2.1";
+
+/// Lab id of the set-builder playground and subset checker.
+pub const LAB_SET_BUILDER: &str = "set-builder-playground";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -25,7 +28,11 @@ pub fn section() -> SectionBundle {
         title: "Sets and Notation",
         pages: (47, 54),
         lesson: lesson(),
-        labs: vec![],
+        labs: vec![LabInfo {
+            id: LAB_SET_BUILDER,
+            title: "Set-builder playground and subset checker",
+            description: "Choose a window of integers, describe two sets with conditions such as $4 \\mid x$ or $x^2 = 1$ combined by $\\wedge$, $\\vee$, $\\sim$, and see each set listed on that window. The checker then decides whether $A \\subseteq B$ there and shows a witness when it fails.",
+        }],
         puzzles: vec![multiples_of_four(), sandwich_equal(), power_set_count()],
         practice: vec![
             PracticeGen {
@@ -191,6 +198,7 @@ fn lesson() -> Vec<Block> {
             r"The reverse inclusion fails: $6 \in B$ because $2 \mid 6$, but $4 \nmid 6$, so $6 \notin A$. This single element is a witness that $B \not\subseteq A$.",
         )
         .cite(Cite::section(SECTION, 50)),
+        Block::lab(LAB_SET_BUILDER),
         Block::puzzle("multiples-of-four"),
         Block::heading("The empty set"),
         Block::definition(
