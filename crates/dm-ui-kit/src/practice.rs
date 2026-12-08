@@ -73,8 +73,8 @@ pub fn PracticeWidget(
     // The whole prompt-and-controls subtree is keyed by the seed (a `For` over a
     // one-element list), so "New question" throws the old DOM nodes away and
     // builds fresh ones: a ticked radio or typed text can never outlive the reset.
-    let body = move |s: u64| {
-        let q = (generator.generate)(s);
+    let body = move |_s: u64| {
+        let q = question.get_untracked();
         let group = group.clone();
         let input = match q.kind.clone() {
             QuestionKind::Numeric { .. }

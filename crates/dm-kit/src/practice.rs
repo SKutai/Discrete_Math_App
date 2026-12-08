@@ -473,10 +473,7 @@ pub fn parse_int(text: &str) -> Result<i64, String> {
             // Only sign and digits, so the value is simply out of range.
             format!("{} has too many digits (limit 18).", echo(text.trim()))
         } else {
-            format!(
-                "“{}” is not an integer.",
-                crate::richtext::escape(text.trim())
-            )
+            format!("“{}” is not an integer.", echo(text.trim()))
         }
     })
 }

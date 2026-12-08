@@ -62,13 +62,23 @@ test('practice: New question empties a typed answer, and feedback is cleared', a
 });
 
 test('practice: a 25-digit answer says too many digits (no integer-parse error)', async ({ app }) => {
-  const w = await findWidget(app, 'input[type=text]');
-  test.skip(!w, 'no typed practice generator in this build');
-  await w.getByTestId('practice-input').click();
+  let target = null;
+  for (const s of SECTIONS) {
+    await app.open(`#/s/${s}/practice`);
+    const widgets = app.page.locator('section.practice');
+    const n = await widgets.count();
+    for (let i = 0; i < n && !target; i++) {
+      const cand = widgets.nth(i);
+      const hint = await cand.locator('.hint').first().innerText().catch(() => '');
+      if (/^Type an integer/.test(hint)) target = cand;
+    }
+    if (target) break;
+  }
+  test.skip(!target, 'no integer-typed practice generator in this build');
+  await target.getByTestId('practice-input').click();
   await app.page.keyboard.type('9'.repeat(25));
   await app.page.keyboard.press('Enter');
-  const fb = await w.getByTestId('practice-feedback').innerText();
-  // integer-parsing kinds say "too many digits"; other typed kinds have their own parse messages
-  expect(fb).not.toMatch(/is not an integer/);
+  await expect(target.getByTestId('practice-feedback')).toContainText('has too many digits (limit 18).');
+  await expect(target.getByTestId('practice-feedback')).not.toContainText('is not an integer');
   await app.expectClean();
 });
