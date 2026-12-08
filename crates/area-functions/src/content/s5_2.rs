@@ -67,10 +67,10 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::item(SECTION, "Definition 5.2.0.1", 111)),
         // Block 2
         Block::example(
-            Some("Composing two formula maps"),
+            Some("Composing two formula maps (our example)"),
             r"Let $f \colon \mathbb Z \to \mathbb Z$, $f(n) = n^2 - 2$, and $g \colon \mathbb Z \to \mathbb R$, $g(m) = \dfrac{1}{m^2 + 1}$. The codomain of $f$ is the domain of $g$, so $g \circ f \colon \mathbb Z \to \mathbb R$ exists, and by substitution $(g \circ f)(n) = g(n^2 - 2) = \dfrac{1}{(n^2 - 2)^2 + 1}$. For instance $(g \circ f)(2) = g(2) = \tfrac15$. The composite has the domain of $f$ and the codomain of $g$.",
         )
-        .cite(Cite::item(SECTION, "Example 5.2.0.2", 111)),
+        .cite(Cite::item(SECTION, "kind of Example 5.2.0.2", 111)),
         // Block 3
         Block::remark(
             r"Our addition. Order matters. If $f \colon \{1, 2\} \to \{a, b, c\}$ and $g \colon \{a, b, c\} \to \{x, y\}$, then $g \circ f$ exists, but $f \circ g$ does not: the codomain $\{x, y\}$ of $g$ is not the domain $\{1, 2\}$ of $f$. Even when both composites exist they can differ: for $f(n) = n + 1$ and $g(n) = 2n$ on $\mathbb Z$ we get $(g \circ f)(n) = 2n + 2$ but $(f \circ g)(n) = 2n + 1$, and at $n = 0$ the values $2$ and $1$ disagree.",
@@ -121,10 +121,10 @@ fn lesson() -> Vec<Block> {
         Block::puzzle(PZ_ONTO),
         // Block 8
         Block::example(
-            Some("Simplifying can change the domain"),
+            Some("Simplifying can change the domain (our example)"),
             r"Let $p \colon \mathbb R \to \mathbb R$, $p(x) = x^3$, and $q \colon \mathbb R - \{0\} \to \mathbb R$, $q(x) = \dfrac1x$. The pointwise product $(p \cdot q)(x) := p(x)\, q(x)$ is defined exactly where both factors are, namely on $\mathbb R - \{0\}$ (the intersection of the two domains). For every $x \ne 0$ we have $x^3 \cdot \tfrac1x = x^2$, but $p \cdot q$ is not the function $x \mapsto x^2$ on $\mathbb R$: the product is undefined at $0$ and the squaring function is defined there. “Cancelling” $x$ quietly enlarged the domain.",
         )
-        .cite(Cite::item(SECTION, "Example 5.2.0.7", 112)),
+        .cite(Cite::item(SECTION, "kind of Example 5.2.0.7", 112)),
         // Block 9
         Block::definition(
             "Equality of functions",
@@ -158,10 +158,10 @@ fn lesson() -> Vec<Block> {
         .our_addition(),
         // Block 12
         Block::example(
-            Some("Pre-images in a small finite map"),
+            Some("Pre-images in a small finite map (our example)"),
             r"Let $X = \{1, 2, 3, 4\}$, $Y = \{a, b, c, d\}$ and $f(1) = f(2) = b$, $f(3) = c$, $f(4) = d$. Then $\operatorname{Im} f = \{b, c, d\}$. We get $f^{-1}(\{b\}) = \{1, 2\}$; $f^{-1}(\{b, c, d\}) = \{1, 2, 3, 4\} = X$, because every input lands in the image; and $f^{-1}(\{a\}) = \varnothing$, because $a$ is never hit. Also $f^{-1}(\{a, c\}) = \{3\}$: the unhit value $a$ contributes nothing. (The printed example of the notes has two wrong pre-images; these are computed directly from the definition.)",
         )
-        .cite(Cite::item(SECTION, "Example 5.2.0.10", 113)),
+        .cite(Cite::item(SECTION, "kind of Example 5.2.0.10", 113)),
         // Block 13
         Block::remark(
             r"The symbol $f^{-1}$ is used for two different things. The inverse $f^{-1}$ is a function; it exists only when $f$ is injective, and it takes elements as input. The pre-image $f^{-1}(T)$ exists for every $f$ and takes a set $T$ as input. In this app, whenever the argument is a set we mean the pre-image, and we say “inverse” for the function. In particular $f^{-1}(\{4\})$ for $f(x) = x^2$ makes sense even though $f$ has no inverse.",
@@ -169,10 +169,10 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::item(SECTION, "Note 5.2.0.11", 113)),
         // Block 14
         Block::example(
-            Some("Pre-images under squaring"),
+            Some("Pre-images under squaring (our example)"),
             r"Let $f \colon \mathbb R \to \mathbb R$, $f(x) = x^2$. Then $f^{-1}(\{9\}) = \{-3, 3\}$ and $f^{-1}([1, 4]) = [-2, -1] \cup [1, 2]$: indeed $x^2 \in [1, 4]$ exactly when $1 \le \lvert x \rvert \le 2$. Also $f^{-1}((-\infty, 0)) = \varnothing$, since squares are never negative. (The notes treat other numbers in the same way; we use our own.)",
         )
-        .cite(Cite::item(SECTION, "Example 5.2.0.12", 113)),
+        .cite(Cite::item(SECTION, "kind of Example 5.2.0.12", 113)),
         // Block 15
         Block::result(
             ResultKind::Proposition,
@@ -228,12 +228,12 @@ fn surj() -> Puzzle {
             Step {
                 id: "compute",
                 text: r"Then $g(f(a)) = g(b) = c$.",
-                after: &["unfold"],
+                after: &["pull-f"],
             },
             Step {
                 id: "done",
                 text: r"As $c$ was arbitrary, $g \circ f$ is onto.",
-                after: &["compute"],
+                after: &["compute", "unfold"],
             },
         ],
         distractors: vec![
@@ -313,7 +313,7 @@ fn onto() -> Puzzle {
     Puzzle {
         id: PZ_ONTO,
         title: "If a composite is onto, the outer function is onto",
-        claim: r"Let $f \colon A \to B$ and $g \colon B \to C$. If $g \circ f$ is surjective, then $g$ is surjective. (This is the second half of Proposition 5.2.0.6, also Exercise 5.2.1.6.)",
+        claim: r"Let $f \colon A \to B$ and $g \colon B \to C$. If $g \circ f$ is surjective, then $g$ is surjective. (This gives the second half of Proposition 5.2.0.6, where $g \circ f$ is even a bijection; also Exercise 5.2.1.6.)",
         cite: Some(Cite::item(SECTION, "Proposition 5.2.0.6", 111)),
         steps: vec![
             Step {
@@ -413,6 +413,45 @@ fn preunion() -> Puzzle {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// All permutations of `items` (small inputs only).
+    fn perms(items: &[&'static str]) -> Vec<Vec<&'static str>> {
+        if items.len() <= 1 {
+            return vec![items.to_vec()];
+        }
+        let mut out = Vec::new();
+        for i in 0..items.len() {
+            let mut rest = items.to_vec();
+            let x = rest.remove(i);
+            for mut p in perms(&rest) {
+                p.insert(0, x);
+                out.push(p);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn surj_puzzle_accepts_exactly_the_valid_orders() {
+        // Valid: take c, then pull back through g, then through f (each needs the previous
+        // element); then "unfold" and "compute" in either order (compute only needs g(b) = c and
+        // f(a) = b); "done" last.
+        let s = surj();
+        let steps = s.intended_order();
+        let accepted: Vec<Vec<&str>> = perms(&steps)
+            .into_iter()
+            .filter(|o| s.check(o).solved)
+            .collect();
+        let expected = vec![
+            vec!["take-c", "pull-g", "pull-f", "unfold", "compute", "done"],
+            vec!["take-c", "pull-g", "pull-f", "compute", "unfold", "done"],
+        ];
+        let mut got = accepted.clone();
+        got.sort();
+        let mut want = expected;
+        want.sort();
+        assert_eq!(got, want);
+    }
 
     #[test]
     fn puzzles_accept_the_chain_and_reject_distractors() {
@@ -515,17 +554,17 @@ mod tests {
             .collect();
         for want in [
             "Notes §5.2, Definition 5.2.0.1 (p. 111)",
-            "Notes §5.2, Example 5.2.0.2 (p. 111)",
+            "Notes §5.2, kind of Example 5.2.0.2 (p. 111)",
             "Notes §5.2, Definition 5.2.0.3 (p. 111)",
             "Notes §5.2, Proposition 5.2.0.4 (p. 111)",
             "Notes §5.2, Proposition 5.2.0.5 (p. 111)",
             "Notes §5.2, Proposition 5.2.0.6 (p. 111)",
-            "Notes §5.2, Example 5.2.0.7 (p. 112)",
+            "Notes §5.2, kind of Example 5.2.0.7 (p. 112)",
             "Notes §5.2, Definition 5.2.0.8 (p. 112)",
             "Notes §5.2, Proposition 5.2.0.9 (p. 112)",
-            "Notes §5.2, Example 5.2.0.10 (p. 113)",
+            "Notes §5.2, kind of Example 5.2.0.10 (p. 113)",
             "Notes §5.2, Note 5.2.0.11 (p. 113)",
-            "Notes §5.2, Example 5.2.0.12 (p. 113)",
+            "Notes §5.2, kind of Example 5.2.0.12 (p. 113)",
             "Notes §5.2, Proposition 5.2.0.13 (p. 113)",
         ] {
             assert!(cites.iter().any(|c| c == want), "missing {want}");

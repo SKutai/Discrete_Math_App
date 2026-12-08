@@ -110,6 +110,24 @@ pub fn parse_binary_row(s: &str) -> Result<Vec<u8>, DiagError> {
     parse_digits(&chars, 0, 1)
 }
 
+/// Like [`parse_decimal_row`], and also: a trailing `…` or `...` means "repeat the last digit
+/// forever" (so `0.999…` is a legal way to write 1, as in Notes §5.3, Thm 5.3.0.9), and the
+/// number `1` (or `1.0`) is read as `0.999…`. Returns the digits written and whether they repeat.
+pub fn parse_decimal_row_repeat(s: &str) -> Result<(Vec<u8>, bool), DiagError> {
+    let t = s.trim();
+    if t == "1" || t == "1.0" {
+        return Ok((vec![9], true));
+    }
+    let (body, rep) = if let Some(b) = t.strip_suffix('…') {
+        (b, true)
+    } else if let Some(b) = t.strip_suffix("...") {
+        (b, true)
+    } else {
+        (t, false)
+    };
+    parse_decimal_row(body).map(|d| (d, rep))
+}
+
 /// Parse a whole text box (one row per line) in decimal or binary mode. Blank lines are errors
 /// (`Empty`), except that completely empty text gives `NoRows`.
 pub fn parse_rows(text: &str, binary: bool) -> Result<Vec<Vec<u8>>, DiagError> {
@@ -125,7 +143,16 @@ pub fn parse_rows(text: &str, binary: bool) -> Result<Vec<Vec<u8>>, DiagError> {
         let r = if binary {
             parse_binary_row(line)
         } else {
-            parse_decimal_row(line)
+            // A repeating row is written out far enough to cover every diagonal place.
+            parse_decimal_row_repeat(line).map(|(mut d, rep)| {
+                if rep {
+                    let last = d.last().copied().unwrap_or(0);
+                    while d.len() < lines.len() {
+                        d.push(last);
+                    }
+                }
+                d
+            })
         };
         rows.push(r.map_err(|e| e.with_row(k + 1))?);
     }
@@ -262,6 +289,24 @@ mod tests {
         let rows = dec(&["0.0", "0.09", "0.009", "0.9999"]);
         let y = diagonal_decimal(&rows).unwrap();
         assert!(y.iter().all(|&d| d != 0 && d != 9));
+    }
+
+    #[test]
+    fn repeating_rows() {
+        // 0.999... and 1 are the same row; digit n of it is 9 for every n.
+        for t in ["0.999…", "0.999...", "1", "0.9…", "1.0"] {
+            let rows = parse_rows(&format!("{t}\n0.1\n0.2"), false).unwrap();
+            assert_eq!(rows[0], vec![9, 9, 9], "{t}");
+        }
+        assert_eq!(
+            parse_rows("0.12…\n0.3\n0.5\n0.5", false).unwrap()[0],
+            vec![1, 2, 2, 2]
+        );
+        let rows = parse_rows("0.999…\n0.1", false).unwrap();
+        assert_eq!(diagonal_decimal(&rows).unwrap(), vec![5, 5]);
+        assert!(parse_rows("0.…", false).is_err());
+        assert!(parse_rows("…", false).is_err());
+        assert!(parse_rows("2", false).is_err());
     }
 
     #[test]

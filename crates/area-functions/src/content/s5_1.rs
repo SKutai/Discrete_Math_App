@@ -77,10 +77,10 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::item(SECTION, "Definition 5.1.0.1", 105)),
         // Block 3
         Block::example(
-            Some("Two relations that are not functions"),
+            Some("Two relations that are not functions (our example)"),
             r"Let $A = \{1, 2, 3, 4\}$ and $B = \{x, y, z\}$. The relation $R = \{(1, x), (2, y), (2, z), (3, z), (4, x)\}$ fails well-definedness: the input $2$ has two arrows, to $y$ and to $z$. The relation $S = \{(1, x), (2, y), (4, z)\}$ fails totality: the input $3$ has no arrow at all. By contrast $\{(1, x), (2, x), (3, z), (4, y)\}$ is a function. You can try all three in the arrow-diagram lab at the end of this lesson.",
         )
-        .cite(Cite::item(SECTION, "Example 5.1.0.2", 105)),
+        .cite(Cite::item(SECTION, "kind of Example 5.1.0.2", 105)),
         // Block 4
         Block::example(
             Some("Squaring is a function"),
@@ -351,7 +351,7 @@ fn shift() -> Puzzle {
             Step {
                 id: "zero-target",
                 text: r"Not surjective: $0 \in \mathbb N$, so $0$ is an element of the codomain that we must test.",
-                after: &[],
+                after: &["inj-done"],
             },
             Step {
                 id: "no-preimage",
@@ -378,7 +378,7 @@ fn shift() -> Puzzle {
             Distractor {
                 id: "infinite-onto",
                 text: r"Because $\mathbb N$ is infinite, an injective map $\mathbb N \to \mathbb N$ must be onto.",
-                why: r"that principle holds for finite sets only (Theorem 5.1.0.12 needs finite sets). This very map $t$ is injective and not onto.",
+                why: r"that principle holds for finite sets only (it is a counting fact, and counting arguments such as the Pigeonhole Principle, Theorem 5.1.0.12, need finite sets). This very map $t$ is injective and not onto.",
             },
             Distractor {
                 id: "four-missed",
@@ -417,14 +417,19 @@ fn halving() -> Puzzle {
                 after: &["surj-pick"],
             },
             Step {
+                id: "noninj-pick",
+                text: r"Not injective: we compare the inputs $1$ and $2$.",
+                after: &["surj-check"],
+            },
+            Step {
                 id: "val-one",
-                text: r"Not injective: $1$ is odd, so $q(1) = (1 + 1)/2 = 1$.",
-                after: &["wd"],
+                text: r"Since $1$ is odd, $q(1) = (1 + 1)/2 = 1$.",
+                after: &["noninj-pick"],
             },
             Step {
                 id: "val-two",
-                text: r"And $2$ is even, so $q(2) = 2/2 = 1$.",
-                after: &["wd"],
+                text: r"Since $2$ is even, $q(2) = 2/2 = 1$.",
+                after: &["noninj-pick"],
             },
             Step {
                 id: "noninj-done",
@@ -495,31 +500,21 @@ mod tests {
 
     #[test]
     fn shift_and_halving_accept_every_valid_order() {
+        // Each half is one block: no order may interleave the two halves.
         let t = shift();
-        assert!(
-            t.check(&[
+        assert_eq!(
+            crate::content::accepted_orders(&t),
+            vec![vec![
                 "inj-assume",
                 "inj-done",
                 "zero-target",
                 "no-preimage",
                 "not-onto",
                 "conclude"
-            ])
-            .solved
+            ]]
         );
         assert!(
-            t.check(&[
-                "zero-target",
-                "no-preimage",
-                "not-onto",
-                "inj-assume",
-                "inj-done",
-                "conclude"
-            ])
-            .solved
-        );
-        assert!(
-            t.check(&[
+            !t.check(&[
                 "zero-target",
                 "inj-assume",
                 "no-preimage",
@@ -532,23 +527,27 @@ mod tests {
         assert!(!t.check(&["inj-assume", "one-value"]).solved);
         assert!(!t.check(&["conclude", "inj-assume"]).solved);
         let q = halving();
+        let orders = crate::content::accepted_orders(&q);
+        assert_eq!(orders.len(), 2);
         assert!(
             q.check(&[
                 "wd",
-                "val-two",
-                "val-one",
-                "noninj-done",
                 "surj-assume",
                 "surj-pick",
                 "surj-check",
+                "noninj-pick",
+                "val-two",
+                "val-one",
+                "noninj-done",
                 "conclude"
             ])
             .solved
         );
         assert!(
-            q.check(&[
+            !q.check(&[
                 "wd",
                 "surj-assume",
+                "noninj-pick",
                 "val-one",
                 "surj-pick",
                 "val-two",
