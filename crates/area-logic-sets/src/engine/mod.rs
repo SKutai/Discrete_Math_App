@@ -22,6 +22,11 @@
 //! - `logic::implication_family(&Expr) -> Result<Family, NotAnImplication>`: converse, contrapositive,
 //!   the notes' "negation" `∼X ⇒ ∼Y` (not `∼(X ⇒ Y)`), and the true negation `X ∧ ∼Y`.
 //!
+//! - `family::compare(&Expr, &Expr) -> Result<Comparison {vars, rows: [CompareRow {assignment, left, right}]}, CompareError>`:
+//!   both formulas in every row (≤ 5 variables); `Comparison::{same, differing}`.
+//! - `family::family_table(&Expr) -> Result<FamilyTable, FamilyError>`: the five columns of an implication (`Role::ALL` order)
+//!   with `classes` (columns with equal values share a class, so a colour) and `FamilyTable::{expr, equal}`.
+//!
 //! # API summary (§1.6 engine)
 //!
 //! - `logic::negation_steps(&Expr) -> Vec<Step {expr, rule: NegRule}>`: push `∼e` inward one law per step
@@ -61,6 +66,7 @@ pub mod builder;
 pub mod error;
 pub mod eval;
 pub mod expr;
+pub mod family;
 pub mod lexer;
 pub mod logic;
 pub mod parser;
