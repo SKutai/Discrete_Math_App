@@ -126,6 +126,7 @@ h3 { margin: 0 0 8px; }
 .lab-note { color: var(--muted); font-size: 0.9rem; }
 .verdict { margin: 8px 0; font-weight: 600; }
 .why { margin-top: 12px; padding: 10px 14px; background: var(--ok-soft); border-radius: 8px; }
+.why p { overflow-wrap: anywhere; }
 .why h4 { margin: 0 0 4px; color: var(--ok); }
 
 /* Number line */
@@ -161,11 +162,11 @@ button.primary:hover:not(:disabled) { background: var(--accent); filter: brightn
 .actions { display: flex; gap: 8px; margin-top: 12px; }
 /* Inline flow, not flex: an option mixes text and inline math, and as flex items every run of
    text and every formula became its own non-wrapping column (page-wide overflow on #/s/4.1.1). */
-.option { display: block; margin: 6px 0; padding-left: 26px; text-indent: -26px; }
-.option input { margin: 0 8px 0 0; width: 18px; text-indent: 0; }
+.option { display: block; margin: 6px 0; }
+.option input { margin-right: 8px; }
 /* Long inline formulas (a relation written out as one set, say) cannot wrap: scroll that block
    sideways instead of widening the whole page. Vertical padding keeps tall formulas unclipped. */
-.question-prompt, .block-body, .option { overflow-x: auto; overflow-y: hidden; padding-top: 3px; padding-bottom: 3px; }
+.question-prompt, .block-body { overflow-x: auto; overflow-y: hidden; padding-top: 3px; padding-bottom: 3px; }
 .typed { display: grid; gap: 4px; }
 .typed input { width: 260px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; }
 .hint { color: var(--muted); font-size: 0.9rem; }
