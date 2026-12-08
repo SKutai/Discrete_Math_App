@@ -59,6 +59,7 @@ All paths absolute, no `cd` (`R=/Users/seraiah/Projects/Discrete_Math/Discrete_M
 | Dev server with live reload | `bash $R/scripts/dev.sh <port>` then open `http://127.0.0.1:<port>/` |
 | Desktop window | `cargo run -p dm-desktop --manifest-path $R/Cargo.toml` (needs a web build) |
 | Desktop smoke test | `DM_SMOKE=1 cargo run -q -p dm-desktop --manifest-path $R/Cargo.toml` |
+| Desktop persistence check (.app, 2 runs) | `bash $R/scripts/desktop-smoke.sh` |
 | The `.app` | `bash $R/scripts/build-app.sh` (prints the path: `target/bundle/Discrete Math Lab.app`) |
 | Merge into main | `bash /Users/seraiah/Projects/Discrete_Math/Discrete_Math_App/scripts/integrate.sh lead/<role>` |
 
@@ -72,6 +73,8 @@ All paths absolute, no `cd` (`R=/Users/seraiah/Projects/Discrete_Math/Discrete_M
 **Dev server.** Each role has its own port block (platform 8110-8119, foundations 8120-8129, logic-sets 8130-8139, relations 8140-8149, induction 8150-8159, functions 8160-8169; see `/Users/seraiah/Projects/Discrete_Math/coordination/roles/`). `dev.sh` binds `127.0.0.1` only. Trunk prints a `localhost.` address; it still listens on 127.0.0.1. Stop the server when you are done. A running server rebuilds on file changes; wait for "success" in its log before testing.
 
 **Desktop.** `dm-desktop` reads the web build from disk at runtime: `$DM_DIST`, else `<exe>/../Resources/dist` (inside the `.app`), else `crates/dm-web/dist`; `DM_DEV_URL=http://127.0.0.1:<port>/` loads a dev server instead. `DM_SMOKE=1` opens the window on `#/s/1.3`, waits for the shell and typeset math, prints one line `SMOKE_OK {...}` or `SMOKE_FAIL {...}`, exits 0 or 1, and times out after 30 s. Do not use it from an unattended shell unless you must; the browser tests cover the same ground without a window.
+
+**Desktop persistence.** WKWebView does not reliably keep localStorage for the `dm://` origin, so the shell mirrors every `dm-lab.*` localStorage write over IPC to `<data dir>/progress.json` (atomic write) and seeds localStorage from that file at document start. Data dir: `$DM_DATA_DIR`, else `~/Library/Application Support/Discrete Math Lab/`; in smoke mode without `DM_DATA_DIR` nothing is persisted. Smoke hooks: `DM_SMOKE_SET_PROGRESS=<key>` adds a progress key before the app loads, `DM_SMOKE_EXPECT_PROGRESS=<key>` fails the smoke unless the key is present. The smoke line also reports `sections` (16 = all five areas). `bash scripts/desktop-smoke.sh` builds the `.app` (skip with `SKIP_BUILD=1`), runs it three times against `target/desktop-smoke-data/` (write, read back in a new process, negative control) and checks the section count; it opens a window for a few seconds per run, so it is not part of `check.sh` (run it once, not in parallel). Without a web build `cargo run -p dm-desktop` prints which command builds one.
 
 **Integrate (`scripts/integrate.sh lead/<role>`).**
 1. In your worktree: commit, `git -C <worktree> merge main`, resolve conflicts only in files you own (take `main`'s version of anyone else's), run `bash <worktree>/scripts/check.sh` until green.
