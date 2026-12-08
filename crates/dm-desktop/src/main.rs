@@ -94,7 +94,8 @@ const SMOKE_JS: &str = r#"
 "#;
 
 /// Injected at document start when persistence is on: seeds localStorage
-/// from the saved file, then reports every `dm-lab.*` write to the shell.
+/// from the saved file, then reports every `dm-lab.*` write and every `dm-theme` write to the shell
+/// (keep in step with `persisted_key`).
 const PERSIST_JS: &str = r#"
 (function () {
   if (window.top !== window) return;
@@ -103,7 +104,7 @@ const PERSIST_JS: &str = r#"
   var orig = Storage.prototype.setItem;
   Storage.prototype.setItem = function (k, v) {
     orig.call(this, k, v);
-    if (this === window.localStorage && String(k).indexOf('dm-lab.') === 0) {
+    if (this === window.localStorage && (String(k).indexOf('dm-lab.') === 0 || String(k) === 'dm-theme')) {
       window.ipc.postMessage(JSON.stringify({ dmStore: [String(k), String(v)] }));
     }
   };
@@ -183,6 +184,11 @@ fn save(file: &Path, map: &BTreeMap<String, String>) -> std::io::Result<()> {
     std::fs::rename(&tmp, file)
 }
 
+/// Keys mirrored to the data file: progress (`dm-lab.*`) and the theme choice.
+fn persisted_key(k: &str) -> bool {
+    k.starts_with("dm-lab.") || k == "dm-theme"
+}
+
 /// Handles an IPC `{"dmStore":[key,value]}` message; true if it was one.
 fn handle_store(msg: &str, file: &Path, state: &Mutex<BTreeMap<String, String>>) -> bool {
     if !msg.starts_with("{\"dmStore\"") {
@@ -194,7 +200,7 @@ fn handle_store(msg: &str, file: &Path, state: &Mutex<BTreeMap<String, String>>)
         kv: (String, String),
     }
     if let Ok(Store { kv: (k, v) }) = serde_json::from_str(msg) {
-        if k.starts_with("dm-lab.") {
+        if persisted_key(&k) {
             if let Ok(mut m) = state.lock() {
                 m.insert(k, v);
                 if let Err(e) = save(file, &m) {
@@ -416,9 +422,15 @@ mod tests {
             &state
         ));
         assert!(handle_store(r#"{"dmStore":["other","x"]}"#, &file, &state));
+        assert!(handle_store(
+            r#"{"dmStore":["dm-theme","dark"]}"#,
+            &file,
+            &state
+        ));
         assert!(!handle_store(r#"{"ok":true}"#, &file, &state));
         let back = load_saved(&file);
-        assert_eq!(back.len(), 1);
+        assert_eq!(back.len(), 2);
+        assert_eq!(back["dm-theme"], "dark");
         assert_eq!(back["dm-lab.progress.v1"], "visited:1.3\npuzzle:1.3/a");
         assert!(load_saved(&dir.join("missing.json")).is_empty());
         let _ = std::fs::remove_dir_all(dir);

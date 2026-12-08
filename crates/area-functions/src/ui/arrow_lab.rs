@@ -8,7 +8,8 @@ use leptos::prelude::*;
 
 use crate::content::s5_1::{section, LAB_ARROW};
 use crate::engine::finite_map::{
-    check_function, classify, image, parse_labels, parse_pairs, Field, FnVerdict, Rel,
+    check_function, classify, image, inverse_on_image, parse_labels, parse_pairs, Field, FnVerdict,
+    Rel,
 };
 
 const INIT_A: &str = "1, 2, 3";
@@ -57,6 +58,7 @@ struct Model {
     inj_line: (State, String),
     surj_line: (State, String),
     bij_line: (State, String),
+    inv_line: (State, String),
     image_line: Option<String>,
     why: String,
     /// Witness highlighting: dots of A, dots of B, arrows.
@@ -112,7 +114,8 @@ fn compute(a_text: &str, b_text: &str, pairs_text: &str) -> Result<Model, (Field
         fn_detail: Vec::new(),
         inj_line: (State::Na, na.clone()),
         surj_line: (State::Na, na.clone()),
-        bij_line: (State::Na, na),
+        bij_line: (State::Na, na.clone()),
+        inv_line: (State::Na, na),
         image_line: None,
         why: String::new(),
         bad_a: Vec::new(),
@@ -200,6 +203,32 @@ fn compute(a_text: &str, b_text: &str, pairs_text: &str) -> Result<Model, (Field
                 );
                 m.bad_b.extend(c.missed.iter().copied());
             }
+            m.inv_line = match inverse_on_image(&f) {
+                Ok(inv) => {
+                    let pairs: Vec<String> = inv
+                        .iter()
+                        .map(|&(y, x)| format!("({}, {})", name(&b, y), name(&a, x)))
+                        .collect();
+                    let dom = if c.bijective { "B" } else { "Im f" };
+                    (
+                        State::Yes,
+                        format!(
+                            "Inverse: f is injective, so f⁻¹ : {dom} → A is a function, f⁻¹ = {{{}}}. (Def 5.1.0.10, Prop 5.1.0.11; Notes §5.1, p. 108{}.)",
+                            pairs.join(", "),
+                            if c.bijective { "; a bijection gives f⁻¹ : B → A" } else { "" }
+                        ),
+                    )
+                }
+                Err((a1, a2, bb)) => (
+                    State::No,
+                    format!(
+                        "No inverse function: f({0}) = f({1}) = {2}, so reversing the arrows gives {0} and {1} for {2}.",
+                        name(&a, a1),
+                        name(&a, a2),
+                        name(&b, bb)
+                    ),
+                ),
+            };
             m.bij_line = if c.bijective {
                 (State::Yes, "Bijective.".to_string())
             } else {
@@ -390,7 +419,7 @@ pub fn ArrowLab() -> impl IntoView {
                             style=format!("fill:{};font-size:15px", if bad { WARN } else { INK })>{nm}</text>
                         <circle cx=format!("{X_LEFT:.1}") cy=format!("{:.1}", y_of(i)) r=format!("{R}")
                             style=move || format!("fill:{};stroke:{};stroke-width:{}",
-                                if selected.get() == Some(i) { ACCENT } else { "#fff" },
+                                if selected.get() == Some(i) { ACCENT } else { "var(--panel)" },
                                 if bad { WARN } else { INK },
                                 if bad || selected.get() == Some(i) { 3 } else { 2 }) />
                     </g>
@@ -415,7 +444,7 @@ pub fn ArrowLab() -> impl IntoView {
                             if ev.key() == "Enter" || ev.key() == " " { ev.prevent_default(); click_right(j); }
                         }>
                         <circle cx=format!("{X_RIGHT:.1}") cy=format!("{:.1}", y_of(j)) r=format!("{R}")
-                            style=format!("fill:#fff;stroke:{};stroke-width:{}", if bad { WARN } else { INK }, if bad { 3 } else { 2 }) />
+                            style=format!("fill:var(--panel);stroke:{};stroke-width:{}", if bad { WARN } else { INK }, if bad { 3 } else { 2 }) />
                         <text x=format!("{:.1}", X_RIGHT + R + 8.0) y=format!("{:.1}", y_of(j) + 5.0) text-anchor="start"
                             style=format!("fill:{};font-size:15px", if bad { WARN } else { INK })>{nm}</text>
                     </g>
@@ -455,7 +484,11 @@ pub fn ArrowLab() -> impl IntoView {
 
     let line = move |id: &'static str, pick: fn(&Model) -> (State, String)| {
         move || {
-            shown.get().model.map(|m| {
+            let sh = shown.get();
+            if sh.error.is_some() {
+                return None;
+            }
+            sh.model.map(|m| {
                 let (s, t) = pick(&m);
                 view! { <p data-testid=id data-state=s.as_str()>{t}</p> }
             })
@@ -485,17 +518,24 @@ pub fn ArrowLab() -> impl IntoView {
                     None => "Click an element of A, then an element of B, to add or remove that arrow.".to_string(),
                 }}
             </p>
-            {diagram}
+            {move || shown.get().error.is_some().then(|| view! {
+                <p class="lab-note" data-testid="fn-stale">"Last valid input"</p>
+            })}
+            <div data-testid="fn-diagram-wrap" data-stale=move || shown.get().error.is_some().to_string()
+                style=move || if shown.get().error.is_some() { "opacity:0.4" } else { "" }>
+                {diagram}
+            </div>
             <div class="lab-results">
                 {line("fn-verdict", |m| m.fn_line.clone())}
-                {move || shown.get().model.map(|m| m.fn_detail.iter().map(|d| view! { <p class="lab-note">{d.clone()}</p> }).collect_view())}
-                {move || shown.get().model.and_then(|m| m.image_line).map(|t| view! { <p data-testid="fn-image">{t}</p> })}
+                {move || shown.get().model.filter(|_| shown.get().error.is_none()).map(|m| m.fn_detail.iter().map(|d| view! { <p class="lab-note">{d.clone()}</p> }).collect_view())}
+                {move || shown.get().model.filter(|_| shown.get().error.is_none()).and_then(|m| m.image_line).map(|t| view! { <p data-testid="fn-image">{t}</p> })}
                 {line("inj-verdict", |m| m.inj_line.clone())}
                 {line("surj-verdict", |m| m.surj_line.clone())}
                 {line("bij-verdict", |m| m.bij_line.clone())}
+                {line("inv-verdict", |m| m.inv_line.clone())}
             </div>
             <WhyPanel>
-                <p data-testid="fn-why">{move || shown.get().model.map(|m| m.why).unwrap_or_default()}</p>
+                <p data-testid="fn-why">{move || shown.get().model.filter(|_| shown.get().error.is_none()).map(|m| m.why).unwrap_or_default()}</p>
                 <RichText text="Here $f(a) = b$ means an arrow from $a$ to $b$; $f$ is injective when no two inputs share an output, and surjective when every element of $B$ is an output." />
             </WhyPanel>
         </LabFrame>
@@ -544,6 +584,27 @@ mod tests {
         assert_eq!(m.fn_line.1, "f is a function from A to B.");
         assert_eq!(m.inj_line.1, "Injective (1-1).");
         assert_eq!(m.image_line.as_deref(), Some("Im f = {}"));
+    }
+
+    #[test]
+    fn inverse_lines() {
+        let m = ok("1, 2, 3", "a, b", "1->a, 2->a, 3->b");
+        assert_eq!(
+            m.inv_line.1,
+            "No inverse function: f(1) = f(2) = a, so reversing the arrows gives 1 and 2 for a."
+        );
+        let m = ok("1, 2", "a, b, c", "1->c, 2->a");
+        assert!(m.inv_line.1.contains("f⁻¹ : Im f → A"));
+        assert!(m.inv_line.1.contains("{(a, 2), (c, 1)}"));
+        let m = ok("1, 2", "a, b", "1->b, 2->a");
+        assert!(m.inv_line.1.contains("f⁻¹ : B → A"));
+        let m = ok("", "a", "");
+        assert!(m.inv_line.1.contains("f⁻¹ = {}"));
+        let m = ok("0, -1, 1", "a, b", "-1->a, 0->b, 1->a");
+        assert!(m
+            .inv_line
+            .1
+            .starts_with("No inverse function: f(-1) = f(1) = a"));
     }
 
     #[test]
