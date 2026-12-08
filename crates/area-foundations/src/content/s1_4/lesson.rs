@@ -119,7 +119,7 @@ pub fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Prove or disprove 1.4.0.8", 31)),
         Block::example(
-            Some("Prove or disprove: if $p$ is prime, then $2^p + 1$ is prime"),
+            Some("Prove or disprove: if p is prime, then 2^p + 1 is prime"),
             r"The claim is false. For $p = 2$ we get $2^2 + 1 = 5$, which is prime, so $p = 2$ is not a counterexample (and does not prove the claim). For $p = 3$, which is prime, we get $2^3 + 1 = 9 = 3 \cdot 3$, and $9$ is not prime. So $p = 3$ satisfies the hypothesis and violates the conclusion.",
         )
         .cite(Cite::item(SECTION, "Prove or disprove 1.4.0.8", 31)),
@@ -134,7 +134,7 @@ pub fn lesson() -> Vec<Block> {
         )
         .cite(Cite::section(SECTION, 31)),
         Block::example(
-            Some(r"Prove or disprove: if $4 \mid n^2 - 1$, then $4 \mid n - 1$ (our counterexample)"),
+            Some("Prove or disprove: if 4 divides n² − 1, then 4 divides n − 1 (our counterexample)"),
             r"This is false for integers $n$. Take $n = 3$: $n^2 - 1 = 8 = 4 \cdot 2$, so the hypothesis holds, but $n - 1 = 2$ is not a multiple of $4$. (The notes use $n = 7$.) Not every example works: $n = 5$ gives $24$ and $4$, both divisible by $4$, so it satisfies the conclusion and is no counterexample; $n = 2$ gives $n^2 - 1 = 3$, which breaks the hypothesis.",
         )
         .cite(Cite::item(SECTION, "Prove or disprove 1.4.0.12", 32)),

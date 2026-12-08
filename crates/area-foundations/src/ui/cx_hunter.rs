@@ -158,6 +158,14 @@ fn order_sentence(info: &ClaimInfo) -> String {
     }
 }
 
+/// A search bound that reaches the claim's own domain (n >= 101 for one claim).
+fn default_bound(id: ClaimId) -> u32 {
+    match claim_info(id).vars {
+        [v] if v.min > 50 && v.min != i64::MIN => u32::try_from(v.min * 2).unwrap_or(50),
+        _ => 50,
+    }
+}
+
 fn run_search(id: ClaimId, text: &str) -> Result<Search, String> {
     let info = claim_info(id);
     if text.trim().is_empty() {
@@ -188,7 +196,7 @@ pub fn CxHunter() -> impl IntoView {
         RwSignal::new(String::from("2")),
         RwSignal::new(String::from("2")),
     ];
-    let bound = RwSignal::new(String::from("200"));
+    let bound = RwSignal::new(String::from("50"));
     let result: RwSignal<Option<Result<Checked, String>>> = RwSignal::new(None);
     let found: RwSignal<Option<Result<(ClaimId, Search), String>>> = RwSignal::new(None);
 
@@ -219,6 +227,7 @@ pub fn CxHunter() -> impl IntoView {
                         checked=id == ClaimId::TwoPowPlusOne
                         on:change=move |_| {
                             claim.set(id);
+                            bound.set(default_bound(id).to_string());
                             result.set(None);
                             found.set(None);
                         }
@@ -410,7 +419,7 @@ pub fn CxHunter() -> impl IntoView {
                             type="text"
                             inputmode="numeric"
                             data-testid="cx-hunter-bound"
-                            value="50"
+                            prop:value=move || bound.get()
                             on:input=move |ev| bound.set(event_target_value(&ev))
                             on:keydown=move |ev: leptos::ev::KeyboardEvent| {
                                 if ev.key() == "Enter" {
