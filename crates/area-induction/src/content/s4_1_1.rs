@@ -50,7 +50,7 @@ pub fn section() -> SectionBundle {
             },
             PracticeGen {
                 id: "bezout-pair",
-                title: "Is it a Bezout pair?",
+                title: "Is it a Bézout pair?",
                 generate: gen_bezout,
             },
             PracticeGen {
@@ -86,7 +86,7 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::item("3.2", "Example 3.2.0.2", 68)),
         Block::definition(
             "Greatest common divisor (recalled)",
-            r"For nonzero integers $m, n$, $\gcd(m, n)$ is the positive integer $d$ such that $d \mid m$, $d \mid n$, and every positive $k$ with $k \mid m$ and $k \mid n$ satisfies $k \le d$. It is not defined when $m = 0$ or $n = 0$, and $\gcd(m, n) = \gcd(|m|, |n|)$. To show that some $d$ is the gcd, first show $d \mid m$ and $d \mid n$; then take an arbitrary positive common divisor $k$ and show $k \le d$.",
+            r"For positive integers $m, n$, $\gcd(m, n)$ is the positive integer $d$ such that $d \mid m$, $d \mid n$, and every positive $k$ with $k \mid m$ and $k \mid n$ satisfies $k \le d$. For nonzero $m, n$ we read $\gcd(m, n)$ as $\gcd(|m|, |n|)$ (our convention, as in Notes §4.1.1, Corollary 4.1.1.4 (p. 93)); it is not defined when $m = 0$ or $n = 0$. To show that some $d$ is the gcd, first show $d \mid m$ and $d \mid n$; then take an arbitrary positive common divisor $k$ and show $k \le d$.",
         )
         .cite(Cite::item("1.1", "Definition 1.1.0.11", 9)),
         Block::result(
@@ -489,7 +489,7 @@ fn gen_bezout(seed: u64) -> Question {
     let holds = value == d;
     let explanation = if holds {
         format!(
-            r"Compute ${} \cdot {} + {} \cdot {} = {value}$, and $\gcd({m}, {n}) = {d}$. They agree, so this is a Bezout pair (pairs are not unique: shifting $s$ by a multiple of $n/d$ and $t$ by the opposite multiple of $m/d$ gives another).",
+            r"Compute ${} \cdot {} + {} \cdot {} = {value}$, and $\gcd({m}, {n}) = {d}$. They agree, so this is a Bézout pair (pairs are not unique: shifting $s$ by a multiple of $n/d$ and $t$ by the opposite multiple of $m/d$ gives another).",
             par(s),
             par(m),
             par(t),
@@ -502,7 +502,7 @@ fn gen_bezout(seed: u64) -> Question {
             ""
         };
         format!(
-            r"Compute ${} \cdot {} + {} \cdot {} = {value}$, but $\gcd({m}, {n}) = {d}$. They differ, so this is not a Bezout pair.{extra}",
+            r"Compute ${} \cdot {} + {} \cdot {} = {value}$, but $\gcd({m}, {n}) = {d}$. They differ, so this is not a Bézout pair.{extra}",
             par(s),
             par(m),
             par(t),

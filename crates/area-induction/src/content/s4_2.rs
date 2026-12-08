@@ -26,6 +26,7 @@ use crate::engine::stamps::{largest_impossible, represent};
 pub const SECTION: &str = "4.2";
 pub const LAB_STAMPS: &str = "stamps";
 pub const LAB_FACTOR_TREE: &str = "factor-tree";
+pub const LAB_RECURRENCE: &str = "recurrence-closed-form";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -45,6 +46,11 @@ pub fn section() -> SectionBundle {
                 id: LAB_FACTOR_TREE,
                 title: "Factor tree",
                 description: r"Enter an integer $n$ with $2 \le n \le 10^9$ and split it yourself: pick a composite leaf $v$ and a divisor $a$ with $1 < a < v$, so that $v = a \cdot b$ with $2 \le a, b < v$. Every split is one use of the strong hypothesis (both factors are smaller than $v$). Whatever splits you choose, the leaves end up as the same multiset of primes.",
+            },
+            LabInfo {
+                id: LAB_RECURRENCE,
+                title: "Recurrence versus closed form",
+                description: r"Pick a recurrence $a_n = p\,a_{n-1} + q\,a_{n-2}$ with its two starting values and a claimed closed form (two from Notes §4.2, three variants of its exercises, and one claim that is wrong on purpose). The lab computes the terms exactly from the recurrence and from the formula, marks the first index where they differ, and for any index shows which earlier terms the strong step uses: the hypothesis at $k$ and $k - 1$ to reach $k + 1$.",
             },
         ],
         puzzles: vec![pc1(), pc2(), pc3(), pc4()],
@@ -159,6 +165,7 @@ fn lesson() -> Vec<Block> {
             Some("A check"),
             r"The recurrence gives $a_3 = a_2 + 2a_1 = 8 + 2 = 10$, and the formula gives $3 \cdot 2^2 + 2(-1)^3 = 12 - 2 = 10$.",
         ),
+        Block::lab(LAB_RECURRENCE),
         Block::result(
             ResultKind::Proposition,
             Some("Four-cent and five-cent stamps"),
