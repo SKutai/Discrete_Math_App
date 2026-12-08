@@ -97,17 +97,17 @@ fn lesson() -> Vec<Block> {
         r"(a) Over the integers, $x^2 = 9$ has the two solutions $3$ and $-3$, so $\{{x \in \mathbb{{Z}} : x^2 = 9\}} = {sq9_list}$. (b) Over the natural numbers, the multiples of $5$ are $0 = 5 \cdot 0$, then $5, 10, 15, 20$ and so on, so $\{{x \in \mathbb{{N}} : 5 \mid x\}} = {five_list}$. The number $0$ is in this set because $0 \in \mathbb{{N}}$ and $5 \mid 0$."
     ));
 
-    // Example 2.1.0.2 analogue.
-    let big = sv("{p, p, {p}, {q, r}}");
-    let small_d = sv("{p, q, r}");
-    let small_e = sv("{p, r}");
+    // Example 2.1.0.2 analogue (our own sets): repeats, nesting, the empty set as an element.
+    let big = sv("{m, {m, n}, m, {m}, ∅}");
+    let small_l = sv("{1, 2, 3}");
+    let small_m = sv("{2, 3}");
     let collapse_example = leak(format!(
-        r"Let $D = {}$, $E = {}$ and $F = \{{p, p, \{{p\}}, \{{q, r\}}\}}$. Every element of $E$ is an element of $D$. In $F$ the letter $p$ is written twice, but a set is determined by which things belong to it, so $F = {}$. The letter $p$ and the set $\{{p\}}$ are different things (one is an element, the other a set containing it), so $p \neq \{{p\}}$ and both count. Also $\{{q, r\}}$ is one element of $F$ although it has two members of its own. Hence $|D| = {}$, $|E| = {}$ and $|F| = {}$.",
-        small_d.to_tex(),
-        small_e.to_tex(),
+        r"Let $L = {}$, $M = {}$ and $K = \{{m, \{{m, n\}}, m, \{{m\}}, \emptyset\}}$. Every element of $M$ is an element of $L$. In $K$ the letter $m$ is listed twice, but listing a thing again adds nothing, so $K = {}$. The letter $m$ and the set $\{{m\}}$ are different objects (an element and a set containing it), so $m \neq \{{m\}}$, and the two both count. Also $\{{m, n\}}$ is a single element of $K$ although it has two members of its own, and $\emptyset$ is a single element too. Hence $|L| = {}$, $|M| = {}$ and $|K| = {}$.",
+        small_l.to_tex(),
+        small_m.to_tex(),
         big.to_tex(),
-        small_d.card().unwrap_or(0),
-        small_e.card().unwrap_or(0),
+        small_l.card().unwrap_or(0),
+        small_m.card().unwrap_or(0),
         big.card().unwrap_or(0)
     ));
 
@@ -134,12 +134,12 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::section(SECTION, 47)),
         Block::heading("Sets and set-builder notation"),
         Block::paragraph(
-            r"A set is completely determined by its elements: two sets with the same members are the same set, and there is no further structure such as an order or a count of repetitions. Let $X$ be a set and $P(x)$ a predicate about elements of $X$. The set of all elements of $X$ that satisfy $P$ is written in set-builder notation as",
+            r"A set is nothing more than the answer to the question “which things belong to it?”: two sets with the same members are the same set, and there is no extra structure such as an order or a number of repetitions. Let $X$ be a set and $P(x)$ a predicate about elements of $X$. The set of all elements of $X$ that satisfy $P$ is written in set-builder notation as",
         )
         .cite(Cite::section(SECTION, 48)),
         Block::display_math(r"S := \{x \in X : P(x)\}"),
         Block::paragraph(
-            r"The colon is read “such that”, so the whole expression reads “the set of all $x$ in $X$ such that $P(x)$”. The point of the notation is to describe a set briefly. We write a colon and not a vertical bar, because the bar already has a meaning in this course: $4 \mid x$ says that $4$ divides $x$.",
+            r"The colon stands for “such that”: aloud, $S$ is made of those $x$ of $X$ for which $P(x)$ holds. The point of the notation is to describe a set briefly. We write a colon and not a vertical bar, because the bar already has a meaning in this course: $4 \mid x$ says that $4$ divides $x$.",
         )
         .cite(Cite::section(SECTION, 48)),
         Block::remark(
@@ -156,11 +156,11 @@ fn lesson() -> Vec<Block> {
             .cite(Cite::item(SECTION, "Example 2.1.0.2", 48)),
         Block::definition(
             "Cardinality",
-            r"The number of elements of a set $X$ is its cardinality, written $|X|$. The bars take a set and return a number: $X$ is a set, $|X|$ is a number.",
+            r"The number of elements of a set $X$ is its cardinality, written $|X|$. Applying the bars to a set produces a number, so $X$ is a set but $|X|$ is a number.",
         )
         .cite(Cite::section(SECTION, 49)),
         Block::paragraph(
-            r"A habit worth building from the start: whenever you meet an expression, ask what kind of object it is. A number? A set? A function? Much of the confusion about sets disappears once $p$, $\{p\}$ and $|\{p\}|$ are recognised as an element, a set and a number.",
+            r"Get into the habit of naming the type of every expression you meet before you work with it. Much of the confusion about sets disappears once $m$, $\{m\}$ and $|\{m\}|$ are recognised as an element, a set and a number.",
         )
         .cite(Cite::section(SECTION, 49)),
         Block::heading("Subsets"),
@@ -390,7 +390,7 @@ fn sandwich_equal() -> Puzzle {
             Distractor {
                 id: "b-in-a",
                 text: r"Also $B \subseteq A$ is given, so $A = B$ as well.",
-                why: r"the hypotheses give $A \subseteq B$, $B \subseteq C$ and $C \subseteq A$; nothing says $B \subseteq A$ (it does follow, but only after this very proof, and it is not needed).",
+                why: r"the hypotheses give $A \subseteq B$, $B \subseteq C$ and $C \subseteq A$; nothing says $B \subseteq A$ (it does follow by chaining $B \subseteq C$ with $C \subseteq A$, but it is not one of the hypotheses and the proof does not need it).",
             },
             Distractor {
                 id: "reverse",
@@ -607,16 +607,16 @@ fn gen_set_builder_roster(seed: u64) -> Question {
         } else {
             ""
         };
-        let scope = format!("({})", bs.window.describe());
+        let scope = bs.window.describe();
         let explanation = if bs.atoms.len() == 1 {
             format!(
-                "Test each integer in the {scope} against the condition: {}. So the set is ${}$.",
+                "Test each integer of the window {scope} against the condition. Within the window, {}. So the set is ${}$.",
                 parts.join("; "),
                 ints_tex(&elems)
             )
         } else {
             format!(
-                "Go through the candidates in the {scope} and keep those satisfying both conditions. {}. An element must be in both lists, so the set is ${}$.{zero_note}",
+                "Go through the integers of the window {scope} and keep those satisfying both conditions. Within the window, {}. An element must be in both lists, so the set is ${}$.{zero_note}",
                 parts.join("; "),
                 ints_tex(&elems)
             )
@@ -721,7 +721,7 @@ impl Claim {
         let lhs = self.lhs.to_tex();
         let holds = self.holds(s);
         let elems: Vec<String> = s.elements().iter().map(|e| e.to_tex()).collect();
-        let elems = elems.join(", ");
+        let elems = format!("${}$", elems.join(", "));
         if self.member {
             if holds {
                 format!(r"${t}$ is true: ${lhs}$ is one of the elements of $S$ ({elems}).")
@@ -867,8 +867,8 @@ mod tests {
         assert_eq!((e.card(), ee.card()), (Some(0), Some(1)));
         assert!(ee.contains(&e) && e.is_subset(&ee) && !e.contains(&e));
         // Example 2.1.0.2 analogue and the power set example.
-        assert_eq!(sv("{p, p, {p}, {q, r}}").card(), Some(3));
-        assert_ne!(SetVal::Sym('p'), sv("{p}"));
+        assert_eq!(sv("{m, {m, n}, m, {m}, ∅}").card(), Some(4));
+        assert_ne!(SetVal::Sym('m'), sv("{m}"));
         assert_eq!(power_set(&sv("{a, b, c}")).unwrap().card(), Some(8));
         assert_eq!(power_set(&e).unwrap().card(), Some(1));
     }

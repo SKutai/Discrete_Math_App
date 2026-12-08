@@ -35,7 +35,7 @@ test('set-builder lab: 4 | x is a subset of 2 | x, and the swap fails with witne
   await expect(app.byTestId(id('chip-8'))).toHaveAttribute('data-in-b', 'true');
   await app.fill(id('a-atom-P'), '2 | x');
   await app.fill(id('b-atom-P'), '4 | x');
-  await expect(app.byTestId(id('verdict'))).toContainText('A ⊄ B');
+  await expect(app.byTestId(id('verdict'))).toContainText('A ⊈ B');
   await expect.poll(() => app.text(id('witness'))).toBe('2');
   await expect(app.byTestId(id('chip-2'))).toHaveAttribute('data-in-b', 'false');
   await expect(app.byTestId(id('why'))).toBeVisible();
