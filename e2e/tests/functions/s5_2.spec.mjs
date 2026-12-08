@@ -74,6 +74,7 @@ test('compose lab: chase, facts, find an example, undefined message', async ({ a
   await app.fill('cmp-a', '1, 2');
   await app.fill('cmp-b', 'a, b, c');
   await app.fill('cmp-dg', 'a, b');
+  await app.fill('cmp-c', 'x, y');
   await app.fill('cmp-f', '1->a, 2->b');
   await app.fill('cmp-g', 'a->x, b->y');
   await t(app, 'cmp-undefined').toBe(
