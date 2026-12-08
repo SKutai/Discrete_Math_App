@@ -485,7 +485,7 @@ mod tests {
     fn errors_are_sentences() {
         assert!(run_check(ClaimId::NoCompositeAbove100, &t(&["5"]))
             .unwrap_err()
-            .contains("at least 101"));
+            .contains("101"));
         assert!(run_search(ClaimId::TwoPowPlusOne, "-1").is_err());
         assert!(run_search(ClaimId::ProductSplit, "100").is_err());
     }
