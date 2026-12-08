@@ -26,8 +26,14 @@ echo "run 2: read progress back (new process)"
 out2="$(DM_SMOKE=1 DM_SMOKE_EXPECT_PROGRESS="$KEY" "$BIN")"
 echo "$out2"
 case "$out2" in SMOKE_OK*) ;; *) echo "FAIL: run 2" >&2; exit 1;; esac
-# every area must show: 16 sections in the sidebar
-case "$out2" in *'"sections":16'*) ;; *) echo "FAIL: expected 16 sidebar sections" >&2; exit 1;; esac
+# every area must show all its sections in the sidebar. The expected count comes from the
+# catalog: section lesson routes are "#/s/<id>" (digits and dots, e.g. 1.3 or 4.1.1) with no further segment
+# (the developer kit gallery "#/s/kit" is not numeric, so it is not counted).
+EXPECT="$(cargo run -q -p dm-catalog --manifest-path "$ROOT/Cargo.toml" -- routes | grep -Ec '^#/s/[0-9][0-9.]*$' || true)"
+GOT="$(printf '%s' "$out2" | sed -n 's/.*"sections":\([0-9][0-9]*\).*/\1/p' | head -n 1)"
+if [ -z "$EXPECT" ] || [ "$EXPECT" = 0 ] || [ "$GOT" != "$EXPECT" ]; then
+  echo "FAIL: sidebar sections: smoke reports '${GOT:-none}', catalog expects '${EXPECT:-none}'" >&2; exit 1
+fi
 
 echo "run 3: expecting a key that was never written must fail"
 if DM_SMOKE=1 DM_SMOKE_EXPECT_PROGRESS="never-written" "$BIN" >/dev/null; then
