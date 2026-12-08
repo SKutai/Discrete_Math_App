@@ -205,19 +205,19 @@ pub fn find_smallest(p: &Pattern) -> Option<(FnTable, FnTable)> {
 pub fn forbidden_by(p: &Pattern) -> Option<&'static str> {
     use Want::*;
     if p.gf_inj == Yes && p.f_inj == No {
-        Some("the proof of Prop 5.2.0.6")
+        Some("the proof of Proposition 5.2.0.6")
     } else if p.gf_surj == Yes && p.g_surj == No {
-        Some("Prop 5.2.0.6 (second half)")
+        Some("Proposition 5.2.0.6 (second half)")
     } else if p.f_surj == Yes && p.g_surj == Yes && p.gf_surj == No {
-        Some("Prop 5.2.0.5")
+        Some("Proposition 5.2.0.5")
     } else if p.f_inj == Yes && p.g_inj == Yes && p.gf_inj == No {
         Some("Exercise 5.2.1.9")
     } else if p.g_inj == Yes && p.gf_surj == Yes && p.f_surj == No {
         // g injective and g∘f onto: every b has g(b) = g(f(a)) for some a, so b = f(a).
-        Some("the proof of Prop 5.2.0.6 (g 1-1 and g∘f onto make f onto)")
+        Some("the proof of Proposition 5.2.0.6 (g 1-1 and g∘f onto make f onto)")
     } else if p.f_surj == Yes && p.gf_inj == Yes && p.g_inj == No {
         // f onto and g∘f 1-1: g(f(a)) = g(f(a')) forces a = a', so g separates the points of B.
-        Some("the proof of Prop 5.2.0.6 (f onto and g∘f 1-1 make g 1-1)")
+        Some("the proof of Proposition 5.2.0.6 (f onto and g∘f 1-1 make g 1-1)")
     } else {
         None
     }
