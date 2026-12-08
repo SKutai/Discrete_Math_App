@@ -4,9 +4,16 @@ use dm_kit::SectionBundle;
 
 pub mod s1_5;
 pub mod s1_6;
+pub mod s2_1;
+pub mod s2_2;
 
 pub fn sections() -> Vec<SectionBundle> {
-    vec![s1_5::section(), s1_6::section()]
+    vec![
+        s1_5::section(),
+        s1_6::section(),
+        s2_1::section(),
+        s2_2::section(),
+    ]
 }
 
 #[cfg(test)]

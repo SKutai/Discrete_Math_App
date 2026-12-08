@@ -74,6 +74,7 @@ test('compose lab: chase, facts, find an example, undefined message', async ({ a
   await app.fill('cmp-a', '1, 2');
   await app.fill('cmp-b', 'a, b, c');
   await app.fill('cmp-dg', 'a, b');
+  await app.fill('cmp-c', 'x, y');
   await app.fill('cmp-f', '1->a, 2->b');
   await app.fill('cmp-g', 'a->x, b->y');
   await t(app, 'cmp-undefined').toBe(
@@ -82,6 +83,7 @@ test('compose lab: chase, facts, find an example, undefined message', async ({ a
   // junk input shows an error and recovers
   await app.fill('cmp-g', 'a->q');
   await expect(app.byTestId('cmp-error')).toBeVisible();
+  await expect(app.byTestId('cmp-facts')).toHaveCount(0); // no stale results next to an error
   await app.fill('cmp-dg', 'a, b, c');
   await app.fill('cmp-c', 'x, y');
   await app.fill('cmp-g', 'a->x, b->y, c->y');
