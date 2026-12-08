@@ -63,7 +63,12 @@ check "conflict: main untouched" "$(head_of "$T/main" HEAD)" "$CONFMAIN"
 check "conflict: main tree clean" "$(g status --porcelain)" ""
 
 # 5. success: ff-only into main, working tree updated, origin pushed, lock gone
-integ lead/x DM_INT_GATE_CMD=true >"$T/out" 2>&1; check "success: exit 0" "$?" 0
+integ lead/x "DM_INT_GATE_CMD=echo \"\$DM_GATE_CONTEXT\" > $T/ctx; echo '=== [gate] a. fmt: ok (0m01s)'; echo 'noise'; echo '=== [gate] ALL STAGES PASSED in 0m02s (x)'" >"$T/out" 2>&1; check "success: exit 0" "$?" 0
+check "success: gate saw DM_GATE_CONTEXT=integration" "$(cat "$T/ctx" 2>/dev/null)" integration
+check "success: gate output still shown" "$(grep -c '^=== .gate. ALL STAGES PASSED' "$T/out")" 1
+check "success: gate-times.log has 2 timing lines" "$(wc -l < "$T/gate-times.log" | tr -d ' ')" 2
+check "success: gate-times.log prefixed with branch" "$(grep -c ' lead/x === \[gate\] a. fmt: ok (0m01s)' "$T/gate-times.log")" 1
+check "success: no killed row" "$(grep -c killed "$T/log")" 0
 check "success: main working tree has the merge" "$([[ -e $T/main/b ]] && echo y)" y
 check "success: main == origin" "$(head_of "$T/main" HEAD)" "$(head_of "$T/origin.git" main)"
 check "success: main tree clean" "$(g status --porcelain)" ""
@@ -96,6 +101,7 @@ PID=$!
 for _ in $(seq 100); do [[ -e "$T/started" ]] && break; sleep 0.1; done
 kill -TERM "$(lockpid)"; wait "$PID"; check "TERM: exit 130" "$?" 130
 pkill -f "$T/gate.sh" 2>/dev/null
+check "TERM: killed row logged" "$(grep -c 'lead/z -..- killed' "$T/log")" 1
 check "TERM: lock gone" "$([[ -e $T/lock ]] && echo present || echo gone)" gone
 check "TERM: main untouched" "$(head_of "$T/main" HEAD)" "$OLD"
 
@@ -121,4 +127,20 @@ echo dirty >> "$T/main/a"
 integ lead/y DM_INT_GATE_CMD=true >"$T/out" 2>&1; check "dirty main: exit 1" "$?" 1
 check "dirty main: message names the file" "$(grep -c ' M a' "$T/out")" 1
 check "dirty main: logged" "$(grep -c refused-dirty-main "$T/log")" 1
+
+# 11. check.sh lowers its own priority, except in the integration context or with DM_GATE_NICE=0
+# (fake renice records its arguments; fake cargo fails so the gate stops at stage a at once)
+mkdir -p "$T/fakebin"
+printf '#!/bin/sh\necho "$@" >> "%s/renice.log"\n' "$T" > "$T/fakebin/renice"
+printf '#!/bin/sh\nexit 1\n' > "$T/fakebin/cargo"
+chmod +x "$T/fakebin/renice" "$T/fakebin/cargo"
+nice_run() { env PATH="$T/fakebin:$PATH" "$@" bash "$HERE/check.sh" >/dev/null 2>&1; }
+rm -f "$T/renice.log"; nice_run DM_GATE_CONTEXT=; check "check.sh: stops at stage a with the fake cargo" "$?" 1
+check "check.sh: renice -n 10 by default" "$(sed 's/ [0-9]*$//' "$T/renice.log" 2>/dev/null)" "-n 10 -p"
+rm -f "$T/renice.log"; nice_run DM_GATE_NICE=3 DM_GATE_CONTEXT=
+check "check.sh: DM_GATE_NICE=3 honoured" "$(sed 's/ [0-9]*$//' "$T/renice.log" 2>/dev/null)" "-n 3 -p"
+rm -f "$T/renice.log"; nice_run DM_GATE_CONTEXT=integration
+check "check.sh: no renice in the integration context" "$([[ -e $T/renice.log ]] && echo renice || echo none)" none
+rm -f "$T/renice.log"; nice_run DM_GATE_NICE=0 DM_GATE_CONTEXT=
+check "check.sh: no renice with DM_GATE_NICE=0" "$([[ -e $T/renice.log ]] && echo renice || echo none)" none
 exit $fail

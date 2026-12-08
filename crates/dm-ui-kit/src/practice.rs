@@ -70,8 +70,11 @@ pub fn PracticeWidget(
     // Unique-enough name for radio groups when several widgets share a page.
     let group = format!("q-{section}-{}", generator.id);
 
-    let body = move || {
-        let q = question.get();
+    // The whole prompt-and-controls subtree is keyed by the seed (a `For` over a
+    // one-element list), so "New question" throws the old DOM nodes away and
+    // builds fresh ones: a ticked radio or typed text can never outlive the reset.
+    let body = move |_s: u64| {
+        let q = question.get_untracked();
         let group = group.clone();
         let input = match q.kind.clone() {
             QuestionKind::Numeric { .. }
@@ -86,6 +89,7 @@ pub fn PracticeWidget(
                         type="text"
                         data-testid="practice-input"
                         autocomplete="off"
+                        prop:value=move || text.get()
                         on:input=move |ev| text.set(event_target_value(&ev))
                         on:keydown=move |ev| if ev.key() == "Enter" { check() }
                     />
@@ -101,6 +105,7 @@ pub fn PracticeWidget(
                             <input
                                 type="radio"
                                 name=group.clone()
+                                prop:checked=move || choice.get() == Some(i)
                                 on:change=move |_| choice.set(Some(i))
                             />
                             {rich_text(&o)}
@@ -114,7 +119,12 @@ pub fn PracticeWidget(
                 .map(|(b, label)| {
                     view! {
                         <label class="option">
-                            <input type="radio" name=group.clone() on:change=move |_| truth.set(Some(b)) />
+                            <input
+                                type="radio"
+                                name=group.clone()
+                                prop:checked=move || truth.get() == Some(b)
+                                on:change=move |_| truth.set(Some(b))
+                            />
                             {label}
                         </label>
                     }
@@ -129,6 +139,7 @@ pub fn PracticeWidget(
                         <label class="option">
                             <input
                                 type="checkbox"
+                                prop:checked=move || many.with(|m| m.contains(&i))
                                 on:change=move |ev| {
                                     let on = event_target_checked(&ev);
                                     many.update(|s| {
@@ -153,7 +164,7 @@ pub fn PracticeWidget(
     view! {
         <section class="practice" data-testid=testid>
             <h3>"Practice: " {generator.title}</h3>
-            {body}
+            <For each=move || [seed.get()] key=|s| *s children=body />
             <div class="actions">
                 <button class="primary" data-testid="practice-check" on:click=move |_| check()>
                     "Check"
