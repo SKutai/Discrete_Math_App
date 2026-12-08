@@ -261,7 +261,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::section(SECTION, 56)),
         Block::example(
-            Some("A union over all integers at least 2"),
+            Some("A union over all integers at least 2 (a variant)"),
             r"For every integer $d \geq 2$ let $D_d := \{d \cdot n : n \in \mathbb{N}\}$, the multiples of $d$ in $\mathbb{N}$. We claim $$\bigcup_{d \geq 2} D_d = \mathbb{N} - \{1\}.$$ For $\subseteq$: an element $m$ of the union lies in some $D_d$, so $m = d \cdot n$ with $d \geq 2$ and $n \in \mathbb{N}$. Then $m \in \mathbb{N}$, and $m \neq 1$, because $n = 0$ gives $m = 0$ and $n \geq 1$ gives $m \geq d \geq 2$. For $\supseteq$: $0 = d \cdot 0$ lies in $D_2$, and every $m \geq 2$ lies in $D_m$ because $m = m \cdot 1$. The number $1$ is missing from every $D_d$ for the reason just given.",
         )
         .cite(Cite::item(SECTION, "Example 2.2.0.5", 57)),
@@ -308,7 +308,7 @@ fn lesson() -> Vec<Block> {
             r"Let $A$ and $B$ be sets. Their Cartesian product is the set of ordered pairs $$A \times B := \{(a, b) : (a \in A) \wedge (b \in B)\}.$$",
         )
         .cite(Cite::item(SECTION, "Definition 2.2.0.10", 58)),
-        Block::example(Some("Pairs from two sets"), product_example)
+        Block::example(Some("Pairs from two sets (a variant)"), product_example)
             .cite(Cite::item(SECTION, "Example 2.2.0.11", 58)),
         Block::result(
             ResultKind::Proposition,
@@ -389,7 +389,7 @@ fn difference_of_intersection() -> Puzzle {
             },
             Step {
                 id: "take-left",
-                text: r"For the first inclusion take $x \in C - (A \cap B)$; this means $(x \in C) \wedge (x \notin A \cap B)$.",
+                text: r"For one inclusion, $C - (A \cap B) \subseteq (C - A) \cup (C - B)$, take $x \in C - (A \cap B)$; this means $(x \in C) \wedge (x \notin A \cap B)$.",
                 after: &["plan"],
             },
             Step {
@@ -409,13 +409,13 @@ fn difference_of_intersection() -> Puzzle {
             },
             Step {
                 id: "take-right",
-                text: r"For the second inclusion take $x \in (C - A) \cup (C - B)$, so $x \in C - A$ or $x \in C - B$.",
+                text: r"For the other inclusion, $(C - A) \cup (C - B) \subseteq C - (A \cap B)$, take $x \in (C - A) \cup (C - B)$, so $x \in C - A$ or $x \in C - B$.",
                 after: &["plan"],
             },
             Step {
                 id: "reverse",
                 text: r"Factor out $x \in C$ and apply De Morgan's law backwards: in both cases $(x \in C) \wedge (x \notin A \cap B)$, so $x \in C - (A \cap B)$. This proves $(C - A) \cup (C - B) \subseteq C - (A \cap B)$.",
-                after: &["take-right", "de-morgan"],
+                after: &["take-right"],
             },
             Step {
                 id: "conclude",
@@ -431,7 +431,7 @@ fn difference_of_intersection() -> Puzzle {
             },
             Distractor {
                 id: "one-way",
-                text: r"The first inclusion already gives equality, so the second inclusion can be skipped.",
+                text: r"One inclusion already gives equality, so the other inclusion can be skipped.",
                 why: r"an inclusion in one direction only gives $\subseteq$; equality of sets needs both directions (or a chain in which every line reverses).",
             },
             Distractor {
@@ -1605,6 +1605,20 @@ mod tests {
                 "take-left",
                 "de-morgan",
                 "reverse",
+                "distribute",
+                "left-done",
+                "conclude"
+            ])
+            .solved
+        );
+        // The two inclusions may be proved in either order.
+        assert!(
+            p.check(&[
+                "plan",
+                "take-right",
+                "reverse",
+                "take-left",
+                "de-morgan",
                 "distribute",
                 "left-done",
                 "conclude"

@@ -176,7 +176,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Example 2.1.0.1", 48)),
         Block::heading("Repeats, nesting and cardinality"),
-        Block::example(Some("Repeats collapse, and sets can be elements"), collapse_example)
+        Block::example(Some("Repeats collapse, and sets can be elements (a variant)"), collapse_example)
             .cite(Cite::item(SECTION, "Example 2.1.0.2", 48)),
         Block::definition(
             "Cardinality",
@@ -707,16 +707,44 @@ fn gen_set_builder_roster(seed: u64) -> Question {
                 ints_tex(&elems)
             )
         };
-        return Question {
-            prompt: format!(
-                r"List the elements of ${}$ between braces, in any order.",
-                bs.set_tex
-            ),
+        let inner = Question {
+            prompt: String::new(),
             kind: QuestionKind::SetAnswer {
                 answer: elems.iter().copied().collect::<BTreeSet<i64>>(),
             },
-            explanation,
+            explanation: explanation.clone(),
         };
+        let sample = format!(
+            "{{{}}}",
+            elems
+                .iter()
+                .map(i64::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        // An empty field is "not answered", not the empty set (and the key stays hidden).
+        let mut q = Question::custom(
+            format!(
+                r"List the elements of ${}$ between braces, in any order.",
+                bs.set_tex
+            ),
+            sample,
+            explanation,
+            move |text: &str| {
+                if text.trim().is_empty() {
+                    Grade {
+                        correct: false,
+                        feedback: "Type a set such as {1, 2}; {} is the empty set.".to_string(),
+                    }
+                } else {
+                    inner.grade_text(text)
+                }
+            },
+        );
+        if let QuestionKind::Custom { format_hint, .. } = &mut q.kind {
+            *format_hint = Some("A set such as {1, 2}; order does not matter");
+        }
+        return q;
     }
     fallback_question()
 }
@@ -1283,6 +1311,70 @@ fn gen_subset_witness(seed: u64) -> Question {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Items of the roster printed in a question prompt `Let $S = \{...\}$.`
+    fn shown_roster_items(prompt: &str) -> Vec<String> {
+        let start = prompt.find("$S = ").expect("roster") + 5;
+        let end = prompt[start..].find("$.").map_or(prompt.len(), |e| start + e + 0);
+        let body = &prompt[start..end.min(prompt.len())];
+        let (mut depth, mut cur, mut out) = (0i32, String::new(), Vec::new());
+        for ch in body.chars() {
+            match ch {
+                '{' => {
+                    depth += 1;
+                    if depth > 1 {
+                        cur.push(ch);
+                    }
+                }
+                '}' => {
+                    depth -= 1;
+                    if depth >= 1 {
+                        cur.push(ch);
+                    }
+                }
+                ',' if depth == 1 => out.push(std::mem::take(&mut cur).trim().to_string()),
+                _ if depth >= 1 => cur.push(ch),
+                _ => {}
+            }
+        }
+        if !cur.trim().is_empty() {
+            out.push(cur.trim().to_string());
+        }
+        // the closing `\}` leaves a stray backslash on the last item
+        if let Some(last) = out.last_mut() {
+            *last = last.trim_end_matches('\\').to_string();
+        }
+        out
+    }
+
+    #[test]
+    fn power_count_feedback_never_claims_an_unseen_repeat() {
+        for seed in 0..200u64 {
+            let q = gen_power_set(seed);
+            if !matches!(q.kind, QuestionKind::Numeric { .. }) {
+                continue;
+            }
+            let items = shown_roster_items(&q.prompt);
+            let mut distinct = items.clone();
+            distinct.sort();
+            distinct.dedup();
+            let claims_repeat = q.explanation.contains("repeats collapse");
+            assert_eq!(
+                claims_repeat,
+                distinct.len() < items.len(),
+                "seed {seed}: {} / {}",
+                q.prompt,
+                q.explanation
+            );
+            if claims_repeat {
+                assert!(
+                    q.explanation.contains(&format!("lists {} items", items.len())),
+                    "seed {seed}: {}",
+                    q.explanation
+                );
+            }
+        }
+    }
 
     #[test]
     fn stated_facts_hold() {

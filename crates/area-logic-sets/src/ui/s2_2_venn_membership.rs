@@ -180,33 +180,63 @@ pub(super) fn analyse(text: &str) -> Result<Analysis, FormulaError> {
 
 fn headline(a: &Analysis) -> String {
     match (&a.verdict, a.rel) {
-        (Verdict::Holds { regions }, Rel::Equal) => format!(
-            "Identity holds (all {regions} rows agree): {} = {} for every choice of the sets.",
-            a.lhs_text, a.rhs_text
-        ),
-        (Verdict::Holds { regions }, Rel::Subset) => format!(
-            "Inclusion holds (in all {regions} rows, ∈ on the left forces ∈ on the right): {} ⊆ {} for every choice of the sets.",
-            a.lhs_text, a.rhs_text
-        ),
-        (_, Rel::Equal) => {
-            let row = a.bad_rows.first().map(|r| r + 1).unwrap_or(0);
+        (Verdict::Holds { regions }, Rel::Equal) => {
+            let rows = if *regions == 1 {
+                "the only row agrees".to_string()
+            } else {
+                format!("all {regions} rows agree")
+            };
             format!(
-                "Not an identity: {} of the {} rows differ (the first is row {row}), so {} = {} fails for some sets.",
-                a.bad_rows.len(),
-                a.table.rows.len(),
-                a.lhs_text,
-                a.rhs_text
+                "Identity holds ({rows}): {} = {} for every choice of the sets.",
+                a.lhs_text, a.rhs_text
             )
         }
-        (_, Rel::Subset) => {
-            let row = a.bad_rows.first().map(|r| r + 1).unwrap_or(0);
+        (Verdict::Holds { regions }, Rel::Subset) => {
+            let rows = if *regions == 1 {
+                "in the only row, ∈ on the left forces ∈ on the right".to_string()
+            } else {
+                format!("in all {regions} rows, ∈ on the left forces ∈ on the right")
+            };
             format!(
-                "Not always true: {} of the {} rows have ∈ on the left and ∉ on the right (the first is row {row}), so {} ⊆ {} fails for some sets.",
-                a.bad_rows.len(),
-                a.table.rows.len(),
-                a.lhs_text,
-                a.rhs_text
+                "Inclusion holds ({rows}): {} ⊆ {} for every choice of the sets.",
+                a.lhs_text, a.rhs_text
             )
+        }
+        (_, rel) => {
+            let (bad, total) = (a.bad_rows.len(), a.table.rows.len());
+            let row = a.bad_rows.first().map(|r| r + 1).unwrap_or(0);
+            let which = if bad == 1 {
+                format!("it is row {row}")
+            } else {
+                format!("the first is row {row}")
+            };
+            if rel == Rel::Equal {
+                let rows = if total == 1 {
+                    "the only row differs".to_string()
+                } else if bad == 1 {
+                    format!("{bad} of the {total} rows differs")
+                } else {
+                    format!("{bad} of the {total} rows differ")
+                };
+                let which = if total == 1 { String::new() } else { format!(" ({which})") };
+                format!(
+                    "Not an identity: {rows}{which}, so {} = {} fails for some sets.",
+                    a.lhs_text, a.rhs_text
+                )
+            } else {
+                let rows = if total == 1 {
+                    "the only row has".to_string()
+                } else if bad == 1 {
+                    format!("{bad} of the {total} rows has")
+                } else {
+                    format!("{bad} of the {total} rows have")
+                };
+                let which = if total == 1 { String::new() } else { format!(" ({which})") };
+                format!(
+                    "Not always true: {rows} ∈ on the left and ∉ on the right{which}, so {} ⊆ {} fails for some sets.",
+                    a.lhs_text, a.rhs_text
+                )
+            }
         }
     }
 }
