@@ -12,7 +12,7 @@ pub fn all_sections() -> Vec<SectionBundle> {
     v.extend(area_relations::sections());
     v.extend(area_induction::sections());
     v.extend(area_functions::sections());
-    v.sort_by(|a, b| section_key(a.id).cmp(&section_key(b.id)));
+    v.sort_by_key(|s| section_key(s.id));
     v
 }
 
