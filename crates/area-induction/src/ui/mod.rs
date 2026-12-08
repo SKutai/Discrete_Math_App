@@ -3,6 +3,7 @@
 use leptos::prelude::*;
 
 mod division;
+mod stamps;
 mod stepper;
 
 /// The view of the lab with this id, or `None` if this area has no such lab.
@@ -14,6 +15,7 @@ pub fn lab_view(id: &str) -> Option<AnyView> {
         crate::content::s4_1_1::LAB_DIVISION => {
             Some(view! { <division::DivisionByWellOrdering /> }.into_any())
         }
+        crate::content::s4_2::LAB_STAMPS => Some(view! { <stamps::StampLab /> }.into_any()),
         _ => None,
     }
 }

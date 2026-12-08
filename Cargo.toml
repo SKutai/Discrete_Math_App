@@ -29,7 +29,7 @@ area-functions = { path = "crates/area-functions" }
 leptos = { version = "0.8.23", features = ["csr"] }
 wasm-bindgen = "0.2.130"
 js-sys = "0.3.107"
-web-sys = { version = "0.3.107", features = ["Window", "Location", "Storage", "HtmlInputElement", "KeyboardEvent"] }
+web-sys = { version = "0.3.107", features = ["Window", "Location", "Storage", "HtmlInputElement", "HtmlElement", "Element", "Document", "KeyboardEvent", "Node", "SvgElement"] }
 console_error_panic_hook = "0.1.7"
 
 # Size-oriented release profile (applies to the wasm bundle and the desktop binary).
