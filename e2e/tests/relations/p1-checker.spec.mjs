@@ -80,7 +80,7 @@ test('partition checker: example buttons, duplicates, no blocks, size change', a
   await setSize(app, 1);
   await app.fill(`${C}-input`, '{a}');
   await expect(kinds(app)).toHaveAttribute('data-verdict', 'yes');
-  await expect(app.byTestId(`${C}-size-dec`)).toBeDisabled();
+  await expect(app.byTestId(`${C}-size-dec`)).toHaveAttribute('aria-disabled', 'true');
 });
 
 test('partition checker: junk input is reported, then recovery; why panel', async ({ app }) => {
@@ -178,4 +178,57 @@ test('practice G3.4: arithmetic modulo n, keyboard only', async ({ app }) => {
     if (round === 0) await app.screenshot('practice-zn-arithmetic');
     await gen.getByTestId('practice-new').click();
   }
+});
+
+test('partition checker: keyboard only, focus stays on the size button at the limit', async ({ app }) => {
+  await openChecker(app);
+  await app.byTestId(`${C}-size-inc`).focus();
+  for (let i = 0; i < 6; i++) await app.page.keyboard.press('Enter');
+  await expect(app.byTestId(`${C}-size`)).toHaveText('7');
+  await expect(app.byTestId(`${C}-size-inc`)).toHaveAttribute('aria-disabled', 'true');
+  await expect(app.byTestId(`${C}-size-inc`)).toBeFocused();
+  await app.page.keyboard.press('Shift+Tab');
+  await app.page.keyboard.press('Enter');
+  await expect(app.byTestId(`${C}-size`)).toHaveText('6');
+  // the screen-reader text "(fails)" / "(holds)" takes no room on the page
+  await app.byTestId(`${C}-example-overlap`).focus();
+  await app.page.keyboard.press('Space');
+  await expect(app.byTestId(`${C}-cond-disjoint`)).toHaveAttribute('data-ok', 'false');
+  const box = await app.byTestId(`${C}-cond-disjoint`).getByText('(fails)').boundingBox();
+  expect(box.width).toBeLessThanOrEqual(1);
+});
+
+test('zn tables: each table is one tab stop, arrows move, Enter picks a cell', async ({ app }) => {
+  await openZn(app);
+  const stops = await app.byTestId(`${Z}-add`).locator('button[tabindex="0"]').count();
+  expect(stops).toBe(1);
+  await app.byTestId(cell('mul', 0, 0)).focus();
+  await app.page.keyboard.press('ArrowDown');
+  await app.page.keyboard.press('ArrowDown');
+  await app.page.keyboard.press('ArrowRight');
+  await expect(app.byTestId(cell('mul', 2, 1))).toBeFocused();
+  await app.page.keyboard.press('End');
+  await expect(app.byTestId(cell('mul', 2, 5))).toBeFocused();
+  await app.page.keyboard.press('ArrowRight'); // clamps, no wrap
+  await expect(app.byTestId(cell('mul', 2, 5))).toBeFocused();
+  await app.page.keyboard.press('Home');
+  await app.page.keyboard.press('ArrowUp');
+  await app.page.keyboard.press('ArrowUp');
+  await app.page.keyboard.press('ArrowUp');
+  await expect(app.byTestId(cell('mul', 0, 0))).toBeFocused();
+  await app.page.keyboard.press('ArrowDown');
+  await app.page.keyboard.press('ArrowDown');
+  await app.page.keyboard.press('ArrowDown');
+  await app.page.keyboard.press('ArrowRight');
+  await app.page.keyboard.press('ArrowRight');
+  await app.page.keyboard.press('ArrowRight');
+  await app.page.keyboard.press('Enter');
+  await expect(app.byTestId(`${Z}-detail`)).toHaveAttribute('data-op', 'mul');
+  await expect(app.byTestId(`${Z}-detail`)).toHaveAttribute('data-a', '3');
+  await expect(app.byTestId(`${Z}-detail`)).toHaveAttribute('data-b', '3');
+  await expect(app.byTestId(`${Z}-detail`)).toHaveAttribute('data-value', '3');
+  // shrinking the table never leaves the table without a tab stop
+  await app.fill(`${Z}-n`, '2');
+  await expect(app.byTestId(`${Z}-mul`).locator('button[tabindex="0"]')).toHaveCount(1);
+  await app.screenshot('zn-tables-keyboard');
 });

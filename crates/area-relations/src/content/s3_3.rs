@@ -880,14 +880,24 @@ fn zn_parts(seed: u64) -> (i64, i64, i64, bool) {
 
 fn gen_zn_arithmetic(seed: u64) -> Question {
     let (a, b, n, is_sum) = zn_parts(seed);
-    let (op_tex, raw, r) = if is_sum {
-        ("+", a + b, zn_add(a, b, n).unwrap_or(0))
+    let (op_tex, raw, r, cite) = if is_sum {
+        (
+            "+",
+            a + b,
+            zn_add(a, b, n).unwrap_or(0),
+            "Notes §3.3, Proposition 3.3.0.6, pp. 77-78",
+        )
     } else {
-        (r"\cdot", a * b, zn_mul(a, b, n).unwrap_or(0))
+        (
+            r"\cdot",
+            a * b,
+            zn_mul(a, b, n).unwrap_or(0),
+            "Notes §3.3, p. 78 and Exercise 3.3.1.2",
+        )
     };
     let k = (raw - r) / n;
     let explanation = format!(
-        r"By the definition of the operation, $[{a}]_{{{n}}} {op_tex} [{b}]_{{{n}}} = [{raw}]_{{{n}}}$ (Notes §3.3, Proposition 3.3.0.6, pp. 77-78). Since ${raw} = {} \cdot {n} + {r}$ with $0 \le {r} < {n}$, we get ${raw} \equiv {r} \mod {n}$, so the result is $[{r}]_{{{n}}}$.",
+        r"By the definition of the operation, $[{a}]_{{{n}}} {op_tex} [{b}]_{{{n}}} = [{raw}]_{{{n}}}$ ({cite}). Since ${raw} = {} \cdot {n} + {r}$ with $0 \le {r} < {n}$, we get ${raw} \equiv {r} \mod {n}$, so the result is $[{r}]_{{{n}}}$.",
         paren(k)
     );
     let ok_text = explanation.clone();
@@ -1427,6 +1437,28 @@ mod tests {
             assert!(!q.prompt.contains("--"));
         }
         assert!(sums > 100 && prods > 100 && neg > 200);
+    }
+
+    #[test]
+    fn g34_explanation_arithmetic_is_true_for_many_seeds() {
+        for seed in 0..5000u64 {
+            let q = gen_zn_arithmetic(seed);
+            let (a, b, n, is_sum) = zn_parts(seed);
+            let raw = if is_sum { a + b } else { a * b };
+            let r = raw.rem_euclid(n);
+            assert!(q.grade_text(&r.to_string()).correct, "{seed}");
+            let k = (raw - r) / n;
+            assert_eq!(k * n + r, raw);
+            let want = format!("${raw} = {} \\cdot {n} + {r}$", paren(k));
+            let g = q.grade_text(&r.to_string());
+            assert!(g.feedback.contains(&want), "{seed}: {}", g.feedback);
+            let cite = if is_sum {
+                "Proposition 3.3.0.6"
+            } else {
+                "Exercise 3.3.1.2"
+            };
+            assert!(g.feedback.contains(cite), "{seed}");
+        }
     }
 
     #[test]

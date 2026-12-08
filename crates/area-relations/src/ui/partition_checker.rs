@@ -1,6 +1,9 @@
 //! Partition checker lab (Notes §3.3, Definition 3.3.0.2, p. 76; the nonempty-blocks convention
 //! is decision C15, a block listed twice counts once, C16).
 //!
+//! The size buttons use `aria-disabled` (not `disabled`) at the limits, so keyboard focus stays on
+//! the button that was pressed.
+//!
 //! Test ids (prefix `partition-checker`): `-size`, `-size-dec`, `-size-inc`, `-input`,
 //! `-input-error`, `-example-valid|overlap|outside|missing|empty`, `-cond-nonempty|subset|
 //! disjoint|union` (`data-ok`), `-violation-<k>` (1-based; `data-kind` = `empty|not-subset|overlap|
@@ -30,6 +33,15 @@ const EXAMPLES: [(&str, &str, usize, &str); 5] = [
     ("empty", "An empty block", 3, "{a, b}, {c}, {}"),
 ];
 
+/// Look of a size button at its limit (it stays focusable; see the module comment).
+fn limit_style(at_limit: bool) -> &'static str {
+    if at_limit {
+        "opacity:0.5;cursor:not-allowed"
+    } else {
+        ""
+    }
+}
+
 #[component]
 pub fn PartitionChecker() -> impl IntoView {
     let n = RwSignal::new(4usize);
@@ -49,10 +61,10 @@ pub fn PartitionChecker() -> impl IntoView {
             None => ("–", ""),
         };
         view! {
-            <li data-testid=format!("{P}-cond-{slug}") data-ok=state>
+            <li data-testid=format!("{P}-cond-{slug}") data-ok=state style="position:relative">
                 <span aria-hidden="true" style="display:inline-block;width:1.5em">{mark}</span>
                 {label}
-                <span class="sr-only">{match ok { Some(true) => " (holds)", Some(false) => " (fails)", None => " (not checked)" }}</span>
+                <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">{match ok { Some(true) => " (holds)", Some(false) => " (fails)", None => " (not checked)" }}</span>
             </li>
         }
     };
@@ -151,12 +163,16 @@ pub fn PartitionChecker() -> impl IntoView {
                     <span>"Size of S (elements a to g)"</span>
                     <div>
                         <button type="button" data-testid=format!("{P}-size-dec") aria-label="Decrease size"
-                            disabled=move || (n.get() <= MIN_N) on:click=move |_| resize(-1)>"−"</button>
+                            aria-disabled=move || (n.get() <= MIN_N).to_string()
+                            style=move || limit_style(n.get() <= MIN_N)
+                            on:click=move |_| resize(-1)>"−"</button>
                         " "
                         <strong data-testid=format!("{P}-size") aria-live="polite">{move || n.get()}</strong>
                         " "
                         <button type="button" data-testid=format!("{P}-size-inc") aria-label="Increase size"
-                            disabled=move || (n.get() >= CHECKER_MAX_N) on:click=move |_| resize(1)>"+"</button>
+                            aria-disabled=move || (n.get() >= CHECKER_MAX_N).to_string()
+                            style=move || limit_style(n.get() >= CHECKER_MAX_N)
+                            on:click=move |_| resize(1)>"+"</button>
                         {move || format!("  S = {}", set_text(n.get()))}
                     </div>
                 </div>
