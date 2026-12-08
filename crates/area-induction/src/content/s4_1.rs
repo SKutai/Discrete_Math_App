@@ -93,11 +93,11 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::section(SECTION, 80)),
         Block::definition(
             "Well-ordering principle (axiom)",
-            r"Every nonempty subset of $\mathbb{N}$ has a least element: if $\emptyset \ne S \subseteq \mathbb{N}$, there is an $m \in S$ with $m \le s$ for every $s \in S$. We take this as an axiom, that is, we assume it without proof. Recall that $0 \in \mathbb{N}$ in these notes, so for example the least element of $\{n \in \mathbb{N} : n^2 > 50\}$ is $8$, and the least element of $\{n \in \mathbb{N} : 7 \mid n\}$ is $0$.",
+            r"Every nonempty subset of $\mathbb{N}$ has a least element: if $\varnothing \ne S \subseteq \mathbb{N}$, there is an $m \in S$ with $m \le s$ for every $s \in S$. We take this as an axiom, that is, we assume it without proof. Recall that $0 \in \mathbb{N}$ in these notes, so for example the least element of $\{n \in \mathbb{N} : n^2 > 50\}$ is $8$, and the least element of $\{n \in \mathbb{N} : 7 \mid n\}$ is $0$.",
         )
         .cite(Cite::section(SECTION, 81)),
         Block::remark(
-            r#"What makes it work. All three words matter. Nonempty: $\emptyset$ has no least element. Subset of $\mathbb{N}$: in $\mathbb{Z}$ the set $\{n \in \mathbb{Z} : n < 3\}$ is nonempty but has no least element, since with $n$ it also contains $n - 1$; among the positive rationals, $\{\frac{1}{n} : n \in \mathbb{N},\ n \ge 1\}$ has none either, since $\frac{1}{n+1} < \frac{1}{n}$. A tempting argument, "pick an element; if it is not least, pick a smaller one; this must stop", is not a proof: the words "this must stop" are exactly what needs justifying, and well-ordering is the principle that supplies it."#,
+            r#"What makes it work. All three words matter. Nonempty: $\varnothing$ has no least element. Subset of $\mathbb{N}$: in $\mathbb{Z}$ the set $\{n \in \mathbb{Z} : n < 3\}$ is nonempty but has no least element, since with $n$ it also contains $n - 1$; among the positive rationals, $\{\frac{1}{n} : n \in \mathbb{N},\ n \ge 1\}$ has none either, since $\frac{1}{n+1} < \frac{1}{n}$. A tempting argument, "pick an element; if it is not least, pick a smaller one; this must stop", is not a proof: the words "this must stop" are exactly what needs justifying, and well-ordering is the principle that supplies it."#,
         )
         .cite(Cite::section(SECTION, 81)),
         Block::lab(LAB_LEAST_ELEMENT),
@@ -671,12 +671,11 @@ fn gen_hypothesis(seed: u64) -> Question {
     let p_n = t.replace('N', "n");
     let p_k = t.replace('N', "k");
     let p_k1 = t.replace('N', "(k+1)");
-    let p_a = t.replace('N', &a.to_string());
     let mut options = vec![
         format!(r"Assume that for some $k \ge {a}$, ${p_k}$."),
         format!(r"Assume that for every $k \ge {a}$, ${p_k}$."),
         format!(r"Assume that for some $k \ge {a}$, ${p_k1}$."),
-        format!(r"Assume ${p_a}$."),
+        format!(r"Assume $P({a})$ only."),
     ];
     let right = options[0].clone();
     rng.shuffle(&mut options);

@@ -191,8 +191,13 @@ fn why_text(t: &FactorTree, sel: Option<usize>) -> String {
     }
     let p = smallest_factor(v).unwrap_or(v);
     let ways = splits(v).map_or(0, |s| s.len());
+    let split_txt = if ways == 1 {
+        "there is 1 split".to_string()
+    } else {
+        format!("there are {ways} different splits")
+    };
     format!(
-        "{v} is not prime: it has the divisor {p} with 1 < {p} < {v}, so {v} = {p} · {q}. Both factors are at least 2 and smaller than {v}, so the strong hypothesis applies to each of them; this is the step of the existence proof (Notes §4.2, Theorem 4.2.0.6 (p. 101)). Any divisor a with 1 < a < {v} would do equally well: there are {ways} different splits of {v} into a · b with a ≤ b. Each split replaces one number by two strictly smaller ones, so the process cannot go on forever.",
+        "{v} is not prime: it has the divisor {p} with 1 < {p} < {v}, so {v} = {p} · {q}. Both factors are at least 2 and smaller than {v}, so the strong hypothesis applies to each of them; this is the step of the existence proof (Notes §4.2, Theorem 4.2.0.6 (p. 101)). Any divisor a with 1 < a < {v} would do equally well: {split_txt} of {v} into a · b with a ≤ b. Each split replaces one number by two strictly smaller ones, so the process cannot go on forever.",
         q = v / p
     )
 }
