@@ -192,7 +192,7 @@ fn lesson() -> Vec<Block> {
         Block::pitfall(
             r"Three checks for a strong induction. (1) Count the base cases from the look-back: if the step for $k + 1$ uses the value at $k + 1 - L$ (the farthest index it reaches), the first $L$ values cannot come from the step and must be checked directly. The recurrence $g_k = 3g_{k-1} - 2g_{k-2}$ has $L = 2$; the stamp step $k + 1 = (k - 4) + 5$ has $L = 5$. (2) Check that every index you apply the hypothesis to is in range: write down the range of the hypothesis (for the stamps, $12 \le j \le k$) and verify from the assumed bound on $k$ that $k - 4$ lies in it (“since $k \ge 16$, $k - 4 \ge 12$”). (3) Never use a recurrence where it is undefined: $g_k = 3g_{k-1} - 2g_{k-2}$ is stated for $k \ge 3$, and using it at $k = 2$ would refer to $g_0$ and overwrite the given $g_2 = 5$. Try to find the broken step in each of the following arguments.",
         )
-        .cite(Cite::section(SECTION, 101)),
+        .cite(Cite::section(SECTION, 100)),
         Block::practice("flaw-stamps-start"),
         Block::practice("flaw-one-base"),
         Block::practice("flaw-prime-split"),
