@@ -5,6 +5,7 @@
 
 pub mod integers;
 pub mod partition;
+pub mod partition_lab;
 pub mod properties;
 pub mod relation;
 pub mod report;
