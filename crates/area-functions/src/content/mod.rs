@@ -4,6 +4,8 @@ use dm_kit::{Block, Cite, SectionBundle};
 
 pub mod s5_1;
 pub mod s5_1_practice;
+pub mod s5_3;
+pub mod s5_3_practice;
 
 /// Placeholder bundle for a section that is not written yet (keeps its routes alive).
 fn placeholder(id: &'static str, title: &'static str, pages: (u16, u16)) -> SectionBundle {
@@ -28,7 +30,7 @@ pub fn sections() -> Vec<SectionBundle> {
     vec![
         s5_1::section(),
         placeholder("5.2", "Composition", (111, 115)),
-        placeholder("5.3", "Cardinality", (115, 121)),
+        s5_3::section(),
     ]
 }
 
