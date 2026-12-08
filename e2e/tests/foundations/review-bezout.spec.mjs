@@ -111,6 +111,7 @@ test('review: p, q mode with extremes, signs and Enter', async ({ app }) => {
 // FINDING B1 (same panic with the MIN/MAX input)
 test('review: narrow viewport has no horizontal overflow', async ({ app }) => {
   await app.page.setViewportSize({ width: 375, height: 800 });
+  try {
   await app.open(ROUTE);
   // the shell itself is a little wider than 375 px; the lab must not add to that
   const baseline = await app.page.evaluate(() => document.documentElement.scrollWidth);
@@ -118,6 +119,9 @@ test('review: narrow viewport has no horizontal overflow', async ({ app }) => {
   await app.fill('bezout-n', '9223372036854775807');
   expect(await overflow(app, baseline)).toEqual([]);
   await app.screenshot('review-bezout-narrow');
+  } finally {
+    await app.page.setViewportSize({ width: 1280, height: 900 });
+  }
 });
 
 // FINDING M1: lesson 1.3 never embeds the bezout lab (Block::lab missing)
