@@ -2,7 +2,8 @@
 //!
 //! Test ids (prefix `relation-editor`): `-size`, `-size-dec`, `-size-inc`, `-grid`,
 //! `-cell-<a>-<b>`, `-pairs` (text field), `-pairs-error`, `-preset-empty|full|identity|cycle`,
-//! `-convention`, `-why`; verdict rows `verdict-reflexive|symmetric|transitive|antisymmetric|
+//! `-convention`, `-why`, `-classes` (`data-verdict`, `data-property`,
+//! `data-witness`, `data-count`), `-class-<rep>` (`data-members`); verdict rows `verdict-reflexive|symmetric|transitive|antisymmetric|
 //! partial-order` carrying `data-verdict` (`yes|vacuous|no`) and `data-witness` (1-based).
 
 use dm_ui_kit::{LabFrame, RelationDigraph, WhyPanel};
@@ -10,7 +11,9 @@ use leptos::prelude::*;
 
 use super::grid::RelationGrid;
 use crate::content::s3_1::LAB_RELATION_EDITOR;
-use crate::engine::report::{pairs_text, relation_from_text, report, resized, three_cycle};
+use crate::engine::report::{
+    classes_view, pairs_text, relation_from_text, report, resized, three_cycle, ClassesView,
+};
 use crate::engine::{
     added_pairs, equivalence_closure, reflexive_closure, symmetric_closure, transitive_closure,
     Relation,
@@ -158,6 +161,48 @@ pub fn RelationEditor() -> impl IntoView {
 
     let rows = Memo::new(move |_| rel.with(report));
 
+    let classes_panel = move || {
+        match rel.with(classes_view) {
+        ClassesView::Classes(rows) => {
+            let count = rows.len();
+            let items = rows
+                .into_iter()
+                .map(|c| {
+                    let members = c
+                        .members
+                        .iter()
+                        .map(usize::to_string)
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    view! {
+                        <li data-testid=format!("{P}-class-{}", c.rep) data-rep=c.rep.to_string()
+                            data-members=members style="padding:3px 0">{c.text}</li>
+                    }
+                })
+                .collect_view();
+            view! {
+                <div data-testid="relation-editor-classes" data-verdict="yes" data-count=count.to_string()>
+                    <p class="lab-note">
+                        "R is an equivalence relation (reflexive, symmetric and transitive), so every element lies in exactly one class (Notes §3.3, Proposition 3.3.0.3, p. 76). The class of x is [x] = {y : y R x}, with the element on the left."
+                    </p>
+                    <ul style="list-style:none;padding:0;margin:0">{items}</ul>
+                </div>
+            }
+            .into_any()
+        }
+        ClassesView::NotEquivalence { property, witness, sentence } => view! {
+            <div data-testid="relation-editor-classes" data-verdict="no"
+                data-property=property data-witness=witness>
+                <p>
+                    {format!("R is not an equivalence relation, so there are no classes to list. The first property that fails is {property}. ")}
+                    <span data-testid="relation-editor-classes-why">{sentence}</span>
+                </p>
+            </div>
+        }
+        .into_any(),
+    }
+    };
+
     let info = crate::content::s3_1::section()
         .labs
         .into_iter()
@@ -293,6 +338,10 @@ pub fn RelationEditor() -> impl IntoView {
                             apply(fixed.get_untracked());
                         }
                     }>"Use the repaired relation in the editor"</button>
+            </div>
+            <div class="lab-results" data-testid="relation-editor-classes-panel">
+                <h4>"Classes " <em>"(Notes §3.2, Definition 3.2.0.4, p. 70)"</em></h4>
+                {classes_panel}
             </div>
             <WhyPanel>
                 <p data-testid="relation-editor-why">

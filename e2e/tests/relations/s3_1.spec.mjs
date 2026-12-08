@@ -260,3 +260,33 @@ test('relation editor: a chosen node is forgotten on resize, and Escape or Cance
   await app.byTestId(`${P}-preset-cycle`).click();
   await expect(app.byTestId(`${D}-hint`)).toContainText('Click a node');
 });
+
+test('relation editor: classes are listed for an equivalence relation, else the failing witness', async ({ app }) => {
+  await open(app);
+  const C = `${P}-classes`;
+  // empty relation on 3 elements: not reflexive, witness 1
+  await expect(app.byTestId(C)).toHaveAttribute('data-verdict', 'no');
+  await expect(app.byTestId(C)).toHaveAttribute('data-property', 'reflexive');
+  await expect(app.byTestId(C)).toHaveAttribute('data-witness', '1');
+  // identity: three singleton classes
+  await app.byTestId(`${P}-preset-identity`).click();
+  await expect(app.byTestId(C)).toHaveAttribute('data-verdict', 'yes');
+  await expect(app.byTestId(C)).toHaveAttribute('data-count', '3');
+  await expect(app.byTestId(`${P}-class-2`)).toHaveText('[2] = {2}');
+  // add (1,3) alone: not symmetric, witness 1,3
+  await app.byTestId(cell(1, 3)).click();
+  await expect(app.byTestId(C)).toHaveAttribute('data-property', 'symmetric');
+  await expect(app.byTestId(C)).toHaveAttribute('data-witness', '1,3');
+  // add (3,1): classes {1,3} and {2}
+  await app.byTestId(cell(3, 1)).click();
+  await expect(app.byTestId(C)).toHaveAttribute('data-count', '2');
+  await expect(app.byTestId(`${P}-class-1`)).toHaveAttribute('data-members', '1,3');
+  await expect(app.byTestId(`${P}-class-1`)).toHaveText('[1] = {1, 3}');
+  // the text field drives it too; full relation is one class
+  await app.byTestId(`${P}-preset-full`).click();
+  await expect(app.byTestId(C)).toHaveAttribute('data-count', '1');
+  await expect(app.byTestId(`${P}-class-1`)).toHaveAttribute('data-members', '1,2,3');
+  // 3-cycle: reflexive fails first
+  await app.byTestId(`${P}-preset-cycle`).click();
+  await expect(app.byTestId(C)).toHaveAttribute('data-property', 'reflexive');
+});
