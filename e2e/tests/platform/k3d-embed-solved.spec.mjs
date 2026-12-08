@@ -2,6 +2,7 @@
 import { test, expect } from '../../lib/fixtures.mjs';
 
 const PUZZLE = 'three-exceeds-minus-two';
+// ORDER is the correct step order of this puzzle in crates/area-foundations/src/content/s1_1/puzzles.rs
 const ORDER = ['difference', 'natural', 'nonzero', 'conclude'];
 
 test('lesson tab wraps inline embeds in lesson-embed-<kind>-<id>', async ({ app }) => {
@@ -16,10 +17,8 @@ test('lesson tab wraps inline embeds in lesson-embed-<kind>-<id>', async ({ app 
   await app.expectClean();
 });
 
-test('a solved puzzle shows a check mark, also after a reload', async ({ app }) => {
-  await app.open('#/s/1.1');
-  await app.page.evaluate(() => localStorage.removeItem('dm-lab.progress.v1'));
-  await app.open('#/s/1.1'); // same hash: reloads with empty progress
+test('a solved puzzle shows a check mark, also after a reload', async ({ freshApp: app }) => {
+  await app.open('#/s/1.1'); // fresh context: empty progress
   const embed = app.byTestId(`lesson-embed-puzzle-${PUZZLE}`);
   await expect(embed).toBeVisible();
   await expect(embed.getByTestId('puzzle-solved')).toHaveCount(0);

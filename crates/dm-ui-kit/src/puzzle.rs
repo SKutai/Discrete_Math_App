@@ -110,7 +110,8 @@ pub fn PuzzleWidget(section: &'static str, puzzle: &'static Puzzle) -> impl Into
     let testid = format!("puzzle-{}", puzzle.id);
     // Solved now (this session) or earlier (stored progress, read reactively).
     let solved_key = Progress::puzzle_key(section, puzzle.id);
-    let solved_before = move || Progress::get().is_some_and(|p| p.has(&solved_key));
+    let progress = Progress::get();
+    let solved_before = move || progress.is_some_and(|p| p.has(&solved_key));
     view! {
         <section class="puzzle" data-testid=testid>
             <h3>
