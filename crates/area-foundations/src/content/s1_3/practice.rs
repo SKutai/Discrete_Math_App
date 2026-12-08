@@ -56,7 +56,7 @@ fn identity(m: i64, n: i64, q: i64, r: i64) -> String {
 
 fn gen_remainder(seed: u64) -> Question {
     let (m, n) = pick_mn(seed);
-    let (q, r) = divide(m, n).unwrap_or((0, 0));
+    let (q, r) = divide(m, n).map_or((0, 0), |d| (d.q, d.r));
     Question {
         prompt: format!(
             r"Apply the Division Algorithm to $m = {m}$ and $n = {n}$. What is the remainder $r$?"
@@ -68,7 +68,7 @@ fn gen_remainder(seed: u64) -> Question {
 
 fn gen_quotient_remainder(seed: u64) -> Question {
     let (m, n) = pick_mn(seed.wrapping_add(1000));
-    let (q, r) = divide(m, n).unwrap_or((0, 0));
+    let (q, r) = divide(m, n).map_or((0, 0), |d| (d.q, d.r));
     Question {
         prompt: format!(
             r"Find $q$ and $r$ with $m = n \cdot q + r$ and $0 \le r < n$ for $m = {m}$, $n = {n}$. Type them in the order $q, r$."
@@ -80,7 +80,7 @@ fn gen_quotient_remainder(seed: u64) -> Question {
 
 fn gen_valid_pair(seed: u64) -> Question {
     let (m, n) = pick_mn(seed.wrapping_add(2000));
-    let (q, r) = divide(m, n).unwrap_or((0, 0));
+    let (q, r) = divide(m, n).map_or((0, 0), |d| (d.q, d.r));
     let mut rng = Rng::new(seed);
     // The right pair, two pairs that satisfy the identity but break the
     // remainder condition, and one that breaks the identity.

@@ -7,7 +7,7 @@ use dm_ui_kit::svg::{NumberLine, Point, Span, Tick};
 use dm_ui_kit::{parse_lab_int, LabFrame, Math, WhyPanel};
 use leptos::prelude::*;
 
-use crate::engine::division::{divide, multiples_near};
+use crate::engine::division::{divide, multiples_around};
 
 #[derive(Debug, Clone, PartialEq)]
 enum Outcome {
@@ -23,7 +23,12 @@ fn compute(m_text: &str, n_text: &str) -> Outcome {
         );
     };
     match divide(m, n) {
-        Ok((q, r)) => Outcome::Ok { m, n, q, r },
+        Ok(d) => Outcome::Ok {
+            m,
+            n,
+            q: d.q,
+            r: d.r,
+        },
         Err(e) => Outcome::Error(e.message().to_string()),
     }
 }
@@ -72,9 +77,11 @@ pub fn DivisionExplorer() -> impl IntoView {
             });
             let lower = i128::from(n) * i128::from(q);
             let upper = lower + abs_n;
-            let ticks: Vec<Tick> = multiples_near(m, n, 2, 3)
+            let ticks: Vec<Tick> = multiples_around(m, n, 2)
+                .unwrap_or_default()
                 .into_iter()
-                .map(|(k, value)| Tick {
+                .zip(-2i64..)
+                .map(|(value, k)| Tick {
                     value,
                     label: value.to_string(),
                     sublabel: if n > 0 {
