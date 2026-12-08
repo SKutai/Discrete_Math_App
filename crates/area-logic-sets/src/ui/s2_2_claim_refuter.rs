@@ -10,7 +10,7 @@ use leptos::prelude::*;
 
 use super::widgets::{FormulaError, FormulaInput, SymbolKey};
 use crate::content::s2_2::LAB_REFUTER;
-use crate::engine::expr::{Mode, Rel};
+use crate::engine::expr::{Expr, Mode, Rel};
 use crate::engine::print::to_text as raw_to_text;
 use crate::engine::refuter::{
     parse_claim, refute, Claim, Counterexample, Evaluated, Relation, Report, TRIPLES,
