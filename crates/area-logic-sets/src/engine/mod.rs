@@ -47,4 +47,5 @@ pub mod parser;
 pub mod print;
 pub mod random;
 pub mod rational;
+pub mod sets;
 pub mod table;
