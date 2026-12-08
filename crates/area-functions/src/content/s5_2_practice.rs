@@ -10,7 +10,7 @@ use dm_kit::practice::{parse_int_list, parse_int_set, Grade, Question, QuestionK
 use dm_kit::Rng;
 
 use crate::engine::compose::{
-    all_fns, compose, find_example, find_smallest, ComposeError, Pattern, Want,
+    all_fns, compose, find_example, find_smallest, inverse_bijection, ComposeError, Pattern, Want,
 };
 use crate::engine::finite_map::{classify, FnTable};
 use crate::engine::preimage::preimage;
@@ -593,12 +593,79 @@ pub fn gen_must(seed: u64) -> Question {
     }
 }
 
+// ----------------------------------------------------------- pr-5.2-inverse
+
+/// `f^{-1}(b)` for each `b` in `B`, in the order of `B`, for a random bijection `f: A -> B`
+/// with `|A| = |B| <= 5`. The answer is a list of inputs, e.g. `2, 1, 3`.
+pub fn gen_inverse(seed: u64) -> Question {
+    let mut r = Rng::new(seed.wrapping_add(61_000));
+    let n = r.range(1, 5) as usize;
+    let mut vals: Vec<usize> = (0..n).collect();
+    r.shuffle(&mut vals);
+    let Some(f) = FnTable::new(n, vals.clone()) else {
+        return fallback();
+    };
+    let Some(inv) = inverse_bijection(&f) else {
+        return fallback();
+    };
+    let answer: Vec<i64> = inv.values().iter().map(|&a| a as i64 + 1).collect();
+    let f_text: Vec<String> = vals
+        .iter()
+        .enumerate()
+        .map(|(i, &v)| format!("f({}) = {}", i + 1, b_letter(v)))
+        .collect();
+    let b_set = set_of(&(0..n).map(|i| b_letter(i).to_string()).collect::<Vec<_>>());
+    let prompt = format!(
+        r"Let $A = {}$, $B = {b_set}$ and let $f \colon A \to B$ be the bijection given by ${}$. Its inverse $f^{{-1}} \colon B \to A$ exists because $f$ is one-to-one and onto. Type the list $f^{{-1}}(a), f^{{-1}}(b), \dots$ of values, one for each element of $B$ in the order in which $B$ is written, separated by commas.",
+        set_of(&nums(n)),
+        f_text.join(r",\ "),
+    );
+    let steps: Vec<String> = answer
+        .iter()
+        .enumerate()
+        .map(|(b, &a)| {
+            format!(
+                "$f^{{-1}}({}) = {a}$ because $f({a}) = {}$",
+                b_letter(b),
+                b_letter(b)
+            )
+        })
+        .collect();
+    let why = format!(
+        "The inverse reverses the pairs of $f$: $f^{{-1}}(y) = x$ exactly when $f(x) = y$ (Notes \u{a7}5.2, Proposition 5.2.0.4 (p. 111)). So {}.",
+        steps.join("; ")
+    );
+    let sample = answer
+        .iter()
+        .map(i64::to_string)
+        .collect::<Vec<_>>()
+        .join(", ");
+    let (sample_c, why_c, answer_c) = (sample.clone(), why.clone(), answer.clone());
+    let mut q = Question::custom(
+        prompt,
+        sample,
+        why,
+        move |text: &str| match parse_int_list(text) {
+            Ok(v) => graded(v == answer_c, &sample_c, &why_c),
+            Err(e) => Grade {
+                correct: false,
+                feedback: e,
+            },
+        },
+    );
+    if let QuestionKind::Custom { format_hint, .. } = &mut q.kind {
+        *format_hint = Some("a list of inputs, e.g. 2, 1, 3");
+    }
+    q
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     type Gen = fn(u64) -> Question;
-    const GENS: [(&str, Gen); 4] = [
+    const GENS: [(&str, Gen); 5] = [
+        ("inverse", gen_inverse),
         ("must", gen_must),
         ("compose", gen_compose),
         ("preimage", gen_preimage),
@@ -803,5 +870,49 @@ mod tests {
             assert!(q.explanation.contains("Notes \u{a7}5.2") || q.explanation.contains("itself"));
         }
         assert_eq!(seen.len(), 5);
+    }
+
+    #[test]
+    fn inverse_list_is_ordered_and_size_one_works() {
+        let mut ones = 0;
+        for seed in 0..300 {
+            let q = gen_inverse(seed);
+            let v = parse_int_list(&sample_of(&q)).unwrap();
+            if v == [1] {
+                ones += 1;
+            }
+            let mut sorted = v.clone();
+            sorted.sort();
+            assert_eq!(sorted, (1..=v.len() as i64).collect::<Vec<_>>());
+            assert!(q.grade_text(&format!("({})", sample_of(&q))).correct);
+            let mut longer = v.clone();
+            longer.push(9);
+            assert!(
+                !q.grade_text(
+                    &longer
+                        .iter()
+                        .map(i64::to_string)
+                        .collect::<Vec<_>>()
+                        .join(",")
+                )
+                .correct
+            );
+            if v.len() > 1 {
+                let mut rev = v.clone();
+                rev.reverse();
+                if rev != v {
+                    assert!(
+                        !q.grade_text(
+                            &rev.iter()
+                                .map(i64::to_string)
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        )
+                        .correct
+                    );
+                }
+            }
+        }
+        assert!(ones > 10, "{ones}");
     }
 }
