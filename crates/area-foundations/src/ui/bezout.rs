@@ -1,4 +1,4 @@
-//! Bézout certificate lab (Notes §1.3, Corollary 1.3.0.2; Def 1.1.0.11).
+//! Bézout certificate lab (Notes §1.3, Corollary 1.3.0.2; Definition 1.1.0.11).
 //!
 //! Test ids: inputs `bezout-m`, `bezout-n`; outputs `bezout-d`, `bezout-s`,
 //! `bezout-t`, `bezout-identity`; common divisors `bezout-divisors` (items
@@ -92,7 +92,7 @@ pub fn Bezout() -> impl IntoView {
         let neg_note = (m < 0 || n < 0).then(|| {
             view! {
                 <p class="lab-note" data-testid="bezout-neg-note">
-                    "For negative numbers we use gcd(|m|, |n|), as in Cor 1.3.0.2; this goes beyond the notes' definition for positive numbers, and the divisors listed are the positive ones."
+                    "For negative numbers we use gcd(|m|, |n|), as in Corollary 1.3.0.2; this goes beyond the notes' definition for positive numbers, and the divisors listed are the positive ones."
                 </p>
             }
         });
@@ -129,7 +129,7 @@ pub fn Bezout() -> impl IntoView {
                         {items}
                     </ul>
                     <p class="lab-note">
-                        "The ringed one is the greatest common divisor. By Def 1.1.0.11 the gcd is a common divisor that is at least as large as every other one, so it is the ringed number, " {b.d.to_string()} ". The identity above is the certificate from Cor 1.3.0.2: it shows that every common divisor divides d."
+                        "The ringed one is the greatest common divisor. By Definition 1.1.0.11 the gcd is a common divisor that is at least as large as every other one, so it is the ringed number, " {b.d.to_string()} ". The identity above is the certificate from Corollary 1.3.0.2: it shows that every common divisor divides d."
                     </p>
                 }
                 .into_any()

@@ -155,14 +155,21 @@ pub fn DivisionExplorer() -> impl IntoView {
             let upper = lower + abs_n;
             let wide = m.to_string().len().max(n.to_string().len()) > 8;
             let reach: u8 = if wide { 1 } else { 2 };
+            let big = is_big(m, n);
             let ticks: Vec<Tick> = multiples_around(m, n, reach)
                 .unwrap_or_default()
                 .into_iter()
                 .zip(-i64::from(reach)..)
                 .map(|(value, k)| Tick {
                     value,
-                    label: abbrev(value),
-                    sublabel: {
+                    label: if big {
+                        symbolic_label(k)
+                    } else {
+                        abbrev(value)
+                    },
+                    sublabel: if big {
+                        String::new()
+                    } else {
                         let j = value / i128::from(n);
                         format!("n·{}", abbrev_paren(j))
                     },
@@ -199,8 +206,8 @@ pub fn DivisionExplorer() -> impl IntoView {
                         lo=lo
                         hi=hi
                         ticks=ticks
-                        spans=vec![Span { from: lower, to: i128::from(m), label: format!("r = {r}") }]
-                        points=vec![Point { value: i128::from(m), label: format!("m = {m}") }]
+                        spans=vec![Span { from: lower, to: i128::from(m), label: if big { "r".to_string() } else { format!("r = {r}") } }]
+                        points=vec![Point { value: i128::from(m), label: if big { "m".to_string() } else { format!("m = {m}") } }]
                         testid="number-line"
                         label=format!("Number line: m = {m} lies {r} to the right of the multiple {lower} of n")
                     />
@@ -277,6 +284,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn huge_inputs_get_distinct_symbolic_labels() {
+        assert!(is_big(i64::MAX, 2));
+        assert!(!is_big(1_000_000, 7));
+        let labels: Vec<String> = (-1..=2).map(symbolic_label).collect();
+        let mut dedup = labels.clone();
+        dedup.sort();
+        dedup.dedup();
+        assert_eq!(dedup.len(), labels.len());
+        assert!(matches!(
+            compute("9223372036854775807", "2"),
+            Outcome::Ok { .. }
+        ));
+    }
+
+    #[test]
     fn compute_never_panics() {
         assert_eq!(
             compute("17", "5"),
@@ -303,6 +325,22 @@ mod tests {
             Outcome::Error(e) => assert!(e.contains("requires n > 0")),
             Outcome::Ok { .. } => panic!("n = 0 must be an error"),
         }
+    }
+}
+
+/// True when the numbers are too large for readable tick labels.
+fn is_big(m: i64, n: i64) -> bool {
+    i128::from(m).abs() > 1_000_000 || i128::from(n).abs() > 1_000_000
+}
+
+/// Symbolic tick label for the multiple `n·q + k·|n|` (k = 0 is the multiple n·q at or below m).
+fn symbolic_label(k: i64) -> String {
+    match k {
+        0 => "n·q".to_string(),
+        1 => "n·q + |n|".to_string(),
+        k if k > 0 => format!("n·q + {k}|n|"),
+        -1 => "n·q − |n|".to_string(),
+        k => format!("n·q − {}|n|", -k),
     }
 }
 

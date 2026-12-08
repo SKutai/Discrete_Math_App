@@ -22,6 +22,9 @@ test('witness check: composite witness 102 passes, 101 and 100 fail', async ({ a
   await app.fill('witness-check-cand-n', 'abc');
   await app.byTestId('witness-check-cand-check').click();
   await expect(app.byTestId('witness-check-cand-error')).toContainText('not a whole number');
+  await app.fill('witness-check-cand-n', '12345678901234567890123456');
+  await app.byTestId('witness-check-cand-check').click();
+  await expect(app.byTestId('witness-check-cand-error')).toContainText('too large');
   await app.expectClean();
 });
 
