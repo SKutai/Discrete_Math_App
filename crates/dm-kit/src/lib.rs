@@ -18,7 +18,7 @@ pub mod richtext;
 pub mod rng;
 
 pub use lesson::{Block, BlockKind, Cite, ResultKind};
-pub use practice::{Answer, Grade, Question, QuestionKind};
-pub use puzzle::{Puzzle, PuzzleCheck, Step, StepFeedback};
+pub use practice::{Answer, Grade, Grader, Question, QuestionKind};
+pub use puzzle::{GroupedPuzzle, Puzzle, PuzzleCheck, Step, StepFeedback};
 pub use registry::{LabInfo, PracticeGen, SectionBundle};
 pub use rng::Rng;
