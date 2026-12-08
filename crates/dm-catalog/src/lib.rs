@@ -86,6 +86,19 @@ mod tests {
     }
 
     #[test]
+    fn custom_and_token_set_questions_accept_their_samples() {
+        for s in all_sections() {
+            for g in &s.practice {
+                for seed in 0..50 {
+                    let q = (g.generate)(seed);
+                    let p = dm_kit::registry::typed_question_problems(&q);
+                    assert!(p.is_empty(), "§{} {} seed {seed}: {p:?}", s.id, g.id);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn section_ids_unique_and_well_formed() {
         let sections = all_sections();
         let ids: BTreeSet<&str> = sections.iter().map(|s| s.id).collect();

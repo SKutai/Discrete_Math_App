@@ -20,6 +20,14 @@ pub fn LessonView(section: &'static SectionBundle, labs: LabResolver) -> impl In
 }
 
 fn cite_view(block: &Block) -> AnyView {
+    if block.ours {
+        return view! {
+            <p class="cite">
+                <span class="dm-ours" data-testid="ours-badge">"(our addition)"</span>
+            </p>
+        }
+        .into_any();
+    }
     match block.cite {
         Some(c) => view! { <p class="cite">{c.render()}</p> }.into_any(),
         None => ().into_any(),
