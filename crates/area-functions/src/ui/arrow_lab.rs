@@ -167,7 +167,7 @@ fn compute(a_text: &str, b_text: &str, pairs_text: &str) -> Result<Model, (Field
                     m.bad_arrows.push((*x, o));
                 }
             }
-            m.why = "A function needs exactly one arrow leaving every element of A. The highlighted elements break that rule, so the three tests below do not apply.".to_string();
+            m.why = "A function needs exactly one arrow leaving every element of A. The highlighted elements break that rule, so the tests below do not apply.".to_string();
         }
         FnVerdict::Function(f) => {
             m.fn_line = (State::Yes, "f is a function from A to B.".to_string());

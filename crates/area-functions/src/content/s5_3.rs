@@ -502,17 +502,17 @@ fn power() -> Puzzle {
             },
             Step {
                 id: "sup-take",
-                text: r"($\supseteq$) Let $X \in \mathcal P(A) \cap \mathcal P(B)$, so $X \subseteq A$ and $X \subseteq B$.",
-                after: &["sub-done"],
+                text: r"($\supseteq$) Let $Y \in \mathcal P(A) \cap \mathcal P(B)$, so $Y \subseteq A$ and $Y \subseteq B$.",
+                after: &["plan"],
             },
             Step {
                 id: "sup-elem",
-                text: r"Let $x \in X$. Then $x \in A$ and $x \in B$, so $x \in A \cap B$.",
+                text: r"Let $x \in Y$. Then $x \in A$ and $x \in B$, so $x \in A \cap B$.",
                 after: &["sup-take"],
             },
             Step {
                 id: "sup-done",
-                text: r"Hence $X \subseteq A \cap B$, that is, $X \in \mathcal P(A \cap B)$.",
+                text: r"Hence $Y \subseteq A \cap B$, that is, $Y \in \mathcal P(A \cap B)$.",
                 after: &["sup-elem"],
             },
             Step {
@@ -534,8 +534,8 @@ fn power() -> Puzzle {
             },
             Distractor {
                 id: "type-error",
-                text: r"So $\{X\} \subseteq A \cap B$.",
-                why: r"$\{X\}$ is a set whose only element is the set $X$; its element $X$ need not lie in $A \cap B$. The correct conclusion is $X \subseteq A \cap B$.",
+                text: r"So $\{Y\} \subseteq A \cap B$.",
+                why: r"$\{Y\}$ is a set whose only element is the set $Y$; its element $Y$ need not lie in $A \cap B$. The correct conclusion is $Y \subseteq A \cap B$.",
             },
         ],
     }
@@ -555,13 +555,13 @@ fn disjoint() -> Puzzle {
             },
             Step {
                 id: "easy",
-                text: r"For every $i$ we have $A'_i \subseteq A_i$, so $\bigcup A'_i \subseteq \bigcup A_i$.",
+                text: r"($\supseteq$) For every $i$ we have $A'_i \subseteq A_i$, so $\bigcup A'_i \subseteq \bigcup A_i$.",
                 after: &["plan"],
             },
             Step {
                 id: "take-x",
-                text: r"Conversely, let $x \in \bigcup A_i$.",
-                after: &["easy"],
+                text: r"($\subseteq$) Let $x \in \bigcup A_i$.",
+                after: &["plan"],
             },
             Step {
                 id: "least",
@@ -614,7 +614,7 @@ fn subset() -> Puzzle {
         id: PZ_SUBSET,
         title: "A subset of a countable set is countable",
         claim: r"Let $A$ be countable and $S \subseteq A$. Then $S$ is countable. (Also Exercise 5.3.1.3; the proof of Theorem 5.3.0.9 uses it.)",
-        cite: Some(Cite::item(SECTION, "Definition 5.3.0.4", 117)),
+        cite: Some(Cite::item(SECTION, "Exercise 5.3.1.3", 121)),
         steps: vec![
             Step {
                 id: "take",
@@ -754,38 +754,36 @@ mod tests {
 
     #[test]
     fn power_disjoint_subset_accept_every_valid_order() {
-        // Each inclusion (or sub-argument) is one block: no order may interleave two blocks,
-        // so each of these proofs has exactly one accepted order.
+        // The two inclusions of the power-set proof use different letters (X and Y), so any
+        // interleaving is a valid proof; the easy inclusion of the disjoint proof binds nothing.
         let p = power();
-        assert_eq!(
-            crate::content::accepted_orders(&p),
-            vec![vec![
-                "plan", "sub-take", "sub-both", "sub-done", "sup-take", "sup-elem", "sup-done",
-                "conclude"
-            ]]
-        );
-        assert!(
-            !p.check(&[
-                "plan", "sub-take", "sup-take", "sub-both", "sup-elem", "sub-done", "sup-done",
-                "conclude"
-            ])
-            .solved
-        );
+        let sub_first = [
+            "plan", "sub-take", "sub-both", "sub-done", "sup-take", "sup-elem", "sup-done",
+            "conclude",
+        ];
+        let sup_first = [
+            "plan", "sup-take", "sup-elem", "sup-done", "sub-take", "sub-both", "sub-done",
+            "conclude",
+        ];
+        assert!(p.check(&sub_first).solved);
+        assert!(p.check(&sup_first).solved);
+        assert_eq!(crate::content::accepted_orders(&p).len(), 20);
         assert!(!p.check(&["plan", "sub-take", "type-error"]).solved);
         assert!(!p.check(&["sub-take", "plan"]).solved);
         let d = disjoint();
-        assert_eq!(
-            crate::content::accepted_orders(&d),
-            vec![vec![
-                "plan", "easy", "take-x", "least", "props", "in-prime", "in-union", "conclude"
-            ]]
-        );
         assert!(
-            !d.check(&[
-                "plan", "take-x", "least", "easy", "props", "in-prime", "in-union", "conclude"
+            d.check(&[
+                "plan", "easy", "take-x", "least", "props", "in-prime", "in-union", "conclude"
             ])
             .solved
         );
+        assert!(
+            d.check(&[
+                "plan", "take-x", "least", "props", "in-prime", "in-union", "easy", "conclude"
+            ])
+            .solved
+        );
+        assert_eq!(crate::content::accepted_orders(&d).len(), 6);
         assert!(!d.check(&["plan", "take-x", "largest"]).solved);
         assert!(!d.check(&["plan", "take-x", "props", "least"]).solved);
         let s = subset();

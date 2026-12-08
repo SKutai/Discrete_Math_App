@@ -292,17 +292,17 @@ fn inverse() -> Puzzle {
             },
             Step {
                 id: "wd-assume",
-                text: r"Well-definedness: suppose $(b, a) \in f^{-1}$ and $(b, c) \in f^{-1}$.",
+                text: r"Well-definedness: suppose $(y, a_1) \in f^{-1}$ and $(y, a_2) \in f^{-1}$.",
                 after: &["recall"],
             },
             Step {
                 id: "wd-unfold",
-                text: r"Then $(a, b) \in f$ and $(c, b) \in f$, that is, $f(a) = b = f(c)$.",
+                text: r"Then $(a_1, y) \in f$ and $(a_2, y) \in f$, that is, $f(a_1) = y = f(a_2)$.",
                 after: &["wd-assume"],
             },
             Step {
                 id: "wd-inj",
-                text: r"Since $f$ is injective, $a = c$.",
+                text: r"Since $f$ is injective, $a_1 = a_2$.",
                 after: &["wd-unfold"],
             },
             Step {
@@ -491,6 +491,19 @@ mod tests {
                 "wd-inj",
                 "tot-assume",
                 "tot-done",
+                "conclude"
+            ])
+            .solved
+        );
+        // The halves use different letters, so even an interleaved order is a valid proof.
+        assert!(
+            i.check(&[
+                "recall",
+                "wd-assume",
+                "tot-assume",
+                "wd-unfold",
+                "tot-done",
+                "wd-inj",
                 "conclude"
             ])
             .solved

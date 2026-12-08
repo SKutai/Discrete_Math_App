@@ -125,7 +125,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Proposition 5.2.0.6", 111)),
         Block::remark(
-            r"Look at what each half actually used. To conclude that $f$ is injective we needed only that $g \circ f$ is injective; to conclude that $g$ is surjective we needed only that $g \circ f$ is surjective. Be careful with the converse directions: $g \circ f$ bijective does not make $f$ onto or $g$ one-to-one. Take $A = C = \{1\}$, $B = \{1, 2\}$, $f(1) = 1$ and $g(1) = g(2) = 1$: then $g \circ f$ is a bijection, yet $f$ misses $2$ and $g$ sends two inputs to $1$. The puzzles below rebuild both halves. Also, from the definitions, a composite of two injections is injective (Exercise 5.2.1.9); we state it without proof here and the lab lets you test it.",
+            r"Look at what each half actually used. To conclude that $f$ is injective we needed only that $g \circ f$ is injective; to conclude that $g$ is surjective we needed only that $g \circ f$ is surjective. Be careful not to conclude more: $g \circ f$ bijective does not make $f$ onto or $g$ one-to-one. Take $A = C = \{1\}$, $B = \{1, 2\}$, $f(1) = 1$ and $g(1) = g(2) = 1$: then $g \circ f$ is a bijection, yet $f$ misses $2$ and $g$ sends two inputs to $1$. The puzzles below rebuild both halves. Also, from the definitions, a composite of two injections is injective (Exercise 5.2.1.9); we state it without proof here and the lab lets you test it.",
         )
         .our_addition(),
         Block::puzzle(PZ_SURJ),
