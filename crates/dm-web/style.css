@@ -124,3 +124,4 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
   .shell { grid-template-columns: 1fr; }
   .puzzle-columns { grid-template-columns: 1fr; }
 }
+.dm-ours { display: inline-block; padding: 1px 8px; border: 1px solid var(--muted); border-radius: 999px; font-size: 0.78rem; font-style: italic; }
