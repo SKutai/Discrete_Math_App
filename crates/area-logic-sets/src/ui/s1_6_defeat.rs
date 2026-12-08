@@ -239,7 +239,12 @@ pub fn DefeatTheCandidate() -> impl IntoView {
             let g = reduction_gcd(&p);
             let lowest = if g > 1 {
                 format!(
-                    "Divide the top and bottom by {g} (and keep the denominator positive): {}.",
+                    "Divide the top and bottom by {g}{}: {}.",
+                    if p.denom < 0 {
+                        " (and make the denominator positive)"
+                    } else {
+                        ""
+                    },
                     sol.to_text()
                 )
             } else if p.denom < 0 {
@@ -273,9 +278,9 @@ pub fn DefeatTheCandidate() -> impl IntoView {
                     </VerdictLine>
                     <WhyPanel>
                         <div data-testid=format!("{P}-q-why")>
-                            <p>"Proposition 1.6.0.2 (Notes §"{SECTION}", pp. 43\u{2013}44): if "<Math tex="x" />" is irrational and "<Math tex="q \\ne 0" />" is rational, then "<Math tex="xq" />" is irrational. Here "<Math tex="x = \\sqrt{2}" />"."</p>
+                            <p>"Proposition 1.6.0.2 (Notes §"{SECTION}", pp. 43\u{2013}44): if "<Math tex="z" />" is irrational and "<Math tex="q \\ne 0" />" is rational, then "<Math tex="zq" />" is irrational. Here "<Math tex="z = \\sqrt{2}" />"."</p>
                             <ol>
-                                <li>"Suppose "<Math tex="xq" />" were rational, say "<Math tex=format!("\\sqrt{{2}}\\, q = \\frac{{r}}{{s}}") />" with "<Math tex="s \\ne 0" />"."</li>
+                                <li>"Suppose "<Math tex="zq" />" were rational, say "<Math tex=format!("\\sqrt{{2}}\\, q = \\frac{{r}}{{s}}") />" with "<Math tex="s \\ne 0" />"."</li>
                                 <li>"Write "<Math tex=format!("q = \\frac{{a}}{{b}}") />". Since "<Math tex="q \\ne 0" />", we have "<Math tex="a \\ne 0" />", so we may divide by it."</li>
                                 <li>"Solving gives "<Math tex=format!(r"\sqrt{{2}} = \frac{{r\,b}}{{a\,s}}") />", where "<Math tex="rb" />" and "<Math tex="as" />" are integers and "<Math tex="as \\ne 0" />"."</li>
                                 <li>"So "<Math tex="\\sqrt{2}" />" would be rational, contradicting Theorem 1.6.0.3. Hence "<Math tex="\\sqrt{2}\\, q" />" is irrational."</li>
@@ -309,7 +314,7 @@ pub fn DefeatTheCandidate() -> impl IntoView {
                 {preset(1, 1000)} " " {preset(3, 7)} " " {preset(1, 1)} " " {preset(2, 4)}</p>
             {cand_results}
             <h4>"2. Pretend that an irrational times a non-zero rational is rational"</h4>
-            <p class="lab-note">"Take "<Math tex=r"x = \sqrt{2}" />", a rational "<Math tex=r"q = \frac{a}{b}" />" (not 0), and pretend "
+            <p class="lab-note">"Take "<Math tex=r"z = \sqrt{2}" />", a rational "<Math tex=r"q = \frac{a}{b}" />" (not 0), and pretend "
                 <Math tex=r"\sqrt{2}\,q = \frac{r}{s}" />"."</p>
             <div class="controls">
                 {text_input("a", "qa", a_text)}
