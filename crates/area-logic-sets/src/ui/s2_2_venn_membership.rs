@@ -218,7 +218,11 @@ fn headline(a: &Analysis) -> String {
                 } else {
                     format!("{bad} of the {total} rows differ")
                 };
-                let which = if total == 1 { String::new() } else { format!(" ({which})") };
+                let which = if total == 1 {
+                    String::new()
+                } else {
+                    format!(" ({which})")
+                };
                 format!(
                     "Not an identity: {rows}{which}, so {} = {} fails for some sets.",
                     a.lhs_text, a.rhs_text
@@ -231,7 +235,11 @@ fn headline(a: &Analysis) -> String {
                 } else {
                     format!("{bad} of the {total} rows have")
                 };
-                let which = if total == 1 { String::new() } else { format!(" ({which})") };
+                let which = if total == 1 {
+                    String::new()
+                } else {
+                    format!(" ({which})")
+                };
                 format!(
                     "Not always true: {rows} ∈ on the left and ∉ on the right{which}, so {} ⊆ {} fails for some sets.",
                     a.lhs_text, a.rhs_text

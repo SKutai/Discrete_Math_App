@@ -1315,7 +1315,9 @@ mod tests {
     /// Items of the roster printed in a question prompt `Let $S = \{...\}$.`
     fn shown_roster_items(prompt: &str) -> Vec<String> {
         let start = prompt.find("$S = ").expect("roster") + 5;
-        let end = prompt[start..].find("$.").map_or(prompt.len(), |e| start + e + 0);
+        let end = prompt[start..]
+            .find("$.")
+            .map_or(prompt.len(), |e| start + e + 0);
         let body = &prompt[start..end.min(prompt.len())];
         let (mut depth, mut cur, mut out) = (0i32, String::new(), Vec::new());
         for ch in body.chars() {
@@ -1368,7 +1370,8 @@ mod tests {
             );
             if claims_repeat {
                 assert!(
-                    q.explanation.contains(&format!("lists {} items", items.len())),
+                    q.explanation
+                        .contains(&format!("lists {} items", items.len())),
                     "seed {seed}: {}",
                     q.explanation
                 );
