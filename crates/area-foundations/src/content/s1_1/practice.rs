@@ -68,7 +68,7 @@ fn gen_divides(seed: u64) -> Question {
         rng.range(-60, 60)
     };
     let explanation = match defs::divides(b, a) {
-        Divides::Undefined => format!(
+        Divides::Undefined => String::from(
             "The definition of $b \\mid a$ requires $b \\neq 0$, and here $b = 0$, so the statement is not defined (neither true nor false)."
         ),
         Divides::Yes { n } => format!(
