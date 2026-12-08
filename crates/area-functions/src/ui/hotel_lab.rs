@@ -10,8 +10,9 @@ use crate::engine::hotel::{alpha, alpha_inv, double, newcomer_room, shift_one, L
 
 /// Rooms drawn in the picture.
 const ROOMS: u64 = 20;
-/// At most this many moves are remembered (keeps the picture computation tiny).
-const MAX_MOVES: usize = 40;
+/// At most this many moves are remembered. Past it the picture starts afresh (and the guest
+/// names g1, g2, ... restart), so keep it far beyond what anyone presses by hand.
+const MAX_MOVES: usize = 10_000;
 
 /// What one move did: `false` = "one new guest" (n -> n+1), `true` = "a busload" (n -> 2n).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -216,6 +217,8 @@ pub fn HotelLab() -> impl IntoView {
             <p class="lab-note">"Click the rooms, then press 1 (one new guest), 2 (a busload), S (seat the newcomers) or R (reset). Rooms 1 to 20 are drawn; the hotel goes on forever. g5 is the guest who started in room 5."</p>
             <div data-testid="hotel-keys" tabindex="0" role="group" aria-label="Hotel rooms (keys 1, 2, S, R)"
                 on:keydown=move |ev: leptos::ev::KeyboardEvent| {
+                    // Leave browser shortcuts (Cmd+R, Alt+Left, ...) alone.
+                    if ev.ctrl_key() || ev.meta_key() || ev.alt_key() { return; }
                     match ev.key().as_str() {
                         "1" => { ev.prevent_default(); one(); }
                         "2" => { ev.prevent_default(); bus(); }
@@ -303,7 +306,7 @@ mod tests {
             assert_eq!(occupant(&ms, room), Occ::Old(g));
         }
         // never panics, even for many moves
-        for i in 0..200 {
+        for i in 0..(MAX_MOVES + 5) {
             push_move(&mut ms, i % 3 == 0);
         }
         assert!(ms.len() <= MAX_MOVES);

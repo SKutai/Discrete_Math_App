@@ -38,7 +38,10 @@ fn pos_text(i: &str, j: &str) -> Result<String, String> {
     let j = parse_num(j, 1_000_000, "Column")?;
     position(i, j)
         .map(|p| format!("position {p}"))
-        .ok_or_else(|| "That cell is out of range.".to_string())
+        .ok_or_else(|| {
+            "That cell's position is above 1000000000000, the largest this lab computes."
+                .to_string()
+        })
 }
 
 /// Text for the position -> cell converter.
@@ -243,6 +246,8 @@ pub fn ZigzagLab() -> impl IntoView {
             <p class="lab-note">"Click the picture, then use the arrow keys: Right or Down for the next step, Left or Up to go back."</p>
             <div data-testid="zz-keys" tabindex="0" role="group" aria-label="Zigzag grid (arrow keys step along the path)"
                 on:keydown=move |ev: leptos::ev::KeyboardEvent| {
+                    // Leave browser shortcuts (Cmd+R, Alt+Left, ...) alone.
+                    if ev.ctrl_key() || ev.meta_key() || ev.alt_key() { return; }
                     match ev.key().as_str() {
                         "ArrowRight" | "ArrowDown" => { ev.prevent_default(); next(); }
                         "ArrowLeft" | "ArrowUp" => { ev.prevent_default(); back(); }
