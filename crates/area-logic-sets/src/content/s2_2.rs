@@ -267,7 +267,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Proposition 2.2.0.8", 57)),
         Block::remark(
-            r"The proof moves the statement $x \in U$ inside the phrase “for all $\alpha \in \Lambda$”. That step needs at least one index, so we use the law for a family with $\Lambda \neq \emptyset$. With no indices the union is $\emptyset$ and its complement is $U$, but Definition 2.2.0.4 would let every object into an intersection over no sets, not only the elements of $U$; one then reads that intersection as $U$ by convention.",
+            r"The proof moves the statement $x \in U$ inside the phrase “for all $\alpha \in \Lambda$”. That step needs at least one index, so we use the law for a family with $\Lambda \neq \varnothing$. With no indices the union is $\varnothing$ and its complement is $U$, but Definition 2.2.0.4 would let every object into an intersection over no sets, not only the elements of $U$; one then reads that intersection as $U$ by convention.",
         )
         .our_addition(),
         Block::result(
@@ -303,9 +303,9 @@ fn lesson() -> Vec<Block> {
         Block::result(
             ResultKind::Proposition,
             None,
-            r"Let $A$ and $B$ be sets. Then $(A - B) \cap (A \cap B) = \emptyset$.",
+            r"Let $A$ and $B$ be sets. Then $(A - B) \cap (A \cap B) = \varnothing$.",
             Some(
-                r"Suppose, to get a contradiction, that some $x$ lies in $(A - B) \cap (A \cap B)$. Being in the intersection, $x \in A - B$ and $x \in A \cap B$. The first says $(x \in A) \wedge (x \notin B)$, the second says $(x \in A) \wedge (x \in B)$. So $x \in B$ and $x \notin B$ both hold, which is impossible. Hence no such $x$ exists, and the set has no elements: it is $\emptyset$.",
+                r"Suppose, to get a contradiction, that some $x$ lies in $(A - B) \cap (A \cap B)$. Being in the intersection, $x \in A - B$ and $x \in A \cap B$. The first says $(x \in A) \wedge (x \notin B)$, the second says $(x \in A) \wedge (x \in B)$. So $x \in B$ and $x \notin B$ both hold, which is impossible. Hence no such $x$ exists, and the set has no elements: it is $\varnothing$.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 2.2.0.13", 59)),
@@ -313,9 +313,9 @@ fn lesson() -> Vec<Block> {
         Block::result(
             ResultKind::Proposition,
             None,
-            r"Let $E$ be the set of even integers and $O$ the set of odd integers. Then $E \cap O = \emptyset$.",
+            r"Let $E$ be the set of even integers and $O$ the set of odd integers. Then $E \cap O = \varnothing$.",
             Some(
-                r"Assume, for a contradiction, that there is an integer $n \in E \cap O$. As $n \in E$, we have $n = 2k$ for some integer $k$. As $n \in O$, we can write $n = 2\ell - 1$ for some integer $\ell$. Then $2\ell - 1 = 2k$, so $\ell - \tfrac{1}{2} = k$. But $\ell - \tfrac{1}{2}$ lies strictly between the consecutive integers $\ell - 1$ and $\ell$, so it is not an integer, while $k$ is. This contradiction shows $E \cap O = \emptyset$.",
+                r"Assume, for a contradiction, that there is an integer $n \in E \cap O$. As $n \in E$, we have $n = 2k$ for some integer $k$. As $n \in O$, we can write $n = 2\ell - 1$ for some integer $\ell$. Then $2\ell - 1 = 2k$, so $\ell - \tfrac{1}{2} = k$. But $\ell - \tfrac{1}{2}$ lies strictly between the consecutive integers $\ell - 1$ and $\ell$, so it is not an integer, while $k$ is. This contradiction shows $E \cap O = \varnothing$.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 2.2.0.14", 60)),
@@ -424,7 +424,7 @@ fn difference_meets_intersection() -> Puzzle {
     Puzzle {
         id: "difference-meets-intersection",
         title: "A difference misses the intersection",
-        claim: r"For all sets $A, B$ we have $(A - B) \cap (A \cap B) = \emptyset$.",
+        claim: r"For all sets $A, B$ we have $(A - B) \cap (A \cap B) = \varnothing$.",
         cite: Some(Cite::item(SECTION, "Proposition 2.2.0.13", 59)),
         steps: vec![
             Step {
@@ -449,7 +449,7 @@ fn difference_meets_intersection() -> Puzzle {
             },
             Step {
                 id: "conclude",
-                text: r"So the assumption was false: no element lies in the set, which therefore equals $\emptyset$.",
+                text: r"So the assumption was false: no element lies in the set, which therefore equals $\varnothing$.",
                 after: &["clash"],
             },
         ],
