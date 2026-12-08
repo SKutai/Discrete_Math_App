@@ -29,6 +29,7 @@ test('a solved puzzle shows a check mark, also after a reload', async ({ freshAp
   // right after solving
   const mark = embed.getByTestId('puzzle-solved');
   await expect(mark).toHaveCount(1);
+  await expect(mark).toBeVisible();
   await expect(mark).toHaveAttribute('aria-label', 'Solved before');
 
   // reload: the puzzle is fresh again but the mark comes from stored progress
