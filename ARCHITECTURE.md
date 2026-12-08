@@ -363,11 +363,7 @@ Files: `app.rs` (App, Sidebar, Home, SectionPage), `chapters.rs` (pure helpers `
 - **Ownership**: edit only what you own (section 1). `Cargo.toml`/`Cargo.lock` at the root, `style.css`, and everything in `dm-kit`, `dm-ui-kit`, `dm-web`, `dm-desktop`, `scripts/` belong to platform. Need something? Write `/Users/seraiah/Projects/Discrete_Math/coordination/requests/<from>--platform--<slug>.md` (what you need, why, what you do meanwhile), then send Orchestrator 2 a one-line doorbell. Platform answers inside the file. Build a minimal private version in your area crate meanwhile and switch when the shared one lands.
 - **Commits**: small and often, on your branch, in your worktree; integrate after every finished item.
 
-<<<<<<< HEAD
-Not built yet (`TODO (platform)`): glossary/search, dark mode check. Check the request files in `coordination/requests/` for their status before building private copies.
-=======
-Not built yet (`TODO (platform)`): custom practice grader and token-set answers, "(our addition)" lesson marker, `FormulaInput`, `TruthGrid`, `VennSvg`, grid widgets, glossary/search, a dark-mode pass over every lab (the shell and the kit widgets use the colour variables, area crates must too). Check the request files in `coordination/requests/` for their status before building private copies.
->>>>>>> main
+Not built yet (`TODO (platform)`): glossary/search, a dark-mode pass over every lab (the shell and the kit widgets use the colour variables, area crates must too). Check the request files in `coordination/requests/` for their status before building private copies.
 
 ## 10. Pitfalls
 
