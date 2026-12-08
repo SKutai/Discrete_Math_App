@@ -292,6 +292,14 @@ fn solve_check(seed: u64) {
                 assert!(!q.grade(&Answer::Choices(none)).correct);
                 assert_eq!(options.len(), 5);
             }
+            QuestionKind::Custom { sample_answer, .. } => {
+                // P1 generators (power set, subset witness): graded by closure.
+                assert!(q.grade_text(sample_answer).correct);
+                assert!(!q.grade_text("").correct);
+                for junk in ["{", "}}", "😀", "{1,,2}", "$x$", &"9".repeat(500)] {
+                    let _ = q.grade_text(junk);
+                }
+            }
             other => panic!("{other:?}"),
         }
     }
