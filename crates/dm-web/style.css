@@ -187,7 +187,7 @@ button.primary:hover:not(:disabled) { background: var(--accent); filter: brightn
 }
 .dm-ours { display: inline-block; padding: 1px 8px; border: 1px solid var(--muted); border-radius: 999px; font-size: 0.78rem; font-style: italic; }
 
-/* dm-ui-kit widgets (lane K): FormulaInput, TruthGrid, ArrowDiagram, RelationDigraph */
+/* dm-ui-kit widgets (lane K): FormulaInput, TruthGrid, ArrowDiagram, RelationDigraph, VennSvg */
 .formula-input { margin: 8px 0; }
 .formula-text { font-size: 1.15rem; width: 100%; max-width: 560px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-family: ui-monospace, Menlo, monospace; }
 .formula-palette { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -223,3 +223,18 @@ button.primary:hover:not(:disabled) { background: var(--accent); filter: brightn
 .diagram-arrow.ok { color: var(--ok); }
 .diagram-arrow.bad { color: var(--warm); }
 .diagram-arrow.hl line, .diagram-arrow.ok line, .diagram-arrow.bad line, .diagram-arrow.hl .edge-line, .diagram-arrow.ok .edge-line, .diagram-arrow.bad .edge-line { stroke-width: 2.6; }
+/* VennSvg: regions are clipped rects; shading classes hl, ok, bad on .venn-region */
+.venn .venn-shape { fill: var(--panel); }
+.venn-region[role="button"] { cursor: pointer; }
+.venn-region:focus { outline: none; }
+.venn-region[role="button"]:not(.hl):not(.ok):not(.bad):hover .venn-shape { fill: var(--accent-soft); }
+.venn-region[role="button"].hl:hover .venn-shape, .venn-region[role="button"].ok:hover .venn-shape, .venn-region[role="button"].bad:hover .venn-shape { filter: brightness(0.94); }
+.venn-region.hl .venn-shape { fill: var(--accent-soft); fill: color-mix(in srgb, var(--accent) 28%, var(--panel)); }
+.venn-region.ok .venn-shape { fill: var(--ok-soft); fill: color-mix(in srgb, var(--ok) 28%, var(--panel)); }
+.venn-region.bad .venn-shape { fill: var(--warm-soft); fill: color-mix(in srgb, var(--warm) 30%, var(--panel)); }
+.venn-focus-ring { fill: none; stroke: var(--accent); stroke-width: 3; opacity: 0; pointer-events: none; }
+.venn-region:focus-visible .venn-focus-ring { opacity: 1; }
+.venn .venn-outline { fill: none; stroke: var(--ink); stroke-width: 2; pointer-events: none; }
+.venn .venn-frame { fill: none; stroke: var(--muted); stroke-width: 1.5; pointer-events: none; }
+.venn .venn-set-label, .venn .venn-universe { font-weight: 600; pointer-events: none; }
+.venn .venn-universe { fill: var(--muted); }

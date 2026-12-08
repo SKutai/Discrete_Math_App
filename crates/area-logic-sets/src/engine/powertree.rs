@@ -26,8 +26,12 @@ impl fmt::Display for TreeError {
             TreeError::NotASet => write!(f, "Write a set: put the elements in braces, like {{1, 2}}."),
             TreeError::TooManyElements { n, max } => write!(
                 f,
-                "That set has {n} distinct elements, so its power set has 2^{n} = {} subsets. The tree is drawn for at most {max} elements ({} subsets); remove {} element(s) and try again.",
-                1u64 << (*n).min(62),
+                "That set has {n} distinct elements, so its power set has {} subsets. The tree is drawn for at most {max} elements ({} subsets); remove {} element(s) and try again.",
+                if *n < 128 {
+                    format!("2^{n} = {}", 1u128 << *n)
+                } else {
+                    format!("2^{n}")
+                },
                 1u64 << max,
                 n - max
             ),

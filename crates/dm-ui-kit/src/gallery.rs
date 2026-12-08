@@ -6,8 +6,8 @@ use dm_kit::{Block, LabInfo, SectionBundle};
 use leptos::prelude::*;
 
 use crate::{
-    Arrow, ArrowDiagram, ArrowNode, FormulaInput, GridColumn, LabFrame, RelationDigraph, TruthGrid,
-    VerdictLine, WhyPanel,
+    mask_of, region_name, Arrow, ArrowDiagram, ArrowNode, FormulaInput, GridColumn, LabFrame,
+    RelationDigraph, TruthGrid, VennSvg, VerdictLine, WhyPanel,
 };
 
 /// Section id of the gallery.
@@ -16,6 +16,7 @@ pub const LAB_FORMULA: &str = "kit-formula";
 pub const LAB_GRID: &str = "kit-grid";
 pub const LAB_ARROWS: &str = "kit-arrows";
 pub const LAB_DIGRAPH: &str = "kit-digraph";
+pub const LAB_VENN: &str = "kit-venn";
 
 pub fn gallery_section() -> SectionBundle {
     SectionBundle {
@@ -33,6 +34,7 @@ pub fn gallery_section() -> SectionBundle {
             Block::lab(LAB_GRID).our_addition(),
             Block::lab(LAB_ARROWS).our_addition(),
             Block::lab(LAB_DIGRAPH).our_addition(),
+            Block::lab(LAB_VENN).our_addition(),
         ],
         labs: vec![
             LabInfo {
@@ -55,6 +57,11 @@ pub fn gallery_section() -> SectionBundle {
                 title: "Relation digraph",
                 description: "A relation on four elements as a directed graph, with a loop and a symmetric pair.",
             },
+            LabInfo {
+                id: LAB_VENN,
+                title: "Venn diagram",
+                description: "Three sets with clickable regions, and a read-only two-set diagram with shading.",
+            },
         ],
         puzzles: vec![],
         practice: vec![],
@@ -68,6 +75,7 @@ pub fn gallery_lab_view(id: &str) -> Option<AnyView> {
         LAB_GRID => Some(view! { <GridLab /> }.into_any()),
         LAB_ARROWS => Some(view! { <ArrowsLab /> }.into_any()),
         LAB_DIGRAPH => Some(view! { <DigraphLab /> }.into_any()),
+        LAB_VENN => Some(view! { <VennLab /> }.into_any()),
         _ => None,
     }
 }
@@ -317,6 +325,87 @@ fn DigraphLab() -> impl IntoView {
     }
 }
 
+/// The status line of the Venn lab: the chosen masks, in increasing order.
+pub fn venn_status(chosen: &[u8]) -> String {
+    let mut m: Vec<u8> = chosen.to_vec();
+    m.sort_unstable();
+    m.dedup();
+    if m.is_empty() {
+        "Chosen masks: none".to_string()
+    } else {
+        format!(
+            "Chosen masks: {}",
+            m.iter().map(u8::to_string).collect::<Vec<_>>().join(", ")
+        )
+    }
+}
+
+fn venn_names() -> Vec<String> {
+    ["A", "B", "C"].iter().map(|s| s.to_string()).collect()
+}
+
+#[component]
+fn VennLab() -> impl IntoView {
+    let chosen = RwSignal::new(Vec::<u8>::new());
+    let last = RwSignal::new(None::<u8>);
+    let shade = Signal::derive(move || {
+        chosen
+            .get()
+            .into_iter()
+            .map(|m| (m, "hl".to_string()))
+            .collect::<Vec<_>>()
+    });
+    let on_region = Callback::new(move |m: u8| {
+        last.set(Some(m));
+        chosen.update(|c| {
+            if let Some(p) = c.iter().position(|&x| x == m) {
+                c.remove(p);
+            } else {
+                c.push(m);
+            }
+        });
+    });
+    // A read-only two-set diagram: A only is "ok", B only is "bad", both is "hl".
+    let fixed = Signal::derive(|| {
+        vec![
+            (1u8, "ok".to_string()),
+            (2, "bad".to_string()),
+            (3, "hl".to_string()),
+        ]
+    });
+    let both = mask_of(2, &[true, true]);
+    view! {
+        <LabFrame info=lab_info(LAB_VENN)>
+            <VennSvg
+                sets=venn_names()
+                shade=shade
+                on_region=on_region
+                testid="kit-venn"
+                label="Sample Venn diagram of three sets A, B and C"
+            />
+            <VerdictLine testid="kit-venn-status">
+                {move || venn_status(&chosen.get())}
+            </VerdictLine>
+            <VerdictLine testid="kit-venn-last">
+                {move || match last.get() {
+                    Some(m) => format!("Last region: {}", region_name(&venn_names(), m)),
+                    None => "No region picked.".to_string(),
+                }}
+            </VerdictLine>
+            <VennSvg
+                sets=vec!["Evens".to_string(), "Squares".to_string()]
+                universe_label="N"
+                shade=fixed
+                testid="kit-venn2"
+                label="Read-only Venn diagram of Evens and Squares"
+            />
+            <p data-testid="kit-venn2-note">
+                {format!("Read-only: region {both} (in both) is highlighted.")}
+            </p>
+        </LabFrame>
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -328,6 +417,12 @@ mod tests {
         assert_eq!(first_unmatched_paren("p)"), Some((1, 2)));
         assert_eq!(first_unmatched_paren("((p)"), Some((0, 1)));
         assert_eq!(first_unmatched_paren("😀)"), Some((1, 2)));
+    }
+
+    #[test]
+    fn venn_status_line() {
+        assert_eq!(venn_status(&[]), "Chosen masks: none");
+        assert_eq!(venn_status(&[5, 1, 5]), "Chosen masks: 1, 5");
     }
 
     #[test]
