@@ -446,7 +446,10 @@ mod tests {
             progress_line((0, 3), (1, 4)),
             "Puzzles 0 of 3 · Practice 1 of 4"
         );
-        assert_eq!(progress_line((0, 0), (9, 2)), "Puzzles none · Practice 2 of 2");
+        assert_eq!(
+            progress_line((0, 0), (9, 2)),
+            "Puzzles none · Practice 2 of 2"
+        );
     }
 
     #[test]
