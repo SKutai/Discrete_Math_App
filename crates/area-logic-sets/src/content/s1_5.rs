@@ -276,7 +276,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::section(SECTION, 39)),
         Block::pitfall(
-            r"Many books call $\sim X \Rightarrow \sim Y$ the inverse. The notes' “negation” is not the logical negation $\sim(X \Rightarrow Y)$, which is true exactly when $X \Rightarrow Y$ is false. The two are different statements (see the table below the next paragraph), and when §1.6 negates an implication in a proof by contradiction it means $\sim(X \Rightarrow Y)$.",
+            r"Many books call $\sim X \Rightarrow \sim Y$ the inverse. The notes' “negation” is not the logical negation $\sim(X \Rightarrow Y)$, which is true exactly when $X \Rightarrow Y$ is false. The two are different statements (compare the table for $\sim X \Rightarrow \sim Y$ further down with the table for $\sim(X \Rightarrow Y)$ in the lesson of §1.6), and when §1.6 negates an implication in a proof by contradiction it means $\sim(X \Rightarrow Y)$.",
         ),
         Block::paragraph(
             r"The converse has a different truth table from $X \Rightarrow Y$: it is false in the row FT, where the original is true.",
@@ -370,7 +370,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::section(SECTION, 41)),
         Block::pitfall(
-            r"Do not confuse this with $(X \Rightarrow Y) \wedge (\sim Y \Rightarrow \sim X)$. The two parts of that conjunction have the same truth table, so the conjunction has that table too: it is F in the row TF, hence not a tautology. It is the biconditional of the two parts, as above, that is T in every row.",
+            r"Do not confuse this with $(X \Rightarrow Y) \wedge (\sim Y \Rightarrow \sim X)$. The two parts of that conjunction have the same truth table, so the conjunction has that table too: it is F in the row TF, hence not a tautology. It is the biconditional of the two parts, as above, that is T in every row. (The notes' own text on p. 41 and Exercise 1.5.1.5 on p. 42 call the conjunction a tautology; that is a slip, since the conjunction has the table of $X \Rightarrow Y$.)",
         )
         .cite(Cite::section(SECTION, 41)),
         Block::definition(
