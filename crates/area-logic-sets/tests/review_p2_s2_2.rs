@@ -273,13 +273,11 @@ fn arrow_and_if_then_forms() {
 }
 
 #[test]
-#[ignore = "finding (minor): the natural 'If H, then K' with a comma is rejected"]
 fn comma_before_then_is_accepted() {
     assert!(parse_claim("If A ⊆ B, then A ∩ C ⊆ B ∩ C").is_ok());
 }
 
 #[test]
-#[ignore = "finding (minor): brackets around each statement are rejected with 'put an operator between two expressions' at the '='"]
 fn bracketed_statements_are_accepted() {
     assert!(parse_claim("(A ∪ C = B ∪ C) ⇒ (A ∩ C = B ∩ C)").is_ok());
 }

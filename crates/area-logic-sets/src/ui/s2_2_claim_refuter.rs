@@ -11,7 +11,7 @@ use leptos::prelude::*;
 use super::widgets::{FormulaError, FormulaInput, SymbolKey};
 use crate::content::s2_2::LAB_REFUTER;
 use crate::engine::expr::{Mode, Rel};
-use crate::engine::print::to_text;
+use crate::engine::print::to_text as raw_to_text;
 use crate::engine::refuter::{
     parse_claim, refute, Claim, Counterexample, Evaluated, Relation, Report, TRIPLES,
 };
@@ -60,6 +60,11 @@ fn rel_text(r: Rel) -> &'static str {
         Rel::Subset => "⊆",
         Rel::Equal => "=",
     }
+}
+
+/// Display form: the complement A^U is shown with a superscript U.
+fn to_text(e: &Expr, m: Mode) -> String {
+    raw_to_text(e, m).replace("^U", "ᵁ")
 }
 
 fn relation_text(r: &Relation) -> String {
@@ -154,7 +159,7 @@ fn symbols() -> Vec<SymbolKey> {
         k(" ∩ ", "∩", "intersection"),
         k(" ∪ ", "∪", "union"),
         k(" - ", "−", "difference"),
-        k("^U", "ᶜ", "complement"),
+        k("^U", "ᵁ", "complement"),
         k("(", "(", "open"),
         k(")", ")", "close"),
         k(" = ", "=", "equals"),
@@ -260,9 +265,9 @@ pub fn ClaimRefuter() -> impl IntoView {
         };
         let ok = o.report.counterexample.is_none();
         let why = if ok {
-            "A claim \"if H then K\" is false as soon as one choice of sets makes H true and K false. The search tried every such choice in the universe {1, 2, 3} and found none, which is evidence for the claim but not a proof: a counterexample could need sets with more elements, and only an argument about an arbitrary element covers all sets."
+            "A claim \"if H then K\" is false as soon as one choice of sets makes H true and K false. The search tried every choice of A, B, C ⊆ {1, 2, 3} and found none. That is evidence for the claim, not a proof: the search only looked at subsets of {1, 2, 3}, while a proof has to cover arbitrary sets, for example by following an arbitrary element x through both statements."
         } else {
-            "One choice of sets with the hypothesis true and the conclusion false is enough to refute the claim for all sets: the two lines above show both statements evaluated on that choice. The search lists choices in a fixed order (A first, then B, then C, each from ∅ upwards), so this is the first one it meets."
+            "One choice of sets with the hypothesis true and the conclusion false is enough to show the claim is not true for all sets: the two lines above show both statements evaluated on that choice. The search goes through A, then B, then C, each in the order ∅, {1}, {2}, {1, 2}, {3}, {1, 3}, {2, 3}, {1, 2, 3}, so this is the first such choice it meets."
         };
         view! {
             <div class="lab-results" data-testid=format!("{P}-result") data-result=kind>
