@@ -4,9 +4,12 @@
 //! are new (never the notes' exercises). Indices as printed: `alpha` starts at `n = 0`, the
 //! zigzag array and its positions start at 1.
 
-use dm_kit::practice::{Grade, Question, QuestionKind};
+use std::collections::BTreeSet;
+
+use dm_kit::practice::{parse_int_set, Grade, Question, QuestionKind};
 use dm_kit::Rng;
 
+use crate::engine::cantor::{diagonal_set, explain};
 use crate::engine::diagonal::diagonal_decimal;
 use crate::engine::hotel::{alpha, alpha_inv};
 use crate::engine::zigzag::{cell, position};
@@ -243,6 +246,125 @@ pub fn gen_diagonal(seed: u64) -> Question {
     }
 }
 
+// ------------------------------------------------------------- pr-5.3-cantorB
+
+/// Elements `1..=n` of the subset with bitmask `m` (bit `x` is element `x + 1`).
+fn mask_elems(m: u8, n: usize) -> BTreeSet<i64> {
+    (0..n)
+        .filter(|&x| m >> x & 1 == 1)
+        .map(|x| x as i64 + 1)
+        .collect()
+}
+
+fn elems_tex(s: &BTreeSet<i64>) -> String {
+    if s.is_empty() {
+        r"\emptyset".to_string()
+    } else {
+        format!(
+            r"\{{{}\}}",
+            s.iter().map(i64::to_string).collect::<Vec<_>>().join(", ")
+        )
+    }
+}
+
+fn parse_answer_set(text: &str) -> Result<BTreeSet<i64>, String> {
+    let t = text.trim();
+    if t == "\u{2205}"
+        || t == r"\varnothing"
+        || t == r"\emptyset"
+        || t.eq_ignore_ascii_case("empty")
+    {
+        return Ok(BTreeSet::new());
+    }
+    if t.is_empty() {
+        return Err("Type a set such as {1, 3}, or {} or \u{2205} for the empty set.".to_string());
+    }
+    parse_int_set(t)
+}
+
+/// `B_f = {x in A : x not in f(x)}` for a random `f: A -> P(A)` with `|A| <= 4`.
+/// About one item in six has `B_f = {}` (every `x` lies in `f(x)`).
+pub fn gen_cantor_b(seed: u64) -> Question {
+    let mut rng = Rng::new(seed.wrapping_add(53_000));
+    let n = rng.range(1, 4) as usize;
+    let full = (1u16 << n) as u8 - 1;
+    let mut f: Vec<u8> = (0..n).map(|_| (rng.range(0, full as i64)) as u8).collect();
+    if rng.index(6) == 0 {
+        for (x, fx) in f.iter_mut().enumerate() {
+            *fx |= 1 << x;
+        }
+    }
+    let (Some(bm), rows) = (diagonal_set(&f), explain(&f)) else {
+        return fallback();
+    };
+    let answer = mask_elems(bm, n);
+    let a_set = elems_tex(&mask_elems(full, n));
+    let table: Vec<String> = f
+        .iter()
+        .enumerate()
+        .map(|(x, &m)| format!("f({}) = {}", x + 1, elems_tex(&mask_elems(m, n))))
+        .collect();
+    let prompt = format!(
+        r"Let $A = {a_set}$ and let $f \colon A \to \mathcal P(A)$ be given by ${}$. Following the proof of Cantor's Theorem, let $B := \{{x \in A : x \notin f(x)\}}$. Type the set $B$, for example {{1, 3}}; type {{}} or ∅ for the empty set.",
+        table.join(r",\ ")
+    );
+    let checks: Vec<String> = rows
+        .iter()
+        .map(|&(x, inside, _)| {
+            let e = x + 1;
+            if inside {
+                format!("${e} \\in f({e})$, so ${e} \\notin B$")
+            } else {
+                format!("${e} \\notin f({e})$, so ${e} \\in B$")
+            }
+        })
+        .collect();
+    let why = format!(
+        "Test each $x \\in A$ separately: {}. Hence $B = {}$. This $B$ differs from every value $f(x)$ in the element $x$, which is the idea of Notes \u{a7}5.3, Theorem 5.3.0.11 (p. 121). The notes' proof starts from an infinite set $A$, but the definition of $B$ and the argument work for any set, so we use small finite ones (our addition).",
+        checks.join("; "),
+        elems_tex(&answer)
+    );
+    let sample = if answer.is_empty() {
+        "{}".to_string()
+    } else {
+        format!(
+            "{{{}}}",
+            answer
+                .iter()
+                .map(i64::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    };
+    let (sample_c, why_c, answer_c) = (sample.clone(), why.clone(), answer.clone());
+    let mut q = Question::custom(
+        prompt,
+        sample,
+        why,
+        move |text: &str| match parse_answer_set(text) {
+            Ok(set) => {
+                let ok = set == answer_c;
+                Grade {
+                    correct: ok,
+                    feedback: if ok {
+                        format!("Correct. {why_c}")
+                    } else {
+                        format!("Not quite. The answer is {sample_c}. {why_c}")
+                    },
+                }
+            }
+            Err(e) => Grade {
+                correct: false,
+                feedback: e,
+            },
+        },
+    );
+    if let QuestionKind::Custom { format_hint, .. } = &mut q.kind {
+        *format_hint = Some("a set of elements, e.g. {1, 3}; {} or \u{2205} for the empty set");
+    }
+    q
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -270,7 +392,8 @@ mod tests {
     }
 
     type Gen = fn(u64) -> Question;
-    const GENS: [(&str, Gen); 3] = [
+    const GENS: [(&str, Gen); 4] = [
+        ("cantorB", gen_cantor_b),
         ("alpha", gen_alpha),
         ("zigzag", gen_zigzag),
         ("diagonal", gen_diagonal),
@@ -397,5 +520,89 @@ mod tests {
             QuestionKind::Numeric { .. } | QuestionKind::ListAnswer { .. }
         ));
         assert!(matches!(gen_diagonal(0).kind, QuestionKind::Custom { .. }));
+    }
+
+    #[test]
+    fn cantor_b_edge_cases_and_brute_force() {
+        let (mut empty, mut size_one, mut nonempty) = (0, 0, 0);
+        for seed in 0..300 {
+            let q = gen_cantor_b(seed);
+            let QuestionKind::Custom { sample_answer, .. } = &q.kind else {
+                panic!("custom expected");
+            };
+            let set = parse_answer_set(sample_answer).unwrap();
+            // B never equals f(x) for any listed value: it differs at x.
+            assert!(q.grade_text(sample_answer).correct);
+            if set.is_empty() {
+                empty += 1;
+                assert!(q.grade_text("{}").correct);
+                assert!(q.grade_text("\u{2205}").correct);
+                assert!(!q.grade_text("{1}").correct);
+            } else {
+                nonempty += 1;
+                assert!(!q.grade_text("{}").correct);
+                let mut bigger = set.clone();
+                bigger.insert(7);
+                let t = format!(
+                    "{{{}}}",
+                    bigger
+                        .iter()
+                        .map(i64::to_string)
+                        .collect::<Vec<_>>()
+                        .join(",")
+                );
+                assert!(!q.grade_text(&t).correct);
+            }
+            if q.prompt.contains(r"A = \{1\}") {
+                size_one += 1;
+            }
+            assert!(!q.grade_text("zzz").correct);
+        }
+        assert!(
+            empty > 5 && nonempty > 100 && size_one > 10,
+            "{empty} {nonempty} {size_one}"
+        );
+        // |A| = 1: f(1) = {} gives B = {1}; f(1) = {1} gives B = {}.
+        assert_eq!(diagonal_set(&[0]), Some(1));
+        assert_eq!(diagonal_set(&[1]), Some(0));
+    }
+
+    /// Reviewer check: re-solve `pr-5.3-cantorB` from the prompt with independent code.
+    #[test]
+    fn independent_resolve_cantor_b() {
+        for seed in 0..200 {
+            let q = gen_cantor_b(seed);
+            let QuestionKind::Custom { sample_answer, .. } = &q.kind else {
+                panic!("custom expected");
+            };
+            let mut b = Vec::new();
+            let mut count = 0;
+            for part in q.prompt.split("f(").skip(1) {
+                let Some((x, rest)) = part.split_once(") = ") else {
+                    continue;
+                };
+                let Ok(x) = x.parse::<i64>() else { continue };
+                count += 1;
+                let fx: Vec<i64> = if rest.starts_with(r"\emptyset") {
+                    Vec::new()
+                } else {
+                    let inner = rest.trim_start_matches(r"\{");
+                    let inner = &inner[..inner.find(r"\}").expect("closing brace")];
+                    inner
+                        .split(',')
+                        .map(|t| t.trim().parse().expect("int"))
+                        .collect()
+                };
+                if !fx.contains(&x) {
+                    b.push(x);
+                }
+            }
+            assert!((1..=4).contains(&count), "{}", q.prompt);
+            let mine = format!(
+                "{{{}}}",
+                b.iter().map(i64::to_string).collect::<Vec<_>>().join(", ")
+            );
+            assert_eq!(&mine, sample_answer, "seed {seed}");
+        }
     }
 }
