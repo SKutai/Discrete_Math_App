@@ -211,7 +211,7 @@ fn why_least(kind: Kind, d: u64, t: i64, least: u64) -> String {
             let r = u64::try_from(t).unwrap_or(0) % d;
             let dq = u128::from(d) * u128::from(q);
             format!(
-                "Why {least} is least: divide t by d, {t} = {d}·{q} + {r} with 0 ≤ {r} < {d}. The multiple {d}·{q} = {dq} is at most {t}, so it is not above t, and no n ≤ {t} is above t. The next multiple, {d}·({q} + 1) = {least}, is above {t}. So nothing smaller than {least} is in S."
+                "Why {least} is least: divide t by d, {t} = {d}·{q} + {r} with 0 ≤ {r} < {d}. Every multiple of {d} up to {d}·{q} = {dq} is at most {t}, so it is not above t. The next multiple is {d}·({q} + 1) = {least}, which is above {t}, and no number strictly between {dq} and {least} is a multiple of {d}. So nothing smaller than {least} is in S."
             )
         }
         Kind::Square => {
