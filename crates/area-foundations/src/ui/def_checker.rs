@@ -301,8 +301,15 @@ fn compute_divides(b: i64, a: i64) -> Outcome {
             vec![
                 "Definition 1.1.0.5 only speaks about b | a when b ≠ 0, so for b = 0 the statement is neither true nor false."
                     .to_string(),
-                "(0 = 0 · n does hold for every n, but that does not make 0 | 0 true: the statement is simply outside the definition.)"
-                    .to_string(),
+                if a == 0 {
+                    "(0 = 0 · n does hold for every n, but that does not make 0 | 0 true: the statement is simply outside the definition.)"
+                        .to_string()
+                } else {
+                    format!(
+                        "(Even without that rule it could not be true: {a} = 0 · n has no solution n at all, since 0 · n = 0 for every n. The notes simply do not use the notation b | a when b = 0; Notes §1.1, Definition 1.1.0.5, p. 7.)",
+                        a = fmt(a)
+                    )
+                },
             ],
             None,
         ),
@@ -738,6 +745,20 @@ mod tests {
 
     fn is_err(def: Def, a: &str, b: &str) -> bool {
         matches!(compute(def, a, b), Outcome::Error(_))
+    }
+
+    #[test]
+    fn zero_divisor_why_depends_on_a() {
+        let r = report(Def::Divides, "0", "5");
+        let w = r.why.join(" ");
+        assert!(r.verdict.contains("not defined"));
+        assert!(w.contains("5 = 0 · n has no solution"), "{w}");
+        assert!(w.contains("Definition 1.1.0.5"));
+        assert!(!w.contains("0 | 0"));
+        let r = report(Def::Divides, "0", "0");
+        let w = r.why.join(" ");
+        assert!(w.contains("0 = 0 · n does hold for every n"), "{w}");
+        assert!(w.contains("0 | 0"));
     }
 
     #[test]
