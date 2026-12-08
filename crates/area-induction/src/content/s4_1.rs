@@ -808,44 +808,197 @@ fn gen_flaw_marbles(seed: u64) -> Question {
     q
 }
 
-fn gen_flaw_base(_seed: u64) -> Question {
-    flaw_question(
-        r"for every $n \in \mathbb{N}$, $n^2 + n$ is odd.",
-        &[
-            r"We use induction on $n$, starting at $n = 0$.",
-            r"Base case: clear.",
-            r"Hypothesis: assume that for some $k \ge 0$, $k^2 + k$ is odd.",
-            r"Goal: $(k+1)^2 + (k+1)$ is odd.",
-            r"Expanding, $(k+1)^2 + (k+1) = (k^2 + k) + 2(k + 1)$.",
-            r"This is an odd number plus an even number, hence odd (IH).",
-            r"By induction, $n^2 + n$ is odd for every $n \in \mathbb{N}$.",
-        ],
-        1,
-        r"Step 2 is broken. At $n = 0$, $0^2 + 0 = 0 = 2 \cdot 0$ is even, so the base case is false. Steps 3 to 6 are a valid step, which shows that a correct step proves nothing without a true base case. In fact $n^2 + n = n(n+1)$ is always even.",
-    )
+/// The odd coefficient `a` of the bogus claim "n^2 + a n is odd" (seed 0 gives `a = 1`).
+fn flaw_base_coeff(seed: u64) -> i64 {
+    1 + 2 * (seed % 4) as i64
 }
 
-fn gen_flaw_power(_seed: u64) -> Question {
-    flaw_question(
-        r"for every $n \ge 1$, $2^n > n^2$.",
-        &[
-            r"We use induction on $n$, starting at $n = 1$.",
-            r"Base case: $2^1 = 2 > 1 = 1^2$.",
-            r"Hypothesis: assume that for some $k \ge 1$, $2^k > k^2$.",
-            r"Goal: $2^{k+1} > (k+1)^2$.",
-            r"$2^{k+1} = 2 \cdot 2^k > 2k^2$ (IH).",
-            r"Since $k^2 > 2k + 1$, we get $2k^2 = k^2 + k^2 > k^2 + 2k + 1 = (k+1)^2$.",
-            r"So $2^{k+1} > (k+1)^2$, and by induction the claim holds for every $n \ge 1$.",
-        ],
-        5,
-        r"Step 6 is broken. $k^2 > 2k + 1$ is false for $k = 1$ ($1 > 3$) and $k = 2$ ($4 > 5$); it holds only for $k \ge 3$. So the step $P(1) \Rightarrow P(2)$ is unproved, and indeed $P(2)$ ($4 > 4$), $P(3)$ ($8 > 9$) and $P(4)$ ($16 > 16$) are false. The same argument with base case $n = 5$ ($32 > 25$) is a correct proof that $2^n > n^2$ for every $n \ge 5$.",
-    )
+fn gen_flaw_base(seed: u64) -> Question {
+    let a = flaw_base_coeff(seed);
+    let c = (a + 1) / 2;
+    let lin = |v: &str| {
+        if a == 1 {
+            v.to_string()
+        } else {
+            format!("{a}{v}")
+        }
+    };
+    let shifted = if a == 1 {
+        "(k+1)".to_string()
+    } else {
+        format!("{a}(k+1)")
+    };
+    let claim = format!(
+        r"for every $n \in \mathbb{{N}}$, $n^2 + {}$ is odd.",
+        lin("n")
+    );
+    let steps = [
+        r"We use induction on $n$, starting at $n = 0$.".to_string(),
+        "Base case: clear.".to_string(),
+        format!(
+            r"Hypothesis: assume that for some $k \ge 0$, $k^2 + {}$ is odd.",
+            lin("k")
+        ),
+        format!(r"Goal: $(k+1)^2 + {shifted}$ is odd."),
+        format!(
+            r"Expanding, $(k+1)^2 + {shifted} = (k^2 + {}) + 2(k + {c})$.",
+            lin("k")
+        ),
+        "This is an odd number plus an even number, hence odd (IH).".to_string(),
+        r"By induction, $n^2 + ".to_string()
+            + &lin("n")
+            + r"$ is odd for every $n \in \mathbb{N}$.",
+    ];
+    let zero = if a == 1 {
+        r"0^2 + 0".to_string()
+    } else {
+        format!(r"0^2 + {a} \cdot 0")
+    };
+    let tail = if a == 1 {
+        r"In fact $n^2 + n = n(n+1)$ is always even.".to_string()
+    } else {
+        format!(
+            r"In fact $n^2 + {a}n = n(n+{a})$ is always even, because $n$ and $n + {a}$ have opposite parity."
+        )
+    };
+    let explanation = format!(
+        r"Step 2 is broken. At $n = 0$, ${zero} = 0 = 2 \cdot 0$ is even, so the base case is false. Steps 3 to 6 are a valid step, which shows that a correct step proves nothing without a true base case. {tail}"
+    );
+    let refs: Vec<&str> = steps.iter().map(String::as_str).collect();
+    flaw_question(&claim, &refs, 1, &explanation)
+}
+
+#[allow(dead_code)] // `threshold` and `true_from` document the explanation and are checked by tests
+/// One variant of the bogus "2^n > n^e" proof.
+struct PowerFlaw {
+    e: u32,
+    /// TeX for `(k+1)^e - k^e`.
+    diff: &'static str,
+    /// Least `k` for which `k^e > (k+1)^e - k^e`.
+    threshold: u64,
+    /// Least `n` from which `2^n > n^e` holds for every larger `n`.
+    true_from: u64,
+    explanation: &'static str,
+}
+
+const POWER_FLAWS: [PowerFlaw; 3] = [
+    PowerFlaw {
+        e: 2,
+        diff: "2k + 1",
+        threshold: 3,
+        true_from: 5,
+        explanation: r"Step 6 is broken. $k^2 > 2k + 1$ is false for $k = 1$ ($1 > 3$) and $k = 2$ ($4 > 5$); it holds only for $k \ge 3$. So the step $P(1) \Rightarrow P(2)$ is unproved, and indeed $P(2)$ ($4 > 4$), $P(3)$ ($8 > 9$) and $P(4)$ ($16 > 16$) are false. The same argument with base case $n = 5$ ($32 > 25$) is a correct proof that $2^n > n^2$ for every $n \ge 5$.",
+    },
+    PowerFlaw {
+        e: 3,
+        diff: "3k^2 + 3k + 1",
+        threshold: 4,
+        true_from: 10,
+        explanation: r"Step 6 is broken. $k^3 > 3k^2 + 3k + 1$ is false for $k = 1$ ($1 > 7$), $k = 2$ ($8 > 19$) and $k = 3$ ($27 > 37$); it holds only for $k \ge 4$. So the step $P(1) \Rightarrow P(2)$ is unproved, and indeed $P(2)$ ($4 > 8$) and $P(3)$ ($8 > 27$) are false. The same argument with base case $n = 10$ ($1024 > 1000$) is a correct proof that $2^n > n^3$ for every $n \ge 10$.",
+    },
+    PowerFlaw {
+        e: 4,
+        diff: "4k^3 + 6k^2 + 4k + 1",
+        threshold: 6,
+        true_from: 17,
+        explanation: r"Step 6 is broken. $k^4 > 4k^3 + 6k^2 + 4k + 1$ is false for $k = 1, 2, 3, 4, 5$ (for example $625 > 671$ fails at $k = 5$); it holds only for $k \ge 6$. So the step $P(1) \Rightarrow P(2)$ is unproved, and indeed $P(2)$ ($4 > 16$) and $P(3)$ ($8 > 81$) are false. The same argument with base case $n = 17$ ($131072 > 83521$) is a correct proof that $2^n > n^4$ for every $n \ge 17$.",
+    },
+];
+
+fn power_flaw(seed: u64) -> &'static PowerFlaw {
+    &POWER_FLAWS[(seed % POWER_FLAWS.len() as u64) as usize]
+}
+
+fn gen_flaw_power(seed: u64) -> Question {
+    let v = power_flaw(seed);
+    let e = v.e;
+    let diff = v.diff;
+    let claim = format!(r"for every $n \ge 1$, $2^n > n^{e}$.");
+    let steps = [
+        r"We use induction on $n$, starting at $n = 1$.".to_string(),
+        format!(r"Base case: $2^1 = 2 > 1 = 1^{e}$."),
+        format!(r"Hypothesis: assume that for some $k \ge 1$, $2^k > k^{e}$."),
+        format!(r"Goal: $2^{{k+1}} > (k+1)^{e}$."),
+        format!(r"$2^{{k+1}} = 2 \cdot 2^k > 2k^{e}$ (IH)."),
+        format!(
+            r"Since $k^{e} > {diff}$, we get $2k^{e} = k^{e} + k^{e} > k^{e} + {diff} = (k+1)^{e}$."
+        ),
+        format!(
+            r"So $2^{{k+1}} > (k+1)^{e}$, and by induction the claim holds for every $n \ge 1$."
+        ),
+    ];
+    let refs: Vec<&str> = steps.iter().map(String::as_str).collect();
+    flaw_question(&claim, &refs, 5, v.explanation)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::collections::BTreeSet;
+
+    #[test]
+    fn flaw_base_variants_are_sound() {
+        for seed in 0..50u64 {
+            let a = flaw_base_coeff(seed);
+            let c = (a + 1) / 2;
+            assert!(a % 2 == 1 && a > 0);
+            for n in 0..200i64 {
+                assert_eq!((n * n + a * n) % 2, 0, "a={a} n={n}: always even");
+            }
+            for k in 0..200i64 {
+                let lhs = (k + 1) * (k + 1) + a * (k + 1);
+                assert_eq!(lhs, (k * k + a * k) + 2 * (k + c), "a={a} k={k}");
+            }
+            let q = gen_flaw_base(seed);
+            assert!(matches!(
+                q.kind,
+                QuestionKind::MultipleChoice { correct: 1, .. }
+            ));
+            assert!(q.explanation.starts_with("Step 2 is broken."));
+        }
+        let q0 = gen_flaw_base(0);
+        assert!(q0.prompt.contains("$n^2 + n$ is odd"));
+        assert!(q0
+            .explanation
+            .contains("In fact $n^2 + n = n(n+1)$ is always even."));
+        let distinct: BTreeSet<String> = (0..50).map(|s| gen_flaw_base(s).prompt).collect();
+        assert!(distinct.len() >= 3);
+    }
+
+    #[test]
+    fn flaw_power_variants_are_sound() {
+        for seed in 0..50u64 {
+            let v = power_flaw(seed);
+            let e = v.e;
+            // Base case holds.
+            assert!(2u128.pow(1) > 1);
+            // The quoted difference is right, and the threshold is exact.
+            let step_ok = |k: u128| k.pow(e) > (k + 1).pow(e) - k.pow(e);
+            for k in 1..v.threshold as u128 {
+                assert!(!step_ok(k), "e={e} k={k}");
+            }
+            for k in v.threshold as u128..300 {
+                assert!(step_ok(k), "e={e} k={k}");
+            }
+            // The claim is false at n = 2 and true exactly from `true_from` on.
+            assert!(2u128.pow(2) <= 2u128.pow(e));
+            assert!(2u128.pow(v.true_from as u32 - 1) <= (v.true_from as u128 - 1).pow(e));
+            for n in v.true_from as u128..100 {
+                assert!(2u128.pow(n as u32) > n.pow(e), "e={e} n={n}");
+            }
+            let q = gen_flaw_power(seed);
+            assert!(matches!(
+                q.kind,
+                QuestionKind::MultipleChoice { correct: 5, .. }
+            ));
+            assert!(q.prompt.contains(&format!("n^{e}")));
+            assert!(q.explanation.contains(&format!("n \\ge {}", v.true_from)));
+        }
+        let q0 = gen_flaw_power(0);
+        assert!(q0.prompt.contains("$2^n > n^2$"));
+        let distinct: BTreeSet<String> = (0..50).map(|s| gen_flaw_power(s).prompt).collect();
+        assert_eq!(distinct.len(), 3);
+    }
 
     #[test]
     fn section_is_valid() {

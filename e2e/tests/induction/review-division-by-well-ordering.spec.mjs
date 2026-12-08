@@ -31,7 +31,7 @@ test('review: strange divisors give a message; recovery works', async ({ app }) 
   for (const [junk, re] of [
     ['', /whole number/], ['abc', /whole number/], ['-', /whole number/], ['0', /n > 0/],
     ['-1', /n > 0/], ['-5', /n > 0/], ['-9223372036854775808', /n > 0/],
-    ['1234567890123456789012345', /whole number|too large/], ['2.5', /whole number/],
+    ['1234567890123456789012345', /too large/], ['2.5', /whole number/],
   ]) {
     await app.fill(`${P}n`, junk);
     await expect(app.byTestId(`${P}error`), JSON.stringify(junk)).toBeVisible();
