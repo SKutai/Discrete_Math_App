@@ -148,15 +148,10 @@ pub fn Sqrt2NearMiss() -> impl IntoView {
             let (p, q) = (miss.reduced.num, miss.reduced.den);
             let v = miss.a2_minus_2b2;
             let reduced_tex = miss.reduced.to_tex();
-            let value_tex = format!(
-                "{}^2 - 2 \\cdot {}^2 = {}",
-                tex_int(p),
-                tex_int(q),
-                tex_int(v)
-            );
+            let value_tex = format!("{}^2 - 2 \\cdot {}^2 = {}", tex_int(p), tex_int(q), v);
             let shown_reduced = if input.0 != p || input.1 != q {
                 format!(
-                    "{}/{} reduces to {}/{} (divide both by their gcd).",
+                    "{}/{} reduces to {}/{} (divide both by their gcd, and make the denominator positive).",
                     input.0, input.1, p, q
                 )
             } else {
@@ -183,7 +178,7 @@ pub fn Sqrt2NearMiss() -> impl IntoView {
             };
             view! {
                 <div class="lab-results">
-                    <p data-testid=format!("{P}-reduced")>{shown_reduced}" In lowest terms: "<Math tex=reduced_tex />"."</p>
+                    <p data-testid=format!("{P}-reduced")>{shown_reduced}" As a fraction: "<Math tex=reduced_tex />"."</p>
                     <p>"The near miss: "
                         <strong data-testid=format!("{P}-value")>{v.to_string()}</strong>
                         ", that is "<Math tex=value_tex />"."</p>
@@ -192,7 +187,7 @@ pub fn Sqrt2NearMiss() -> impl IntoView {
                     </p>
                     <p data-testid=format!("{P}-chain")>{chain_view}</p>
                     <VerdictLine testid=format!("{P}-verdict")>
-                        {format!("The square of {}/{} lands {} and misses 2 by {}; it is never equal to 2.", p, q, side, v.unsigned_abs())}
+                        {format!("The square of {}/{} lands {} (p² − 2q² = {}, so it differs from 2 by {}/{}); it is never equal to 2.", p, q, side, v, v.unsigned_abs(), q * q)}
                     </VerdictLine>
                     <WhyPanel>
                         <div data-testid=format!("{P}-why")>
