@@ -34,6 +34,13 @@ fn cite_view(block: &Block) -> AnyView {
     }
 }
 
+/// Wraps an inline lab / puzzle / practice embed in a plain block element with
+/// `data-testid="lesson-embed-<kind>-<id>"` so tests can scope to one embed.
+fn embed(kind: &str, id: &str, inner: AnyView) -> AnyView {
+    let testid = format!("lesson-embed-{kind}-{id}");
+    view! { <div class="lesson-embed" data-testid=testid>{inner}</div> }.into_any()
+}
+
 fn block_view(
     section: &'static SectionBundle,
     block: &'static Block,
@@ -117,15 +124,23 @@ fn block_view(
         .into_any(),
         BlockKind::DisplayMath(tex) => view! { <Math tex=*tex display=true /> }.into_any(),
         BlockKind::Lab(id) => match labs(id) {
-            Some(v) => v,
+            Some(v) => embed("lab", id, v),
             None => view! { <p class="missing">"Lab coming soon: " {*id}</p> }.into_any(),
         },
         BlockKind::Puzzle(id) => match section.puzzle(id) {
-            Some(p) => view! { <PuzzleWidget section=section.id puzzle=p /> }.into_any(),
+            Some(p) => embed(
+                "puzzle",
+                id,
+                view! { <PuzzleWidget section=section.id puzzle=p /> }.into_any(),
+            ),
             None => ().into_any(),
         },
         BlockKind::Practice(id) => match section.practice_gen(id) {
-            Some(g) => view! { <PracticeWidget section=section.id generator=*g /> }.into_any(),
+            Some(g) => embed(
+                "practice",
+                id,
+                view! { <PracticeWidget section=section.id generator=*g /> }.into_any(),
+            ),
             None => ().into_any(),
         },
     }
