@@ -443,7 +443,7 @@ fn pick_gcd_pair(rng: &mut Rng) -> (i128, i128) {
             return (i128::from(g * u * su), i128::from(g * v * sv));
         }
     }
-    (i128::from(g), i128::from(g) * -1)
+    (i128::from(g), -i128::from(g))
 }
 
 fn gen_gcd(seed: u64) -> Question {
@@ -569,7 +569,7 @@ fn gen_digit_test(seed: u64) -> Question {
     let explanation = if p == 3 {
         let sum: u64 = digits.iter().sum();
         let terms: Vec<String> = digits.iter().map(u64::to_string).collect();
-        let verdict = if sum % 3 == 0 {
+        let verdict = if sum.is_multiple_of(3) {
             format!(r"$3 \mid {sum}$")
         } else {
             format!(r"$3 \nmid {sum}$")
