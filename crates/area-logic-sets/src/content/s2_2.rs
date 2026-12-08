@@ -12,7 +12,7 @@ use std::collections::BTreeSet;
 
 use dm_kit::practice::{set_tex, Grade, Question, QuestionKind};
 use dm_kit::puzzle::{Distractor, Puzzle, Step};
-use dm_kit::{Block, Cite, PracticeGen, ResultKind, Rng, SectionBundle};
+use dm_kit::{Block, Cite, LabInfo, PracticeGen, ResultKind, Rng, SectionBundle};
 
 use crate::engine::expr::{subformulas, vars, Expr, Mode, Rel};
 use crate::engine::parser::parse;
@@ -22,6 +22,7 @@ use crate::engine::roster::{parse_roster, product, SetVal};
 use crate::engine::sets::{check_relation, eval_set, SetEnv, Verdict};
 
 pub const SECTION: &str = "2.2";
+pub const LAB_VENN: &str = "venn-membership-checker";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -31,7 +32,11 @@ pub fn section() -> SectionBundle {
         title: "Set operations",
         pages: (54, 62),
         lesson: lesson(),
-        labs: vec![],
+        labs: vec![LabInfo {
+            id: LAB_VENN,
+            title: "Venn and membership-table identity checker",
+            description: r"Type a statement such as $C - (A \cap B) = (C - A) \cup (C - B)$ or $A \subseteq B \cup C$ about the sets $A$, $B$, $C$. The lab shades both sides on a Venn diagram, fills in the membership table row by row, and either confirms the statement for all sets or hands you a concrete counterexample.",
+        }],
         puzzles: vec![
             difference_of_intersection(),
             difference_meets_intersection(),
@@ -331,6 +336,7 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Definition 2.2.0.7", 57)),
         Block::heading("Try it yourself"),
+        Block::lab(LAB_VENN),
         Block::practice("set-operation-value"),
         Block::practice("identity-or-counterexample"),
         Block::practice("product-list"),
