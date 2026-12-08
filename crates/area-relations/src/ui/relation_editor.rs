@@ -300,6 +300,7 @@ pub fn RelationEditor() -> impl IntoView {
             </label>
             {move || error.get().map(|m| view! {
                 <p class="lab-error" role="alert" data-testid="relation-editor-pairs-error">{m}</p>
+                <p class="lab-error" role="status" data-testid="relation-editor-pairs-stale">"Not applied: everything below still shows the last valid relation."</p>
             })}
             <div class="lab-results">
                 <h4>"Which properties hold?"</h4>
