@@ -7,6 +7,7 @@ pub mod integers;
 pub mod partition;
 pub mod properties;
 pub mod relation;
+pub mod report;
 
 pub use integers::*;
 pub use partition::*;
