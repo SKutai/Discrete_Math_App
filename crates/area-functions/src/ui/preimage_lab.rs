@@ -303,7 +303,7 @@ pub fn PreimageLab() -> impl IntoView {
             </div>
             <p aria-live="polite" data-testid="pre-find-msg">{move || find_msg.get()}</p>
             <WhyPanel>
-                <RichText text="The pre-image $f^{-1}(T)=\\{x\\in A : f(x)\\in T\\}$ collects every input that lands in $T$. The image $f(S)=\\{f(s): s\\in S\\}$ is our own notation (Notes §5.2, p. 113). Pre-images commute with unions and intersections; images only satisfy $f(U\\cap V)\\subseteq f(U)\\cap f(V)$." />
+                <RichText text="The pre-image $f^{-1}(T)=\\{x\\in A : f(x)\\in T\\}$ collects every input that lands in $T$. The image $f(S)=\\{f(s): s\\in S\\}$ is our definition (the notes use it, e.g. Ex 5.2.0.12, p. 113). Pre-images commute with unions (Notes §5.2, Prop 5.2.0.13, p. 113) and with intersections (our addition); images only satisfy $f(U\\cap V)\\subseteq f(U)\\cap f(V)$ (our addition)." />
             </WhyPanel>
         </LabFrame>
     }
