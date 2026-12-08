@@ -18,6 +18,15 @@ pub fn lesson() -> Vec<Block> {
     b.extend(absolute_value());
     b.extend(pitfalls());
     b.extend(crate::content::labs::embed(abs_triangle::ID));
+    b.push(Block::heading("Practice"));
+    for id in [
+        "transitivity-witness",
+        "parity-witness-proof",
+        "which-sign-case",
+        "triangle-numbers",
+    ] {
+        b.push(Block::practice(id));
+    }
     b
 }
 
@@ -36,7 +45,7 @@ fn method() -> Vec<Block> {
         Block::paragraph(
             r"Most claims in this chapter have the form “if (hypothesis) then (conclusion)”. A proof of such a claim can be written in six steps. First, assume the hypothesis. Second, unfold it: replace the words by their definitions. Third, state the goal, which is the conclusion. Fourth, unfold the goal as well, so that you can see exactly what must be produced. Fifth, the body: a chain of correct steps (algebra, earlier results, definitions) that starts from the unfolded hypothesis and ends at the unfolded goal. Sixth, conclude, saying why the goal has been reached.",
         )
-        .cite(Cite::section(SECTION, 13)),
+        .cite(Cite::section(SECTION, 14)),
         Block::remark(
             r"The end of a proof is often marked with a small box $\square$ (the Halmos box), or with the letters QED, short for the Latin phrase meaning “which was to be shown”. Both only say: the proof is over.",
         )
@@ -104,11 +113,11 @@ fn divisibility_and_primes() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Proposition 1.2.0.4", 16)),
         Block::paragraph(
-            r"Two techniques appear here, both named. Proof by contradiction: to show a statement is false, assume it and derive something impossible (it returns in Notes §1.6). Proof by cases: when the facts only say “this or that”, treat each possibility separately and check that every one leads to the goal.",
+            r"Two techniques appear here, both named. Proof by contradiction: to prove a claim, assume its opposite and derive something impossible; here the opposite of “$p$ is odd” is “$p$ is even” (it returns in Notes §1.6). Proof by cases: when the facts only say “this or that”, treat each possibility separately and check that every one leads to the goal.",
         )
         .cite(Cite::section(SECTION, 17)),
         Block::remark(
-            r"The proof leans on facts that were never stated at this point, and a careful reader should list them. (a) Every integer is even or odd (Notes Proposition 4.1.0.5). (b) No integer is both even and odd (Notes Proposition 2.2.0.14); this is why “not even” can be turned into “odd” and back. (c) If $n = 2n$ for an integer $n$, then $n = 0$ (Notes Exercise 1.2.2.1: subtract $n$ from both sides). Also used silently: $k > 0$ because $2k = p > 0$. We cite (a) and (b) from later chapters and do not prove them here.",
+            r"The proof leans on facts that were never stated at this point, and a careful reader should list them. (a) Every integer is even or odd (Notes Proposition 4.1.0.5). (b) No integer is both even and odd (Notes Proposition 2.2.0.14); this is why “not even” can be turned into “odd” and back. (c) If $p = 2p$ for an integer $p$, then $p = 0$ (Notes Exercise 1.2.2.1: subtract $p$ from both sides). Also used silently: $k > 0$ because $2k = p > 0$. We cite (a) and (b) from later chapters and do not prove them here.",
         )
         .cite(Cite::section(SECTION, 17)),
         Block::puzzle("prime-above-two-is-odd"),
@@ -201,7 +210,7 @@ fn absolute_value() -> Vec<Block> {
             Some("Triangle Inequality"),
             r"Let $x$ and $y$ be real numbers. Then $|x + y| \le |x| + |y|$.",
             Some(
-                r"First, $t \le |t|$ for every real $t$ (if $t \ge 0$ they are equal; if $t < 0$ then $t < 0 \le -t = |t|$). With $t = xy$ and Proposition 1.2.1.1, $xy \le |xy| = |x|\,|y|$. Now use Lemma 1.2.1.2 twice: $$|x + y|^2 = (x + y)^2 = x^2 + 2xy + y^2 \le |x|^2 + 2|x|\,|y| + |y|^2 = (|x| + |y|)^2.$$ Put $A := |x + y|^2$ and $B := (|x| + |y|)^2$, so $0 \le A \le B$. Taking roots keeps the order: if $A < B$ and $A > 0$ this is Proposition 1.2.0.6, if $A = 0$ then $\sqrt{A} = 0 \le \sqrt{B}$, and if $A = B$ the roots agree (the proposition itself is strict, so these two easy cases are handled separately). Finally $\sqrt{t^2} = t$ for $t \ge 0$, and both $|x + y|$ and $|x| + |y|$ are non-negative, so $\sqrt{A} = |x + y|$ and $\sqrt{B} = |x| + |y|$. Hence $|x + y| \le |x| + |y|$. $\square$",
+                r"First, $t \le |t|$ for every real $t$ (if $t \ge 0$ they are equal; if $t < 0$ then $t < 0 \le -t = |t|$). With $t = xy$ and Proposition 1.2.1.1, $xy \le |xy| = |x|\,|y|$. Now use Lemma 1.2.1.2 for $x + y$, $x$ and $y$: $$|x + y|^2 = (x + y)^2 = x^2 + 2xy + y^2 \le |x|^2 + 2|x|\,|y| + |y|^2 = (|x| + |y|)^2.$$ Put $A := |x + y|^2$ and $B := (|x| + |y|)^2$, so $0 \le A \le B$. Taking roots keeps the order: if $A < B$ and $A > 0$ this is Proposition 1.2.0.6, if $A = 0$ then $\sqrt{A} = 0 \le \sqrt{B}$, and if $A = B$ the roots agree (the proposition itself is strict, so these two easy cases are handled separately). Finally $\sqrt{t^2} = t$ for $t \ge 0$, and both $|x + y|$ and $|x| + |y|$ are non-negative, so $\sqrt{A} = |x + y|$ and $\sqrt{B} = |x| + |y|$. Hence $|x + y| \le |x| + |y|$. $\square$",
             ),
         )
         .cite(Cite::item(SECTION, "Theorem 1.2.1.3", 20)),

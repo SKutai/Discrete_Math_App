@@ -203,7 +203,6 @@ fn start_pages_of_cited_items_match_the_pdf() {
 }
 
 #[test]
-#[ignore = "finding: lesson never embeds a Practice block (plan 2, §1.2 item 13 says embed lab, practice); the four generators are unreachable from the lesson"]
 fn lesson_embeds_every_generator() {
     let lesson = s1_2::lesson::lesson();
     for g in s1_2::practice::generators() {
@@ -218,7 +217,6 @@ fn lesson_embeds_every_generator() {
 }
 
 #[test]
-#[ignore = "finding: hidden-assumption (c) is written 'n = 2n' (letter n reused); the notes and Exercise 1.2.2.1's use for Prop 1.2.0.4 is p = 2p"]
 fn hidden_assumption_c_uses_p() {
     let all: String = s1_2::lesson::lesson()
         .iter()
@@ -229,7 +227,6 @@ fn hidden_assumption_c_uses_p() {
 }
 
 #[test]
-#[ignore = "finding: the six-step layout is printed on p. 14 (p. 13 only introduces it); cite p. 14"]
 fn six_step_method_cites_page_14() {
     let lesson = s1_2::lesson::lesson();
     let b = lesson

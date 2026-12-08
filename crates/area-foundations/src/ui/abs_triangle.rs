@@ -84,7 +84,7 @@ fn tex(r: Rat) -> String {
 }
 
 fn texp(r: Rat) -> String {
-    if r.is_negative() {
+    if r.is_negative() || !r.is_integer() {
         format!("({})", tex(r))
     } else {
         tex(r)
@@ -253,13 +253,13 @@ fn lemma_line(name: &str, v: Rat, sq: &Result<(Rat, Rat), RatError>) -> AnyView 
                 r"{name}^2 = {}^2 = {} \quad\text{{and}}\quad |{name}|^2 = {}^2 = {}",
                 texp(v),
                 tex(*a),
-                tex(v.abs()),
+                texp(v.abs()),
                 tex(*b)
             );
             view! { <li><Math tex=t /></li> }.into_any()
         }
-        Err(e) => {
-            view! { <li>{format!("{name}² is too large to show exactly: {}", e.message())}</li> }
+        Err(_) => {
+            view! { <li>{format!("{name}² is not shown: it does not fit in exact arithmetic.")}</li> }
                 .into_any()
         }
     }
@@ -326,9 +326,9 @@ pub fn AbsTriangle() -> impl IntoView {
                     }
                     .into_any()
                 }
-                Err(e) => view! {
+                Err(_) => view! {
                     <p data-testid="abs-triangle-product">
-                        {format!("The product xy is too large to show exactly: {}", e.message())}
+                        xy is not shown: it does not fit in exact arithmetic.
                     </p>
                 }
                 .into_any(),

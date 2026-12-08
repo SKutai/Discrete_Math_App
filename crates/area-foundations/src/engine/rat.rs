@@ -141,7 +141,19 @@ impl Rat {
         let den = self.den.checked_mul(ls).ok_or(RatError::Overflow)?;
         let a = self.num.checked_mul(ls).ok_or(RatError::Overflow)?;
         let b = o.num.checked_mul(lo).ok_or(RatError::Overflow)?;
-        Rat::new(a.checked_add(b).ok_or(RatError::Overflow)?, den)
+        match a.checked_add(b) {
+            Some(sum) => Rat::new(sum, den),
+            None => {
+                // The sum of the numerators does not fit; if it is even and the
+                // denominator is even, halve both (the value is unchanged).
+                if den % 2 == 0 && (a & 1) == (b & 1) {
+                    let half = (a >> 1) + (b >> 1) + (a & 1);
+                    Rat::new(half, den / 2)
+                } else {
+                    Err(RatError::Overflow)
+                }
+            }
+        }
     }
 
     pub fn checked_sub(self, o: Rat) -> Result<Rat, RatError> {

@@ -71,7 +71,7 @@ fn gen_parity_witness(seed: u64) -> Question {
         let a = rng.range(1, 9);
         let b = rng.range(-9, 9);
         // 3n + 5 is the notes' own exercise: never use it as a stem.
-        if (a, b) != (3, 5) {
+        if (a, b) != (3, 5) && (a, b) != (1, 0) {
             break (a, b);
         }
     };
@@ -92,13 +92,14 @@ fn gen_parity_witness(seed: u64) -> Question {
     } else {
         format!("2({})", lin(a, "k", d))
     };
+    let lead = if a == 1 { String::new() } else { a.to_string() };
     Question {
         prompt: format!(
             r"Claim: if $n$ is {n_word}, then ${expr}$ is {r_word}. In the proof we write $n = {n_form}$ with $k$ an integer and must reach ${expr} = {target}$ for an integer $\ell$. The witness has the form $\ell = c\,k + d$ with integers $c, d$. Type them in the order $c, d$."
         ),
         kind: QuestionKind::ListAnswer { answer: vec![a, d] },
         explanation: format!(
-            r"Substituting, ${expr} = {a}({n_form}) {} = {expand}$, so $\ell = {}$ works; it is the only choice of the form $c\,k + d$ because two such expressions agree for every $k$ only when both coefficients agree.",
+            r"Substituting, ${expr} = {lead}({n_form}) {} = {expand}$, so $\ell = {}$ works; it is the only choice of the form $c\,k + d$ because two such expressions agree for every $k$ only when both coefficients agree.",
             signed(b),
             lin(a, "k", d)
         ),
@@ -317,7 +318,7 @@ mod tests {
             let (a, b) = loop {
                 let a = rng.range(1, 9);
                 let b = rng.range(-9, 9);
-                if (a, b) != (3, 5) {
+                if (a, b) != (3, 5) && (a, b) != (1, 0) {
                     break (a, b);
                 }
             };

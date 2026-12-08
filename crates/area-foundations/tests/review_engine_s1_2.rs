@@ -436,7 +436,6 @@ fn extremes_in_absval_never_panic() {
 /// `a.checked_add(b)` overflows, retry with the sum computed as i128 halves or in u128/I256
 /// (e.g. reduce `a + b` and `den` by 2 using the wrapping sum's carry), or document the limit.
 #[test]
-#[ignore = "F1 minor: checked_add reports Overflow although the reduced sum fits"]
 fn f1_spurious_overflow_in_checked_add() {
     let m = i128::MAX;
     assert_eq!(r(m, 2).checked_add(r(m, 2)).unwrap(), r(m, 1));
