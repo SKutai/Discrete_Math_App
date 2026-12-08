@@ -335,7 +335,7 @@ fn venn_svg(
                         "Region {desc}: {}",
                         if shade.get().get(m).copied().unwrap_or(false) { "shaded" } else { "not shaded" }
                     )
-                    style=if interactive { "cursor:pointer;outline:none" } else { "outline:none" }
+                    style=if interactive { "cursor:pointer" } else { "" }
                     on:click=move |_| if let Some(cb) = on_toggle { cb.run(m) }
                     on:keydown=move |ev: leptos::ev::KeyboardEvent| {
                         if ev.key() == " " || ev.key() == "Enter" {

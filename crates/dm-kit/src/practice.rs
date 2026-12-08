@@ -75,6 +75,11 @@ pub enum QuestionKind {
     TokenSet {
         answer: BTreeSet<String>,
     },
+    /// Type a finite set of integer pairs such as `{(1,2),(3,4)}` (a relation
+    /// or the graph of a function): order and duplicates do not matter.
+    PairSet {
+        answer: BTreeSet<(i64, i64)>,
+    },
 }
 
 /// A learner's answer.
@@ -90,6 +95,8 @@ pub enum Answer {
     Text(String),
     /// A set of tokens (for [`QuestionKind::TokenSet`]).
     Tokens(BTreeSet<String>),
+    /// A set of integer pairs (for [`QuestionKind::PairSet`]).
+    Pairs(BTreeSet<(i64, i64)>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -139,6 +146,7 @@ impl Question {
             QuestionKind::ListAnswer { answer } => Answer::List(answer.clone()),
             QuestionKind::Custom { sample_answer, .. } => Answer::Text(sample_answer.clone()),
             QuestionKind::TokenSet { answer } => Answer::Tokens(answer.clone()),
+            QuestionKind::PairSet { answer } => Answer::Pairs(answer.clone()),
         }
     }
 
@@ -168,6 +176,7 @@ impl Question {
             ),
             QuestionKind::Custom { sample_answer, .. } => sample_answer.clone(),
             QuestionKind::TokenSet { answer } => token_set_text(answer),
+            QuestionKind::PairSet { answer } => format!("${}$", pair_set_text(answer)),
         }
     }
 
@@ -193,6 +202,7 @@ impl Question {
             }
             (QuestionKind::ListAnswer { answer }, Answer::List(l)) => l == answer,
             (QuestionKind::TokenSet { answer }, Answer::Tokens(t)) => t == answer,
+            (QuestionKind::PairSet { answer }, Answer::Pairs(t)) => t == answer,
             _ => false,
         };
         let feedback = if correct {
@@ -219,6 +229,7 @@ impl Question {
             QuestionKind::SetAnswer { .. } => parse_int_set(text).map(Answer::Set),
             QuestionKind::ListAnswer { .. } => parse_int_list(text).map(Answer::List),
             QuestionKind::TokenSet { .. } => parse_token_set(text).map(Answer::Tokens),
+            QuestionKind::PairSet { .. } => parse_pair_set(text).map(Answer::Pairs),
             _ => Err("This question is answered by choosing, not typing.".to_string()),
         };
         match parsed {
@@ -253,6 +264,7 @@ impl Question {
             QuestionKind::TokenSet { .. } => {
                 Some("comma-separated, e.g. {a, b}; \u{2205} for empty")
             }
+            QuestionKind::PairSet { .. } => Some("Type pairs like (1,2), (3,4); {} for none."),
             _ => None,
         }
     }
@@ -296,6 +308,130 @@ pub fn parse_token_set(text: &str) -> Result<BTreeSet<String>, String> {
         .filter(|p| !p.is_empty())
         .map(str::to_string)
         .collect())
+}
+
+/// `\{(1,2),(3,4)\}` (TeX, sorted) or `\varnothing` for the empty set.
+pub fn pair_set_text(set: &BTreeSet<(i64, i64)>) -> String {
+    if set.is_empty() {
+        r"\varnothing".to_string()
+    } else {
+        format!(
+            r"\{{{}\}}",
+            set.iter()
+                .map(|(a, b)| format!("({a},{b})"))
+                .collect::<Vec<_>>()
+                .join(",")
+        )
+    }
+}
+
+/// Echoed typed text: cut to 30 characters, then escaped (`$` made harmless).
+fn echo(text: &str) -> String {
+    let t: String = text.chars().take(30).collect();
+    let more = if text.chars().count() > 30 {
+        "\u{2026}"
+    } else {
+        ""
+    };
+    format!("{}{more}", crate::richtext::escape(&t))
+}
+
+const PAIR_FORMAT: &str = "Type pairs like (1,2), (3,4); {} for none.";
+
+/// Parses a set of integer pairs such as `{(1,2),(3,4)}` or `(1,2) (3,4)`.
+///
+/// Accepted: optional outer braces (`{}`, `\{ \}`, fullwidth), pairs in `()`, `[]`, `⟨⟩`, `〈〉`
+/// or fullwidth parentheses with a comma (or fullwidth comma) inside, pairs separated by commas,
+/// semicolons or any whitespace (Unicode spaces included), integers with an optional sign
+/// (`+`, `-` or `−`). `{}`, `∅`, `\varnothing` and empty text give the empty set. Order and
+/// duplicates are ignored. Never panics; errors are rich text with the typed text escaped.
+pub fn parse_pair_set(text: &str) -> Result<BTreeSet<(i64, i64)>, String> {
+    let norm = text
+        .replace("\\{", "{")
+        .replace("\\}", "}")
+        .replace("\\varnothing", "\u{2205}")
+        .replace("\\emptyset", "\u{2205}")
+        .replace('\u{ff5b}', "{")
+        .replace('\u{ff5d}', "}");
+    let t = norm.trim();
+    if t == "\u{2205}" {
+        return Ok(BTreeSet::new());
+    }
+    let starts = t.starts_with('{');
+    let ends = t.ends_with('}');
+    let inner = if starts && ends && t.len() >= 2 {
+        &t[1..t.len() - 1]
+    } else if starts != ends {
+        return Err(format!("Unbalanced braces. {PAIR_FORMAT}"));
+    } else {
+        t
+    };
+    let is_open = |c: char| {
+        matches!(
+            c,
+            '(' | '[' | '\u{27e8}' | '\u{2329}' | '\u{3008}' | '\u{ff08}'
+        )
+    };
+    let is_close = |c: char| {
+        matches!(
+            c,
+            ')' | ']' | '\u{27e9}' | '\u{232a}' | '\u{3009}' | '\u{ff09}'
+        )
+    };
+    let is_sep = |c: char| c.is_whitespace() || matches!(c, ',' | ';' | '\u{ff0c}' | '\u{ff1b}');
+    let mut out = BTreeSet::new();
+    let mut chars = inner.chars().peekable();
+    while let Some(c) = chars.next() {
+        if is_sep(c) {
+            continue;
+        }
+        if !is_open(c) {
+            let rest: String = std::iter::once(c).chain(chars).collect();
+            return Err(format!(
+                "Expected a pair like (1,2) but found \u{201c}{}\u{201d}. {PAIR_FORMAT}",
+                echo(&rest)
+            ));
+        }
+        let mut body = String::new();
+        let mut closed = false;
+        for d in chars.by_ref() {
+            if is_close(d) {
+                closed = true;
+                break;
+            }
+            if is_open(d) {
+                return Err(format!(
+                    "A pair cannot contain another \u{201c}(\u{201d}. {PAIR_FORMAT}"
+                ));
+            }
+            body.push(d);
+        }
+        if !closed {
+            return Err(format!(
+                "The pair \u{201c}{}\u{201d} is missing its closing parenthesis. {PAIR_FORMAT}",
+                echo(&format!("({body}"))
+            ));
+        }
+        let parts: Vec<&str> = body.split(|c| c == ',' || c == '\u{ff0c}').collect();
+        if parts.len() != 2 {
+            return Err(format!(
+                "A pair has exactly two integers, but \u{201c}{}\u{201d} has {}. {PAIR_FORMAT}",
+                echo(&format!("({body})")),
+                parts.iter().filter(|p| !p.trim().is_empty()).count()
+            ));
+        }
+        let num = |p: &str| -> Result<i64, String> {
+            let q = p.trim().replace('\u{2212}', "-");
+            q.parse::<i64>().map_err(|_| {
+                format!(
+                    "\u{201c}{}\u{201d} is not an integer I can read. {PAIR_FORMAT}",
+                    echo(p.trim())
+                )
+            })
+        };
+        out.insert((num(parts[0])?, num(parts[1])?));
+    }
+    Ok(out)
 }
 
 /// `\{1, 2, 3\}` (TeX) or `\varnothing` for the empty set.
@@ -550,6 +686,232 @@ mod tests {
         assert_ne!(q, other);
         assert_eq!(format!("{:?}", q.format_hint()), "None");
         assert!(format!("{q:?}").contains("Grader(..)"));
+    }
+
+    fn pairs(v: &[(i64, i64)]) -> BTreeSet<(i64, i64)> {
+        v.iter().copied().collect()
+    }
+
+    #[test]
+    fn pair_set_valid_forms() {
+        let want = pairs(&[(1, 2), (3, 4)]);
+        for ok in [
+            "{(1,2),(3,4)}",
+            "(1,2) (3,4)",
+            "(1,2),(3,4)",
+            "  { ( 1 , 2 ) ; ( 3 , 4 ) }  ",
+            "{(3,4),(1,2),(3,4)}",
+            "{(1,2)(3,4)}",
+            "[1,2] [3,4]",
+            "\u{27e8}1,2\u{27e9}\u{3000}\u{27e8}3,4\u{27e9}",
+            "\u{ff5b}\u{ff08}1\u{ff0c}2\u{ff09}\u{ff0c}\u{ff08}3\u{ff0c}4\u{ff09}\u{ff5d}",
+            "(1,2)\u{a0}(3,4)\n(1,2)",
+            "\\{(1,2),(3,4)\\}",
+            "{(+1, 2), (3,+4)}",
+        ] {
+            assert_eq!(parse_pair_set(ok), Ok(want.clone()), "{ok:?}");
+        }
+        assert_eq!(
+            parse_pair_set("{(-1,\u{2212}2), (0,0), (9223372036854775807,-9223372036854775808)}"),
+            Ok(pairs(&[(-1, -2), (0, 0), (i64::MAX, i64::MIN)]))
+        );
+        assert_eq!(parse_pair_set("(1,1)"), Ok(pairs(&[(1, 1)])));
+    }
+
+    #[test]
+    fn pair_set_empty_forms() {
+        for e in [
+            "",
+            "   ",
+            "{}",
+            "{ }",
+            "\u{2205}",
+            " \u{2205} ",
+            "\\varnothing",
+            "\\{\\}",
+            "{,;}",
+        ] {
+            assert_eq!(parse_pair_set(e), Ok(pairs(&[])), "{e:?}");
+        }
+    }
+
+    #[test]
+    fn pair_set_junk_is_an_error_and_never_panics() {
+        for bad in [
+            "(1,2",
+            "((",
+            "(1,2,3)",
+            "(1)",
+            "()",
+            "(,)",
+            "(1,)",
+            "(,2)",
+            "(a,b)",
+            "(1.5,2)",
+            "1,2",
+            "{1,2}",
+            "{(1,2)",
+            "(1,2)}",
+            "{",
+            "}",
+            "(1,2)(",
+            "((1,2))",
+            "(1,2) x",
+            "\u{1f600}",
+            "(99999999999999999999,1)",
+            "(1,-9223372036854775809)",
+            "(1 2)",
+            "(1,2)]",
+        ] {
+            let r = parse_pair_set(bad);
+            assert!(r.is_err(), "{bad:?} gave {r:?}");
+            let msg = r.unwrap_err();
+            assert!(msg.contains("(1,2)"), "{bad:?}: {msg}");
+        }
+        // never panics on long or odd input, and error text stays short
+        let long = "(".repeat(10_000);
+        let e = parse_pair_set(&long).unwrap_err();
+        assert!(e.chars().count() < 300, "{}", e.chars().count());
+        let long2 = format!("({}", "1,".repeat(5_000));
+        assert!(parse_pair_set(&long2).unwrap_err().chars().count() < 300);
+        let big = (0..2_000)
+            .map(|i| format!("({i},{})", -i))
+            .collect::<Vec<_>>()
+            .join(",");
+        assert_eq!(parse_pair_set(&format!("{{{big}}}")).unwrap().len(), 2_000);
+        for u in [
+            "\u{200b}",
+            "é",
+            "\u{0}",
+            "\u{ff08}\u{ff09}",
+            "\\",
+            "\\{",
+            "\u{2205}x",
+            "{\u{2205}}",
+        ] {
+            let _ = parse_pair_set(u);
+        }
+    }
+
+    #[test]
+    fn pair_set_errors_escape_dollars() {
+        use crate::richtext::{parse, Segment};
+        for junk in [
+            "$x$",
+            "($x$,1)",
+            "($\\foo$",
+            "(1,$2$)",
+            "$$y$$",
+            "\\$z$ (1,2,3)",
+            "{$a$",
+        ] {
+            let e = parse_pair_set(junk).unwrap_err();
+            assert!(
+                parse(&e).iter().all(|s| matches!(s, Segment::Text(_))),
+                "{junk}: {e}"
+            );
+            let q = Question {
+                prompt: "p".into(),
+                kind: QuestionKind::PairSet {
+                    answer: pairs(&[(1, 2)]),
+                },
+                explanation: "e".into(),
+            };
+            let g = q.grade_text(junk);
+            assert!(!g.correct);
+            assert!(
+                parse(&g.feedback)
+                    .iter()
+                    .all(|s| matches!(s, Segment::Text(_))),
+                "{junk}: {}",
+                g.feedback
+            );
+        }
+    }
+
+    #[test]
+    fn pair_set_text_and_round_trip() {
+        assert_eq!(pair_set_text(&pairs(&[])), r"\varnothing");
+        assert_eq!(
+            pair_set_text(&pairs(&[(3, 4), (1, 2), (-1, 0)])),
+            r"\{(-1,0),(1,2),(3,4)\}"
+        );
+        // brute force: every subset of a small grid round-trips through text and the parser
+        let grid: Vec<(i64, i64)> = (-1..=1)
+            .flat_map(|a| (0..=2).map(move |b| (a, b)))
+            .collect();
+        for mask in 0u32..(1 << grid.len()) {
+            let set: BTreeSet<(i64, i64)> = grid
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| mask >> i & 1 == 1)
+                .map(|(_, p)| *p)
+                .collect();
+            assert_eq!(parse_pair_set(&pair_set_text(&set)), Ok(set.clone()));
+            let plain = set
+                .iter()
+                .map(|(a, b)| format!("({a}, {b})"))
+                .collect::<Vec<_>>()
+                .join(" ");
+            assert_eq!(parse_pair_set(&plain), Ok(set));
+        }
+    }
+
+    #[test]
+    fn pair_set_question() {
+        let q = Question {
+            prompt: "p".into(),
+            kind: QuestionKind::PairSet {
+                answer: pairs(&[(1, 2), (3, 4)]),
+            },
+            explanation: "e".into(),
+        };
+        assert!(q.grade_text("{(3,4), (1,2)}").correct);
+        assert!(q.grade_text("(1,2)(3,4)(1,2)").correct);
+        assert!(!q.grade_text("{(1,2)}").correct);
+        assert!(!q.grade_text("{(2,1),(4,3)}").correct);
+        assert!(!q.grade_text("{(1,2),(3,4),(5,6)}").correct);
+        assert!(!q.grade_text("{}").correct);
+        let bad = q.grade_text("(1,2");
+        assert!(!bad.correct);
+        assert!(bad.feedback.contains("closing"));
+        assert!(q.grade(&q.correct_answer()).correct);
+        assert!(!q.grade(&Answer::Pairs(pairs(&[(1, 2)]))).correct);
+        assert!(
+            !q.grade(&Answer::Set(pairs(&[]).iter().map(|p| p.0).collect()))
+                .correct
+        );
+        assert!(!q.grade(&Answer::Tokens(BTreeSet::new())).correct);
+        assert_eq!(q.answer_text(), r"$\{(1,2),(3,4)\}$");
+        assert!(q.grade_text(q.answer_text().trim_matches('$')).correct);
+        assert!(!q.grade(&Answer::Pairs(pairs(&[]))).correct);
+        assert_eq!(
+            q.format_hint(),
+            Some("Type pairs like (1,2), (3,4); {} for none.")
+        );
+        assert!(q
+            .texts()
+            .iter()
+            .all(|t| crate::richtext::unterminated(t) == 0));
+        let wrong = q.grade(&Answer::Pairs(pairs(&[])));
+        assert!(wrong
+            .feedback
+            .starts_with("Not quite. The answer is $\\{(1,2),(3,4)\\}$."));
+        let empty = Question {
+            prompt: "p".into(),
+            kind: QuestionKind::PairSet { answer: pairs(&[]) },
+            explanation: "e".into(),
+        };
+        assert!(empty.grade_text("{}").correct);
+        assert!(empty.grade_text("\u{2205}").correct);
+        assert!(empty.grade_text("").correct);
+        assert!(
+            empty
+                .grade_text(empty.answer_text().trim_matches('$'))
+                .correct
+        );
+        assert!(crate::registry::typed_question_problems(&q).is_empty());
+        assert!(crate::registry::typed_question_problems(&empty).is_empty());
     }
 
     #[test]

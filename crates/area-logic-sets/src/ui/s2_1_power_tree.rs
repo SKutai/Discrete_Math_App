@@ -42,6 +42,18 @@ pub(super) fn reading(text: &str) -> Reading {
     }
 }
 
+fn sup(n: usize) -> String {
+    n.to_string()
+        .chars()
+        .map(|c| {
+            "⁰¹²³⁴⁵⁶⁷⁸⁹"
+                .chars()
+                .nth(c.to_digit(10).unwrap_or(0) as usize)
+                .unwrap_or(c)
+        })
+        .collect()
+}
+
 /// `2 · 2 · 2 = 2³ = 8` in words (plain text).
 pub(super) fn count_text(t: &PowerTree) -> String {
     let n = t.n();
@@ -50,8 +62,9 @@ pub(super) fn count_text(t: &PowerTree) -> String {
         0 => "S has no elements, so there are no decisions to make: the tree is a single leaf, and the one subset is ∅. That is 2⁰ = 1 subset.".to_string(),
         1 => format!("S has 1 element, with 2 choices (in or out), so there are 2¹ = {c} subsets."),
         _ => format!(
-            "S has {n} elements, each with 2 choices (in or out), so there are {} = 2^{n} = {c} subsets, one for each leaf.",
-            vec!["2"; n].join(" · ")
+            "S has {n} elements, each with 2 choices (in or out), so there are {} = 2{} = {c} subsets, one for each leaf.",
+            vec!["2"; n].join(" · "),
+            sup(n)
         ),
     }
 }
@@ -215,7 +228,7 @@ fn tree_svg(t: &PowerTree, sel: RwSignal<usize>) -> impl IntoView {
                         fill=move || if on() { "#fff" } else { "var(--accent)" }>{k + 1}</text>
                     <text x=x y=leaf_y + 30.0 text-anchor="middle" font-size="11" fill="var(--muted)">{code.clone()}</text>
                     {show_sub.then(|| view! {
-                        <text x=x y=leaf_y + 46.0 text-anchor="middle" font-size="11" fill="var(--ink)">{short(&sub_text, 9)}</text>
+                        <text x=x y=leaf_y + 46.0 text-anchor="middle" font-size="11" fill="var(--ink)">{short(&sub_text, 6)}</text>
                     })}
                 </g>
             }
@@ -349,7 +362,7 @@ pub fn PowerSetDecisionTree() -> impl IntoView {
                         <Math tex=format!(r"S = {}", t.set.to_tex()) />
                     </p>
                     <p role="status" data-testid=format!("{P}-count") data-n=n.to_string() data-count=c.to_string()>
-                        <strong>{format!("|𝒫(S)| = 2^{n} = {c}. ")}</strong>
+                        <strong><Math tex=format!(r"|\mathcal{{P}}(S)| = 2^{{{n}}} = {c}") />". "</strong>
                         {count_text(&t)}
                     </p>
                     <p class="lab-note">"Each level of the tree decides one element of S (left branch: in, right branch: out). Click a leaf, or focus the tree and use the arrow keys, to follow one path."</p>
@@ -425,7 +438,7 @@ mod tests {
         let Reading::Tree(t) = reading("{∅, {∅}}") else {
             panic!()
         };
-        assert!(count_text(&t).contains("2 · 2 = 2^2 = 4"));
+        assert!(count_text(&t).contains("2 · 2 = 2² = 4"));
         assert_eq!(path_text(&t, 2), "∅: out; {∅}: in ⟹ {{∅}}");
         assert_eq!(path_text(&t, 99), "");
         let Reading::Tree(e) = reading("{}") else {

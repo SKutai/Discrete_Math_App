@@ -36,6 +36,7 @@
 //!   (checked, `Result`), `Ord`; `halve(Frac) -> Result<Frac, _>`.
 //! - `rational::near_miss(a, b) -> Result<NearMiss {reduced, a2_minus_2b2, parity_a, parity_b}, _>`: `p² − 2q²` of `a/b` reduced.
 //! - `rational::descent(a, b) -> Vec<(i64, i64)>`: halving chain while both entries are even (≤ 64 pairs).
+//! - `defeat::{challenge(Frac) -> Challenge {candidate, challenger}, halving_chain, pretend_product(a, b, r, s) -> Pretend {numer: r·b, denom: a·s, solved, near_miss, ..}}` (§1.6 P1; `DefeatError` says why).
 //! - `rational::{isqrt(u64), is_square(u64), square_split(u32) -> (k, s), squarefree_part(u32)}`; `m = k²·s`, `s` squarefree.
 //! - `rational::Surd {rational, coef, m}` = `rational + coef·√m`, normalised by `Surd::new(rational, coef, m)`;
 //!   `Surd::{rational, add, mul, is_irrational, to_tex}`; different radicals give `DifferentRadicals`.
@@ -74,6 +75,7 @@
 
 pub mod builder;
 pub mod cartesian;
+pub mod defeat;
 pub mod error;
 pub mod eval;
 pub mod expr;

@@ -12,7 +12,7 @@ test('acceptance: {∅, {∅}} has 4 subsets including {{∅}}', async ({ app })
   await app.fill(id('input'), '{∅, {∅}}');
   await expect(app.byTestId(id('count'))).toHaveAttribute('data-n', '2');
   await expect(app.byTestId(id('count'))).toHaveAttribute('data-count', '4');
-  await expect(app.byTestId(id('count'))).toContainText('|𝒫(S)| = 2^2 = 4');
+  await expect(app.byTestId(id('count'))).toContainText('= 4');
   await expect(app.page.locator(`[data-testid^="${P}-leaf-"]`)).toHaveCount(4);
   await expect(app.page.locator(`[data-testid^="${P}-row-"]`)).toHaveCount(4);
   await expect(app.byTestId(id('row-0'))).toHaveAttribute('data-subset', '{∅, {∅}}');

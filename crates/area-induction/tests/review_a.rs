@@ -45,8 +45,8 @@ fn truth(id: ClaimId, n: i128) -> bool {
             }
         }
         ClaimId::SevenPow => (7i128.pow(n as u32) - 1).rem_euclid(6) == 0,
-        ClaimId::FivePow => 5i128.pow(n as u32) + 5 < 5i128.pow(n as u32 + 1),
-        ClaimId::OddSquares => (1..=n).map(|i| 2 * i - 1).sum::<i128>() == n * n,
+        ClaimId::FourPow => 4i128.pow(n as u32) + 7 < 4i128.pow(n as u32 + 1),
+        ClaimId::FourIMinusOne => (1..=n).map(|i| 4 * i - 1).sum::<i128>() == n * (2 * n + 1),
         ClaimId::TwoPowGtSquare => 2i128.pow(n as u32) > n * n,
     }
 }
