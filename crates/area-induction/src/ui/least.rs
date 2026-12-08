@@ -373,7 +373,7 @@ fn line_view(md: &Model) -> AnyView {
         .iter()
         .map(|&v| {
             let is_least = v == i128::from(md.least);
-            let label = if big && !(is_least || v == hi) {
+            let label = if (big && !(is_least || v == hi)) || (!all && !member(v)) {
                 String::new()
             } else {
                 v.to_string()
