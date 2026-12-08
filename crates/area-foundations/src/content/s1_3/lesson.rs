@@ -8,7 +8,7 @@ use crate::content::labs::div_explorer::ID as LAB_DIVISION;
 pub fn lesson() -> Vec<Block> {
     vec![
         Block::paragraph(
-            r"Dividing one integer by another rarely comes out evenly. The Division Algorithm says what we can always do instead: write the dividend as a multiple of the divisor plus a small leftover. Many later proofs about divisibility, greatest common divisors and primes rest on it. The notes state it here and postpone its proof to Chapter 4, where the well-ordering principle is available.",
+            r"Dividing one integer by another rarely comes out evenly. The Division Algorithm says what we can always do instead: write the dividend as a multiple of the divisor plus a small leftover. Many later proofs about divisibility, greatest common divisors and primes rest on it. The notes state it here and prove it in Chapter 4.",
         )
         .cite(Cite::section(SECTION, 23)),
         Block::heading("The theorem"),
@@ -21,20 +21,29 @@ pub fn lesson() -> Vec<Block> {
         .cite(Cite::item(SECTION, "Theorem 1.3.0.1", 23)),
         Block::paragraph(
             r"We call $q$ the quotient and $r$ the remainder. Only the divisor is restricted: the dividend $m$ may be zero or negative, and then the quotient $q$ may be negative too. The remainder, however, is never negative.",
-        ),
-        Block::example(
-            Some("Negative dividends"),
-            r"For $m = -7$ and $n = 3$ we get $q = -3$ and $r = 2$, because $-7 = 3 \cdot (-3) + 2$ and $0 \le 2 < 3$. The pair $q = -2$, $r = -1$ also satisfies the equation, but its remainder is negative, so it is not the pair the theorem describes.",
-        ),
-        Block::pitfall(
-            r"Many programming languages and calculators compute $-7 \,\%\, 3$ as $-1$: they round the quotient toward zero. That is not the remainder of the Division Algorithm, which must satisfy $0 \le r < n$.",
-        ),
+        )
+        .cite(Cite::section(SECTION, 23)),
         Block::remark(
-            r"The theorem only claims that suitable $q$ and $r$ exist; despite the name, its statement contains no procedure for finding them. (They are in fact unique, which the notes leave as Exercise 1.4.1.2.) Picture the multiples of $n$ as evenly spaced marks on the number line: $m$ lies on a mark or strictly between two neighbouring marks, $n \cdot q$ is the mark at or just left of $m$, and $r$ is the distance from that mark to $m$.",
+            r"The theorem only claims that suitable $q$ and $r$ exist; despite the name, its statement contains no procedure for finding them. The notes also leave open whether $q$ and $r$ are unique: that is Exercise 1.4.1.2.",
         )
         .cite(Cite::section(SECTION, 24)),
+        Block::remark(
+            r"Picture the multiples of $n$ as evenly spaced marks on the number line: $m$ lies on a mark or strictly between two neighbouring marks, $n \cdot q$ is the mark at or just left of $m$, and $r$ is the distance from that mark to $m$. (This picture is ours.)",
+        ),
+        Block::example(
+            Some("Negative dividends (our example)"),
+            r"For $m = -23$ and $n = 5$ we get $q = -5$ and $r = 2$, because $-23 = 5 \cdot (-5) + 2$ and $0 \le 2 < 5$. The pair $q = -4$, $r = -3$ also satisfies the equation, but its remainder is negative, so it is not the pair the theorem describes.",
+        ),
+        Block::example(
+            Some("Two edge cases (our example)"),
+            r"For $m = 0$ and any $n > 0$ we get $q = 0$ and $r = 0$, since $0 = n \cdot 0 + 0$. For $n = 1$ the condition $0 \le r < 1$ forces $r = 0$, so $q = m$: for instance $-23 = 1 \cdot (-23) + 0$. In general $r = 0$ exactly when $n \mid m$.",
+        ),
+        Block::pitfall(
+            r"Many programming languages and calculators compute $-23 \,\%\, 5$ as $-3$: they round the quotient toward zero, which gives $-23 = 5 \cdot (-4) + (-3)$. That is not the remainder of the Division Algorithm, which must satisfy $0 \le r < n$; here $r = 2$.",
+        ),
         Block::lab(LAB_DIVISION),
         Block::practice("remainder"),
+        Block::practice("possible-remainders"),
         Block::heading("Greatest common divisors"),
         Block::definition(
             "Divisor (recall)",
@@ -53,9 +62,13 @@ pub fn lesson() -> Vec<Block> {
             None,
         )
         .cite(Cite::item(SECTION, "Corollary 1.3.0.2", 24)),
+        Block::remark(
+            r"Two things to notice. First, this corollary fulfils the promise of Remark 1.1.0.12: there is exactly one such $d$, so “the” gcd is well defined. Second, Definition 1.1.0.11 is for positive arguments while the corollary allows any non-zero integers. For a negative argument we therefore read $\gcd(m, n)$ as $\gcd(|m|, |n|)$; this is the convention of the app. Zero arguments are not covered: the notes do not define $\gcd(0, n)$. The notes prove the corollary in Chapter 4 and claim existence of $s, t$ only, not uniqueness.",
+        )
+        .cite(Cite::item("1.1", "Remark 1.1.0.12", 9)),
         Block::example(
-            None,
-            r"Take $m = 75$ and $n = 30$. The positive common divisors are $1, 3, 5, 15$, so $\gcd(75, 30) = 15$. One choice of coefficients is $s = 1$, $t = -2$: $$15 = 1 \cdot 75 + (-2) \cdot 30.$$ The coefficients are not unique: $s = 3$, $t = -7$ works as well, since $225 - 210 = 15$. Only $d$ is unique.",
+            Some("A gcd with coefficients (our numbers; compare Notes §1.3, Example 1.3.0.3 (p. 24))"),
+            r"Take $m = 84$ and $n = 36$. The positive common divisors are $1, 2, 3, 4, 6, 12$, so $\gcd(84, 36) = 12$. One choice of coefficients is $s = 1$, $t = -2$: $$12 = 1 \cdot 84 + (-2) \cdot 36.$$ The coefficients are not unique: $s = 4$, $t = -9$ works as well, since $336 - 324 = 12$. Only $d$ is unique.",
         )
         .cite(Cite::item(SECTION, "Example 1.3.0.3", 24)),
         Block::result(
@@ -66,19 +79,23 @@ pub fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Proposition 1.3.0.4", 24)),
         Block::remark(
-            r"The notes leave the proof of this proposition as Exercise 1.3.1.1. Note that $n$ ranges over all integers: for $n = 0$ the first alternative holds, because $p \mid 0$.",
+            r"The notes leave the proof of this proposition as Exercise 1.3.1.1; the puzzle below proves the direction “prime implies the alternative” in our own steps. Note that $n$ ranges over all integers: for $n = 0$ the first alternative holds, because $p \mid 0$, so $\gcd(p, 0)$ is never needed. For a negative $n$ we read $\gcd(p, n)$ as $\gcd(p, |n|)$.",
         )
         .cite(Cite::item(SECTION, "Exercise 1.3.1.1", 25)),
+        Block::puzzle("gcd-prime-test"),
         Block::heading("Primes dividing products"),
         Block::result(
             ResultKind::Proposition,
             Some("Euclid's lemma"),
             r"Let $m$ and $n$ be integers and let $p$ be a prime. If $p \mid mn$, then $p \mid m$ or $p \mid n$.",
             Some(
-                r"Suppose $p \mid mn$. If $p \mid m$ we are done, so assume $p \nmid m$; it remains to show $p \mid n$. By Proposition 1.3.0.4, $\gcd(p, m) = 1$, so Corollary 1.3.0.2 provides integers $s, t$ with $1 = sp + tm$. Multiplying by $n$ gives $n = spn + tmn$. The first summand is a multiple of $p$, and so is the second, since $mn$ is. A common divisor of two integers divides their sum, hence $p \mid n$.",
+                r"Suppose $p \mid mn$. If $p \mid m$ we are done, so assume $p \nmid m$; it remains to show $p \mid n$. Then $m \ne 0$ (because $p \mid 0$), and by Proposition 1.3.0.4, $\gcd(p, m) = 1$, so Corollary 1.3.0.2 provides integers $s, t$ with $1 = sp + tm$. Multiplying by $n$ gives $n = spn + tmn$. The first summand is a multiple of $p$: $spn = p \cdot (sn)$, where $sn$ is an integer because integers are closed under products (Proposition 4.1.0.6). The second is too: from $mn = pk$ we get $tmn = p \cdot (tk)$. A common divisor of two integers divides their sum (Exercise 1.2.2.5, p. 21), hence $p \mid n$.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 1.3.0.5", 24)),
+        Block::pitfall(
+            r"Euclid's lemma needs a prime. For the composite number $6$ we have $6 \mid 2 \cdot 3$, yet $6 \nmid 2$ and $6 \nmid 3$. The proof breaks at its first step: $\gcd(6, 2) = 2$, not $1$.",
+        ),
         Block::remark(
             r"The proof uses a standard move for conclusions of the form “$A$ or $B$”: if $A$ holds there is nothing to do, so we may assume $A$ fails and must then prove $B$. The extra assumption ($p \nmid m$ above) is exactly what makes the argument work.",
         )
@@ -89,15 +106,25 @@ pub fn lesson() -> Vec<Block> {
             None,
             r"Let $m$ and $n$ be integers with no common prime factor. If $m \mid k$ and $n \mid k$, then $m \cdot n \mid k$.",
             Some(
-                r"Write $k = mq$ and $k = nr$ with integers $q, r$. Having no common prime factor means $\gcd(m, n) = 1$, so Corollary 1.3.0.2 gives integers $s, t$ with $1 = sm + tn$. Multiply by $k$ and substitute a different expression for $k$ into each term: $$k = ksm + ktn = (nr)sm + (mq)tn = mn(rs + qt).$$ With $\ell := rs + qt$, which is an integer, $k = mn\ell$, so $mn \mid k$.",
+                r"Write $k = mq$ and $k = nr$ with integers $q, r$. Having no common prime factor means $\gcd(m, n) = 1$ (a fact used, not proved in the notes), so Corollary 1.3.0.2 gives integers $s, t$ with $1 = sm + tn$. Multiply by $k$ and substitute a different expression for $k$ into each term: $$k = ksm + ktn = (nr)sm + (mq)tn = mn(rs + qt).$$ With $\ell := rs + qt$, which is an integer because integers are closed under sums and products (Corollary 4.1.0.7), $k = mn\ell$, so $mn \mid k$.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 1.3.0.6", 25)),
+        Block::remark(
+            r"Two small points. The divisibility hypotheses $m \mid k$ and $n \mid k$ only make sense for non-zero $m$ and $n$, which is also what Corollary 1.3.0.2 needs. And the letters $q$ and $r$ in this proof are just names for multipliers, not a quotient and remainder.",
+        ),
         Block::pitfall(
-            r"The hypothesis matters: $4 \mid 12$ and $6 \mid 12$, but $24 \nmid 12$. Here $4$ and $6$ share the prime factor $2$. Also, the letters $q$ and $r$ in this proof are just names for multipliers, not a quotient and remainder.",
+            r"The hypothesis matters: $4 \mid 12$ and $6 \mid 12$, but $24 \nmid 12$. Here $4$ and $6$ share the prime factor $2$.",
         ),
         Block::puzzle("coprime-product"),
-        Block::heading("Practice"),
+        Block::heading("Two primes and the equation 1 = pm + qn"),
+        Block::paragraph(
+            r"The last exercise of the section asks, for two primes $p$ and $q$, whether integers $m$ and $n$ with $pm + qn = 1$ always exist, and why. We do not repeat the exercise here; try it with the generator below.",
+        )
+        .cite(Cite::item(SECTION, "Exercise 1.3.1.2", 26)),
+        Block::remark(
+            r"If $p = q$, then $pm + qn = p(m + n)$ is a multiple of $p$, so it is never $1$ (a prime is greater than $1$). If $p \ne q$, then $p \nmid q$, so $\gcd(p, q) = 1$ by Proposition 1.3.0.4, and Corollary 1.3.0.2 gives the integers. So the answer depends on whether the two primes are equal.",
+        ),
         Block::practice("valid-pair"),
     ]
 }
