@@ -1,5 +1,11 @@
 // Independent review of the §1.3 Bézout lab: strange input, extremes, layout, keyboard.
-import { test, expect } from '../../lib/fixtures.mjs';
+import { test as liveTest, expect } from '../../lib/fixtures.mjs';
+
+// The bezout lab is switched off (READY = false) until the Labs tab no longer has two
+// `aside.why` panels that break division-explorer.spec / review-s1_3.spec (strict mode).
+// Set LIVE = true together with READY = true.
+const LIVE = false;
+const test = LIVE ? liveTest : liveTest.skip;
 
 const ROUTE = '#/s/1.3/labs';
 const strange = ['', '   ', 'abc', '1/0', '-0', '+7', '−7', '1 000', '1.5', '--5', '0x10', '1e3', '1234567890123456789012345', '9223372036854775807', '-9223372036854775808', '9223372036854775808', 'x'.repeat(200)];

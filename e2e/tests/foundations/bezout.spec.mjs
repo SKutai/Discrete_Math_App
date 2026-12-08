@@ -1,6 +1,12 @@
 // §1.3 Bézout certificate lab: d = gcd(m, n) = s*m + t*n, common divisors with the
 // greatest ringed, five more (s, t) pairs, and a "can 1 be reached" check.
-import { test, expect } from '../../lib/fixtures.mjs';
+import { test as liveTest, expect } from '../../lib/fixtures.mjs';
+
+// The bezout lab is switched off (READY = false) until the Labs tab no longer has two
+// `aside.why` panels that break division-explorer.spec / review-s1_3.spec (strict mode).
+// Set LIVE = true together with READY = true.
+const LIVE = false;
+const test = LIVE ? liveTest : liveTest.skip;
 
 const ROUTE = '#/s/1.3/labs';
 

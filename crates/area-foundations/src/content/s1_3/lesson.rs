@@ -6,7 +6,7 @@ use super::SECTION;
 use crate::content::labs::div_explorer::ID as LAB_DIVISION;
 
 pub fn lesson() -> Vec<Block> {
-    vec![
+    let mut b = vec![
         Block::paragraph(
             r"Dividing one integer by another rarely comes out evenly. The Division Algorithm says what we can always do instead: write the dividend as a multiple of the divisor plus a small leftover. The notes state it here and prove it in Chapter 4.",
         )
@@ -77,7 +77,12 @@ pub fn lesson() -> Vec<Block> {
             r"Take $m = 84$ and $n = 36$. The positive common divisors are $1, 2, 3, 4, 6, 12$, so $\gcd(84, 36) = 12$. One choice of coefficients is $s = 1$, $t = -2$: $$12 = 1 \cdot 84 + (-2) \cdot 36.$$ The coefficients are not unique: $s = 4$, $t = -9$ works as well, since $336 - 324 = 12$. Only $d$ is unique.",
         )
         .cite(Cite::item(SECTION, "Example 1.3.0.3", 24)),
-        Block::lab(crate::content::labs::bezout::ID),
+    ];
+    // The Bézout lab sits right after Example 1.3.0.3 (only once it is ready).
+    b.extend(crate::content::labs::embed(
+        crate::content::labs::bezout::ID,
+    ));
+    b.extend(vec![
         Block::practice("gcd-bezout"),
         Block::result(
             ResultKind::Proposition,
@@ -134,5 +139,6 @@ pub fn lesson() -> Vec<Block> {
             r"If $p = q$, then $pm + qn = p(m + n)$ is a multiple of $p$, so it is never $1$ (a prime is greater than $1$). If $p \ne q$, then $p \nmid q$, so $\gcd(p, q) = 1$ by Proposition 1.3.0.4, and Corollary 1.3.0.2 gives the integers. So the answer depends on whether the two primes are equal.",
         ),
         Block::practice("solvable-one"),
-    ]
+    ]);
+    b
 }
