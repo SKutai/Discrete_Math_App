@@ -67,10 +67,10 @@ fn sv(text: &str) -> SetVal {
     parse_roster(text).unwrap_or_else(|_| SetVal::empty())
 }
 
-/// `\{1, 2, 3\}` for a list of integers (empty list gives `\emptyset`).
+/// `\{1, 2, 3\}` for a list of integers (empty list gives `\varnothing`).
 fn ints_tex(xs: &[i64]) -> String {
     if xs.is_empty() {
-        return r"\emptyset".to_string();
+        return r"\varnothing".to_string();
     }
     let inner: Vec<String> = xs.iter().map(|x| x.to_string()).collect();
     format!(r"\{{{}\}}", inner.join(", "))
@@ -102,7 +102,7 @@ fn lesson() -> Vec<Block> {
     let small_l = sv("{1, 2, 3}");
     let small_m = sv("{2, 3}");
     let collapse_example = leak(format!(
-        r"Let $L = {}$, $M = {}$ and $K = \{{m, \{{m, n\}}, m, \{{m\}}, \emptyset\}}$. Every element of $M$ is an element of $L$. In $K$ the letter $m$ is listed twice, but listing a thing again adds nothing, so $K = {}$. The letter $m$ and the set $\{{m\}}$ are different objects (an element and a set containing it), so $m \neq \{{m\}}$, and the two both count. Also $\{{m, n\}}$ is a single element of $K$ although it has two members of its own, and $\emptyset$ is a single element too. Hence $|L| = {}$, $|M| = {}$ and $|K| = {}$.",
+        r"Let $L = {}$, $M = {}$ and $K = \{{m, \{{m, n\}}, m, \{{m\}}, \varnothing\}}$. Every element of $M$ is an element of $L$. In $K$ the letter $m$ is listed twice, but listing a thing again adds nothing, so $K = {}$. The letter $m$ and the set $\{{m\}}$ are different objects (an element and a set containing it), so $m \neq \{{m\}}$, and the two both count. Also $\{{m, n\}}$ is a single element of $K$ although it has two members of its own, and $\varnothing$ is a single element too. Hence $|L| = {}$, $|M| = {}$ and $|K| = {}$.",
         small_l.to_tex(),
         small_m.to_tex(),
         big.to_tex(),
@@ -122,7 +122,7 @@ fn lesson() -> Vec<Block> {
     ));
     let power_of_empty = power_set(&SetVal::empty()).unwrap_or_else(|_| SetVal::empty());
     let empty_power_example = leak(format!(
-        r"The empty set has exactly one subset, itself, so $\mathcal{{P}}(\emptyset) = {}$ and $|\mathcal{{P}}(\emptyset)| = {} = 2^0$. Notice that $\mathcal{{P}}(\emptyset)$ is not empty: it contains one element.",
+        r"The empty set has exactly one subset, itself, so $\mathcal{{P}}(\varnothing) = {}$ and $|\mathcal{{P}}(\varnothing)| = {} = 2^0$. Notice that $\mathcal{{P}}(\varnothing)$ is not empty: it contains one element.",
         power_of_empty.to_tex(),
         power_of_empty.card().unwrap_or(0)
     ));
@@ -203,15 +203,15 @@ fn lesson() -> Vec<Block> {
         Block::heading("The empty set"),
         Block::definition(
             "Empty set",
-            r"The set with no elements is the empty set, written $\emptyset := \{\}$.",
+            r"The set with no elements is the empty set, written $\varnothing := \{\}$.",
         )
         .cite(Cite::section(SECTION, 50)),
         Block::result(
             ResultKind::Proposition,
             None,
-            r"Let $X$ be a set. Then $X \subseteq X$ and $\emptyset \subseteq X$.",
+            r"Let $X$ be a set. Then $X \subseteq X$ and $\varnothing \subseteq X$.",
             Some(
-                r"If $x \in X$, then $x \in X$, so $X \subseteq X$. For $\emptyset \subseteq X$ we would have to take an element of $\emptyset$ and show it lies in $X$; there is no element of $\emptyset$ to take, so the requirement is satisfied vacuously. Hence $\emptyset \subseteq X$.",
+                r"If $x \in X$, then $x \in X$, so $X \subseteq X$. For $\varnothing \subseteq X$ we would have to take an element of $\varnothing$ and show it lies in $X$; there is no element of $\varnothing$ to take, so the requirement is satisfied vacuously. Hence $\varnothing \subseteq X$.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 2.1.0.6", 50)),
@@ -265,7 +265,7 @@ fn lesson() -> Vec<Block> {
             r"Membership and inclusion are different relations. For $T = \{a, \{a, b\}\}$ we have $a \in T$, and $\{a\} \subseteq T$ (its only element is in $T$), but $\{a\} \notin T$. Also $\{a, b\} \in T$, but $\{a, b\} \not\subseteq T$, because $b \notin T$. Ask: is the left side one of the listed elements ($\in$), or are all of its elements listed ($\subseteq$)?",
         ),
         Block::pitfall(
-            r"The set $\emptyset$ is not the same as the set $\{\emptyset\}$. The first has no elements, $|\emptyset| = 0$; the second has exactly one element, namely $\emptyset$, so $|\{\emptyset\}| = 1$. Consequently $\emptyset \in \{\emptyset\}$ and $\emptyset \subseteq \{\emptyset\}$ are both true, while $\emptyset \in \emptyset$ is false.",
+            r"The set $\varnothing$ is not the same as the set $\{\varnothing\}$. The first has no elements, $|\varnothing| = 0$; the second has exactly one element, namely $\varnothing$, so $|\{\varnothing\}| = 1$. Consequently $\varnothing \in \{\varnothing\}$ and $\varnothing \subseteq \{\varnothing\}$ are both true, while $\varnothing \in \varnothing$ is false.",
         ),
         Block::paragraph(
             r"Try the three practice generators: listing a set-builder set, counting elements of a roster with repeats and nesting, and sorting statements into true and false.",
@@ -462,7 +462,7 @@ fn power_set_count() -> Puzzle {
             },
             Distractor {
                 id: "proper",
-                text: r"The subset $X$ itself and $\emptyset$ must be left out of the count.",
+                text: r"The subset $X$ itself and $\varnothing$ must be left out of the count.",
                 why: r"both are subsets of $X$ (Proposition 2.1.0.6 and $X \subseteq X$), and the power set contains every subset, so nothing is left out.",
             },
         ],
@@ -645,8 +645,8 @@ const ROSTER_ITEMS: [(&str, &str); 11] = [
     ("{a}", r"\{a\}"),
     ("{a, b}", r"\{a, b\}"),
     ("{b, a}", r"\{b, a\}"),
-    ("∅", r"\emptyset"),
-    ("{∅}", r"\{\emptyset\}"),
+    ("∅", r"\varnothing"),
+    ("{∅}", r"\{\varnothing\}"),
     ("{1, 2}", r"\{1, 2\}"),
 ];
 
@@ -730,7 +730,7 @@ impl Claim {
             }
         } else if self.lhs.card() == Some(0) {
             format!(
-                r"${t}$ is true: $\emptyset$ has no elements, so every element of it is in $S$ (vacuously)."
+                r"${t}$ is true: $\varnothing$ has no elements, so every element of it is in $S$ (vacuously)."
             )
         } else if holds {
             format!(r"${t}$ is true: every element of ${lhs}$ is an element of $S$.")

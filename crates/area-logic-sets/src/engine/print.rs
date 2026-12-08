@@ -35,7 +35,7 @@ fn go(e: &Expr, mode: Mode, tex: bool, out: &mut String) {
             (Mode::Logic, true, _) => "T",
             (Mode::Logic, false, _) => "F",
             (Mode::Set, true, _) => "U",
-            (Mode::Set, false, true) => r"\emptyset",
+            (Mode::Set, false, true) => r"\varnothing",
             (Mode::Set, false, false) => "∅",
         }),
         Expr::Var(c) => out.push(*c),
@@ -103,7 +103,7 @@ mod tests {
     #[test]
     fn set_printing() {
         let (tex, text) = t("((A | B)^U & C'') - {}", Mode::Set);
-        assert_eq!(tex, r"((A \cup B)^{U} \cap (C^{U})^{U}) - \emptyset");
+        assert_eq!(tex, r"((A \cup B)^{U} \cap (C^{U})^{U}) - \varnothing");
         assert_eq!(text, "((A ∪ B)^U ∩ (C^U)^U) − ∅");
         assert_eq!(t("A Δ B", Mode::Set).0, r"A \,\Delta\, B");
     }

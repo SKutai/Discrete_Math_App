@@ -5,6 +5,7 @@ use leptos::prelude::*;
 mod s1_5_truth_table;
 mod s1_6_sqrt2;
 mod s2_1_set_builder;
+mod s2_2_venn_membership;
 mod widgets;
 
 /// The view of the lab with this id, or `None` if this area has no such lab.
@@ -16,6 +17,9 @@ pub fn lab_view(id: &str) -> Option<AnyView> {
         crate::content::s1_6::LAB_SQRT2 => Some(view! { <s1_6_sqrt2::Sqrt2NearMiss /> }.into_any()),
         crate::content::s2_1::LAB_SET_BUILDER => {
             Some(view! { <s2_1_set_builder::SetBuilderPlayground /> }.into_any())
+        }
+        crate::content::s2_2::LAB_VENN => {
+            Some(view! { <s2_2_venn_membership::VennMembershipChecker /> }.into_any())
         }
         _ => None,
     }

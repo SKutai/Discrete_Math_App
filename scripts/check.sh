@@ -31,18 +31,25 @@ run_stage() {
 }
 
 stage_fmt() { cargo fmt --all -- --check; }
-stage_test() { cargo test --workspace --quiet; }
-stage_wasm() { cd "$ROOT/crates/dm-web" && trunk build; }
+# --locked everywhere: a gate run must never rewrite Cargo.lock (or any tracked file).
+stage_locked() {
+  if ! cargo metadata --locked --format-version 1 >/dev/null; then
+    echo "Cargo.lock is out of date with the Cargo.toml files. Run 'cargo update -w' (or cargo build) on your branch and COMMIT Cargo.lock." >&2
+    return 1
+  fi
+}
+stage_test() { cargo test --workspace --locked --quiet; }
+stage_wasm() { cd "$ROOT/crates/dm-web" && trunk build --locked; }
 stage_tex() {
   # file, not a pipe: node v26 crashes/garbles reading a large pipe on fd 0
   local out="$ROOT/target/dm-tex-fragments.jsonl"
   mkdir -p "$ROOT/target" || return 1
-  cargo run -q -p dm-catalog -- tex > "$out" || { echo "dm-catalog tex failed" >&2; return 1; }
+  cargo run --locked -q -p dm-catalog -- tex > "$out" || { echo "dm-catalog tex failed" >&2; return 1; }
   node "$ROOT/e2e/validate-tex.mjs" "$out" || return 1
 }
 # NOTE: stage functions run inside an "if", where errexit is off: every step needs "|| return 1".
 stage_browser() {
-  cargo run -q -p dm-catalog -- routes > "$ROOT/e2e/.routes.txt" || return 1
+  cargo run --locked -q -p dm-catalog -- routes > "$ROOT/e2e/.routes.txt" || return 1
   if [ ! -s "$ROOT/e2e/.routes.txt" ]; then
     echo "dm-catalog printed no routes" >&2
     return 1
@@ -61,6 +68,7 @@ ensure_node_modules() {
 }
 
 run_stage "a. cargo fmt --check" stage_fmt
+run_stage "a2. Cargo.lock is committed and current" stage_locked
 run_stage "b. cargo test --workspace" stage_test
 run_stage "c. wasm build (trunk build, debug)" stage_wasm
 run_stage "d0. e2e npm deps" ensure_node_modules
