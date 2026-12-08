@@ -212,6 +212,12 @@ pub fn forbidden_by(p: &Pattern) -> Option<&'static str> {
         Some("Prop 5.2.0.5")
     } else if p.f_inj == Yes && p.g_inj == Yes && p.gf_inj == No {
         Some("Exercise 5.2.1.9")
+    } else if p.g_inj == Yes && p.gf_surj == Yes && p.f_surj == No {
+        // g injective and g∘f onto: every b has g(b) = g(f(a)) for some a, so b = f(a).
+        Some("the proof of Prop 5.2.0.6 (g 1-1 and g∘f onto make f onto)")
+    } else if p.f_surj == Yes && p.gf_inj == Yes && p.g_inj == No {
+        // f onto and g∘f 1-1: g(f(a)) = g(f(a')) forces a = a', so g separates the points of B.
+        Some("the proof of Prop 5.2.0.6 (f onto and g∘f 1-1 make g 1-1)")
     } else {
         None
     }
@@ -405,5 +411,25 @@ mod tests {
             }
         }
         assert!(some_found > 0);
+    }
+
+    /// Every pattern is either ruled out by a cited theorem or has an example of size <= 3
+    /// (so the lab never claims "none found" for something that is merely hard to find).
+    #[test]
+    fn every_pattern_is_forbidden_or_realised() {
+        let ws = [Want::Yes, Want::No, Want::Any];
+        for code in 0..729usize {
+            let mut c = code;
+            let mut v = [Want::Any; 6];
+            for slot in v.iter_mut() {
+                *slot = ws[c % 3];
+                c /= 3;
+            }
+            let p = pat(v);
+            assert!(
+                forbidden_by(&p).is_some() || find_smallest(&p).is_some(),
+                "pattern {p:?} neither forbidden nor found"
+            );
+        }
     }
 }
