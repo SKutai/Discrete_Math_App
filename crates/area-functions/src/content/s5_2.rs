@@ -313,7 +313,7 @@ fn onto() -> Puzzle {
     Puzzle {
         id: PZ_ONTO,
         title: "If a composite is onto, the outer function is onto",
-        claim: r"Let $f \colon A \to B$ and $g \colon B \to C$. If $g \circ f$ is surjective, then $g$ is surjective. (This is the second half of Proposition 5.2.0.6, also Exercise 5.2.1.6.)",
+        claim: r"Let $f \colon A \to B$ and $g \colon B \to C$. If $g \circ f$ is surjective, then $g$ is surjective. (This gives the second half of Proposition 5.2.0.6, where $g \circ f$ is even a bijection; also Exercise 5.2.1.6.)",
         cite: Some(Cite::item(SECTION, "Proposition 5.2.0.6", 111)),
         steps: vec![
             Step {
