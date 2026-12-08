@@ -3,10 +3,11 @@
 use dm_kit::SectionBundle;
 
 pub mod s3_1;
+pub mod s3_2;
 
 /// Every section of this area, in notes order.
 pub fn sections() -> Vec<SectionBundle> {
-    vec![s3_1::section()]
+    vec![s3_1::section(), s3_2::section()]
 }
 
 #[cfg(test)]
