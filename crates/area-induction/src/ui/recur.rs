@@ -60,6 +60,13 @@ fn engine_message(rec: RecId, e: EngineError) -> String {
 
 fn compute(rec: RecId, upto_text: &str) -> Outcome {
     let Some(upto) = parse_lab_int(upto_text) else {
+        // a whole number too long to parse is still a number: say it is out of range
+        let digits = upto_text.trim().trim_start_matches(['+', '-']);
+        if !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()) {
+            return Outcome::Error(format!(
+                "The last index must be a whole number from 0 to {MAX_UPTO}."
+            ));
+        }
         return Outcome::Error(format!(
             "Enter the last index as a whole number from 0 to {MAX_UPTO}, for example 10."
         ));
@@ -458,7 +465,7 @@ pub fn RecurrenceClosedForm() -> impl IntoView {
                 let table = if md.rows.is_empty() {
                     view! {
                         <p data-testid=tid("empty")>
-                            {format!("Nothing to show: the first term of this sequence is a_{}.", inf.start)}
+                            {format!("Nothing to show: the first term of this sequence is {}.", term(inf.id, inf.start))}
                         </p>
                     }
                     .into_any()
@@ -687,6 +694,22 @@ mod tests {
         match compute(RecId::FourSix, "60") {
             Outcome::Error(m) => assert!(m.contains("too large"), "{m}"),
             Outcome::Ok(_) => panic!("expected overflow message"),
+        }
+    }
+
+    #[test]
+    fn long_numbers_are_out_of_range_not_junk() {
+        for t in ["1234567890123456789012345", "-99999999999999999999999"] {
+            match compute(RecId::TwoPowPlusOne, t) {
+                Outcome::Error(m) => assert!(m.contains("must be a whole number from 0"), "{m}"),
+                Outcome::Ok(_) => panic!("{t}"),
+            }
+        }
+        for t in ["", "-", "abc", "+"] {
+            match compute(RecId::TwoPowPlusOne, t) {
+                Outcome::Error(m) => assert!(m.starts_with("Enter the last index"), "{t:?}: {m}"),
+                Outcome::Ok(_) => panic!("{t:?}"),
+            }
         }
     }
 
