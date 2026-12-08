@@ -188,7 +188,7 @@ pub fn CxHunter() -> impl IntoView {
         RwSignal::new(String::from("2")),
         RwSignal::new(String::from("2")),
     ];
-    let bound = RwSignal::new(String::from("50"));
+    let bound = RwSignal::new(String::from("200"));
     let result: RwSignal<Option<Result<Checked, String>>> = RwSignal::new(None);
     let found: RwSignal<Option<Result<(ClaimId, Search), String>>> = RwSignal::new(None);
 

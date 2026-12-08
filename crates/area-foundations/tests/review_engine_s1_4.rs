@@ -566,7 +566,6 @@ fn two_pow_every_exponent_is_decided_without_cap_error() {
 
 /// Finding: the certificate for b = 1 and huge c claims "b^c exceeds 2^128".
 #[test]
-#[ignore = "finding F1: TowerPower why-line is false for b = 1, c > u32::MAX"]
 fn finding_f1_tower_why_for_b_one_huge_c() {
     let i = check(ClaimId::TowerPower, &[2, 1, 5_000_000_000]).unwrap();
     assert!(!i.conclusion);
@@ -579,7 +578,6 @@ fn finding_f1_tower_why_for_b_one_huge_c() {
 
 /// Finding: searching below the domain minimum reports "none up to N".
 #[test]
-#[ignore = "finding F2: NoCompositeAbove100 bound < 101 reports NoneUpTo although no value was tried"]
 fn finding_f2_bound_below_domain_is_not_evidence() {
     let r = first_counterexample(ClaimId::NoCompositeAbove100, 50).unwrap();
     assert!(!matches!(r, Search::NoneUpTo(_)));

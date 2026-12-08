@@ -54,6 +54,10 @@ pub fn lesson() -> Vec<Block> {
             r"Spot the flaw. A tempting write-up begins with the target equation $\sqrt{a} + \sqrt{b} = C\sqrt{a+b}$, divides both sides by $\sqrt{a+b}$ to get $C = \dfrac{\sqrt{a} + \sqrt{b}}{\sqrt{a+b}}$, and declares $C$ found. Two things are wrong. First, it starts by writing down what is to be proved, as if $C$ already existed. Second, it divides by $\sqrt{a+b}$, which is $0$ when $a = b = 0$. The final formula for $C$ is the same as in the correct proof; what the correct proof changes is the logical order (define $C$ first, then compute) and the extra case.",
         )
         .cite(Cite::section(SECTION, 27)),
+        Block::remark(
+            r"The division by zero in the second point is the case $a = b = 0$ discussed on the next page.",
+        )
+        .cite(Cite::section(SECTION, 28)),
         Block::heading("Uniqueness"),
         Block::paragraph(
             r"Sometimes we want more than existence: exactly one object with the property. The symbol $\exists!$ is read “there exists exactly one”. A proof has two parts. Existence: exhibit an object with the property. Uniqueness: take any two objects with the property and show that they are equal.",
@@ -83,7 +87,7 @@ pub fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Proposition 1.4.0.4", 29)),
         Block::remark(
-            r"Notice that the proof never “solves for $z$”. It names the value $e^3 - 2$ and checks it. Writing down $\log(z+2) = 3$ and rearranging would assume that a solution $z$ exists, which is exactly what existence claims to establish. The school method answers a different question (how to find solutions); a proof answers whether the claim is true.",
+            r"Notice that the proof never “solves for $z$”. It names the value $e^3 - 2$ and checks it. Writing down $\log(z+2) = 3$ and rearranging would assume that a solution $z$ exists, which is exactly what existence claims to establish. Rearranging is a way to find candidates; a proof must still show that the candidate works.",
         )
         .cite(Cite::item(SECTION, "Remark 1.4.0.5", 29)),
         Block::definition(
@@ -101,9 +105,9 @@ pub fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Proposition 1.4.0.7", 30)),
         Block::remark(
-            r"We state the hypothesis $m \ne 0$ because the construction divides by $m$: a horizontal line has no perpendicular partner in the notes' framework, where lines are graphs $y = mx + b$ and vertical lines do not occur. The assumption $(s, t) \notin \ell$ is harmless but the proof never uses it.",
+            r"We state the hypothesis $m \ne 0$ because the construction divides by $m$: a horizontal line has no perpendicular partner in the notes' framework, where lines are graphs $y = mx + b$ and vertical lines do not occur. The assumption $(s, t) \notin \ell$ is harmless but the proof never uses it. (The notes omit the hypothesis $m \ne 0$.)",
         )
-        .cite(Cite::section(SECTION, 31)),
+        .our_addition(),
         Block::heading("Disproving by counterexample"),
         Block::paragraph(
             r"Not every claim you meet is true. For a claim of the form “if $H$, then $K$” (prove or disprove), first test small cases. If you find an object that satisfies $H$ but not $K$, the claim is false; otherwise try to prove it.",

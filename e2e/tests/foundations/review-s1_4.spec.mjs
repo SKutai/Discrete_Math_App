@@ -152,7 +152,7 @@ test('review: keyboard only reaches a verdict and the first counterexample', asy
 });
 
 // FINDING F2 (major): the default bound 50 is below the domain n >= 101, so this FALSE claim is reported as "no counterexample ... evidence".
-test.skip('review: [finding F2] default bound on the "No integer n > 100 is composite" claim does not call a false claim evidence', async ({ app }) => {
+test('review: [finding F2] default bound on the "No integer n > 100 is composite" claim does not call a false claim evidence', async ({ app }) => {
   await app.open(ROUTE);
   await app.byTestId('cx-hunter-claim-no-composite').check();
   await app.byTestId('cx-hunter-first').click(); // default bound (50) is below the domain n >= 101

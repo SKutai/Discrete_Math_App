@@ -113,7 +113,7 @@ pub fn claim_info(id: ClaimId) -> ClaimInfo {
             vars: &V_P,
             citation: "Notes §1.4, 1.4.0.8 (p. 31)",
             known_true: false,
-            repair_tex: Some(r"true if $p$ is a power of $2$ with $p \le 16$, but not in general"),
+            repair_tex: Some(r"true for $p = 2$ (since $5$ is prime), but false for $p = 3$"),
         },
         ClaimId::NoCompositeAbove100 => ClaimInfo {
             tex: r"No integer $n > 100$ is composite.",
@@ -228,6 +228,8 @@ pub enum ClaimError {
     BoundTooLarge { cap: u32 },
     /// A primality or divisor search exceeded its cap.
     SearchCap,
+    /// The bound is below the smallest value the claim is about, so nothing would be tried.
+    BoundBelowDomain { min: i64 },
 }
 
 impl ClaimError {
@@ -240,6 +242,9 @@ impl ClaimError {
             ClaimError::BoundTooLarge { cap } => {
                 format!("The search bound is at most {cap} for this claim.")
             }
+            ClaimError::BoundBelowDomain { min } => format!(
+                "The claim is only about values from {min} upward, so the search bound must be at least {min}."
+            ),
             ClaimError::SearchCap => "The numbers involved are too large to test exactly.".into(),
         }
     }
@@ -539,7 +544,8 @@ fn tower_equal(a: i64, b: i64, c: i64) -> (bool, String) {
     let bc = u128::from(b.unsigned_abs()) * u128::from(c.unsigned_abs());
     let pow = u32::try_from(c)
         .ok()
-        .and_then(|e| (b as u128).checked_pow(e));
+        .and_then(|e| (b as u128).checked_pow(e))
+        .or(if b == 1 { Some(1) } else { None });
     // For a >= 2 the map x -> a^x is injective, so the sides agree iff b^c = b*c.
     match pow {
         Some(bp) => {
@@ -597,6 +603,9 @@ pub fn first_counterexample(id: ClaimId, bound: u32) -> Result<Search, ClaimErro
                 }
             }
         } else {
+            if b < spec.min && spec.min > 1 {
+                return Err(ClaimError::BoundBelowDomain { min: spec.min });
+            }
             let hi = b.min(spec.max);
             let mut x = spec.min;
             while x <= hi {
@@ -1060,6 +1069,14 @@ mod tests {
     #[test]
     fn bounds_and_caps() {
         for id in ClaimId::ALL {
+            let vars = claim_info(id).vars;
+            if vars.len() == 1 && vars[0].min > 1 && vars[0].min != i64::MIN {
+                assert_eq!(
+                    first_counterexample(id, 0),
+                    Err(ClaimError::BoundBelowDomain { min: vars[0].min })
+                );
+                continue;
+            }
             assert_eq!(found_or_none(id, 0), Search::NoneUpTo(0), "{id:?} bound 0");
         }
         assert_eq!(
