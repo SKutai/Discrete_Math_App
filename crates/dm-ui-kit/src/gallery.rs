@@ -5,12 +5,17 @@
 use dm_kit::{Block, LabInfo, SectionBundle};
 use leptos::prelude::*;
 
-use crate::{FormulaInput, GridColumn, LabFrame, TruthGrid, VerdictLine, WhyPanel};
+use crate::{
+    Arrow, ArrowDiagram, ArrowNode, FormulaInput, GridColumn, LabFrame, RelationDigraph, TruthGrid,
+    VerdictLine, WhyPanel,
+};
 
 /// Section id of the gallery.
 pub const KIT_SECTION: &str = "kit";
 pub const LAB_FORMULA: &str = "kit-formula";
 pub const LAB_GRID: &str = "kit-grid";
+pub const LAB_ARROWS: &str = "kit-arrows";
+pub const LAB_DIGRAPH: &str = "kit-digraph";
 
 pub fn gallery_section() -> SectionBundle {
     SectionBundle {
@@ -26,6 +31,8 @@ pub fn gallery_section() -> SectionBundle {
             .our_addition(),
             Block::lab(LAB_FORMULA).our_addition(),
             Block::lab(LAB_GRID).our_addition(),
+            Block::lab(LAB_ARROWS).our_addition(),
+            Block::lab(LAB_DIGRAPH).our_addition(),
         ],
         labs: vec![
             LabInfo {
@@ -38,6 +45,16 @@ pub fn gallery_section() -> SectionBundle {
                 title: "Truth grid",
                 description: "A keyboard-operable grid. Only the last column can be edited.",
             },
+            LabInfo {
+                id: LAB_ARROWS,
+                title: "Arrow diagram",
+                description: "A function drawn as arrows between two columns of dots.",
+            },
+            LabInfo {
+                id: LAB_DIGRAPH,
+                title: "Relation digraph",
+                description: "A relation on four elements as a directed graph, with a loop and a symmetric pair.",
+            },
         ],
         puzzles: vec![],
         practice: vec![],
@@ -49,6 +66,8 @@ pub fn gallery_lab_view(id: &str) -> Option<AnyView> {
     match id {
         LAB_FORMULA => Some(view! { <FormulaLab /> }.into_any()),
         LAB_GRID => Some(view! { <GridLab /> }.into_any()),
+        LAB_ARROWS => Some(view! { <ArrowsLab /> }.into_any()),
+        LAB_DIGRAPH => Some(view! { <DigraphLab /> }.into_any()),
         _ => None,
     }
 }
@@ -171,6 +190,127 @@ fn GridLab() -> impl IntoView {
                 {move || match focused.get() {
                     Some(r) => format!("Focused row: {}", r + 1),
                     None => "No row focused.".to_string(),
+                }}
+            </VerdictLine>
+        </LabFrame>
+    }
+}
+
+fn arrow_node(label: &str, aria: &str) -> ArrowNode {
+    ArrowNode {
+        label_tex: label.to_string(),
+        aria: aria.to_string(),
+    }
+}
+
+#[component]
+fn ArrowsLab() -> impl IntoView {
+    // f: {1,2,3} -> {a,b,c}; `targets[k]` is the image of k + 1.
+    let targets = RwSignal::new([1usize, 0, 2]);
+    let picked = RwSignal::new(None::<(usize, usize)>);
+    let columns = vec![
+        vec![
+            arrow_node("1", "1"),
+            arrow_node("2", "2"),
+            arrow_node("3", "3"),
+        ],
+        vec![
+            arrow_node("a", "a"),
+            arrow_node("b", "b"),
+            arrow_node("c", "c"),
+        ],
+    ];
+    let arrows = Signal::derive(move || {
+        targets
+            .get()
+            .iter()
+            .enumerate()
+            .map(|(k, &t)| Arrow {
+                from: (0, k),
+                to: (1, t),
+                class: String::new(),
+            })
+            .collect::<Vec<_>>()
+    });
+    let node_class = Signal::derive(move || {
+        picked
+            .get()
+            .map(|p| vec![(p, "hl".to_string())])
+            .unwrap_or_default()
+    });
+    view! {
+        <LabFrame info=lab_info(LAB_ARROWS)>
+            <ArrowDiagram
+                columns=columns
+                headings=vec!["Domain".to_string(), "Codomain".to_string()]
+                arrows=arrows
+                node_class=node_class
+                on_node=Callback::new(move |p: (usize, usize)| picked.set(Some(p)))
+                testid="kit-arrows"
+                label="Sample function f from {1, 2, 3} to {a, b, c}"
+            />
+            <button
+                type="button"
+
+                data-testid="kit-arrows-remap"
+                on:click=move |_| targets.update(|t| t[0] = (t[0] + 1) % 3)
+            >
+                "Send 1 to the next element"
+            </button>
+            <VerdictLine testid="kit-arrows-readout">
+                {move || match picked.get() {
+                    Some((c, i)) => format!("Picked: column {} node {}", c + 1, i + 1),
+                    None => "Nothing picked.".to_string(),
+                }}
+            </VerdictLine>
+        </LabFrame>
+    }
+}
+
+#[component]
+fn DigraphLab() -> impl IntoView {
+    let edges = RwSignal::new(vec![(0usize, 0usize), (0, 1), (1, 0), (2, 3)]);
+    let picked = RwSignal::new(None::<usize>);
+    let toggle = move |_| {
+        edges.update(|e| {
+            if let Some(p) = e.iter().position(|&x| x == (1, 2)) {
+                e.remove(p);
+            } else {
+                e.push((1, 2));
+            }
+        })
+    };
+    let node_class = Signal::derive(move || {
+        picked
+            .get()
+            .map(|p| vec![(p, "hl".to_string())])
+            .unwrap_or_default()
+    });
+    let edge_class = Signal::derive(move || vec![((2, 3), "ok".to_string())]);
+    view! {
+        <LabFrame info=lab_info(LAB_DIGRAPH)>
+            <RelationDigraph
+                n=4
+                edges=edges
+                node_class=node_class
+                edge_class=edge_class
+                on_node=Callback::new(move |i: usize| picked.set(Some(i)))
+                testid="kit-digraph"
+                label="Sample relation on four elements"
+            />
+            <button type="button" data-testid="kit-digraph-toggle" on:click=toggle>
+                "Toggle the edge from 2 to 3"
+            </button>
+            <VerdictLine testid="kit-digraph-count">
+                {move || {
+                    let n = crate::clean_edges(4, &edges.get()).len();
+                    format!("Edges: {n}")
+                }}
+            </VerdictLine>
+            <VerdictLine testid="kit-digraph-readout">
+                {move || match picked.get() {
+                    Some(i) => format!("Picked node: {}", i + 1),
+                    None => "No node picked.".to_string(),
                 }}
             </VerdictLine>
         </LabFrame>
