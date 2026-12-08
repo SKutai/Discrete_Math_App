@@ -52,13 +52,22 @@ fi
 HAVE_LOCK=0
 # shellcheck disable=SC2329  # invoked via trap
 release_lock() {
+  # Kill safety: an interrupted run (INT/TERM/HUP all end in `exit`, which fires this EXIT trap)
+  # must not leave a half-merged or ungated merge on main. Undo it BEFORE releasing the lock.
+  if [[ "${MERGE_PENDING:-0}" == 1 ]]; then
+    git_main merge --abort >/dev/null 2>&1 || true
+    git_main reset --hard "$MERGE_OLD" >/dev/null 2>&1 || true
+    MERGE_PENDING=0
+  fi
   if [[ "$HAVE_LOCK" == 1 ]]; then
     rm -rf "$LOCK_DIR"
     HAVE_LOCK=0
   fi
 }
+MERGE_PENDING=0
+MERGE_OLD=""
 trap release_lock EXIT
-trap 'exit 130' INT TERM
+trap 'exit 130' INT TERM HUP
 
 lock_is_stale() {
   local pid start now
@@ -126,7 +135,10 @@ fi
 OLD="$(git_main rev-parse HEAD)"
 log "merging $BRANCH into main at ${OLD:0:10} in $MAIN_DIR"
 
+MERGE_OLD="$OLD"
+MERGE_PENDING=1  # from here until the gate passes, an EXIT/signal undoes the merge
 if ! git_main merge --no-ff --no-edit "$BRANCH"; then
+  MERGE_PENDING=0
   git_main merge --abort >/dev/null 2>&1 || true
   echo "CONFLICT: $BRANCH does not merge cleanly into main (merge aborted, main untouched). Merge main into your branch, resolve, and retry." >&2
   log_result "${OLD:0:10}" "${OLD:0:10}" "conflict"
@@ -140,12 +152,14 @@ else
   log "running the gate: $GATE_CMD"
   if ! (cd "$MAIN_DIR" && bash -c "$GATE_CMD"); then
     git_main reset --hard "$OLD" >/dev/null
+    MERGE_PENDING=0
     echo "GATE FAILED: main reset to ${OLD:0:10}; $BRANCH was NOT integrated. Fix it on your branch, merge main in, and retry." >&2
     log_result "${OLD:0:10}" "${NEW:0:10}" "gate-failed"
     exit 3
   fi
 fi
 
+MERGE_PENDING=0  # gate passed (or nothing to merge): the merge stays
 RESULT="merged+pushed"
 if ! git_main push origin main; then
   log "push failed; retrying in ${PUSH_DELAY}s"

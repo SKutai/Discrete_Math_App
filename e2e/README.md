@@ -19,7 +19,7 @@ induction, functions). Playwright picks up every `e2e/tests/**/*.spec.*`. Use th
     });
 
 * `app` shares one page per worker (loaded once, routes switch by `location.hash`) and fails the test at
-  the end on any console error, page error or `.katex-error`. `app.expectClean()` checks mid-test;
+  the end on any console error, page error or `.katex-error`. `app.expectClean()` checks mid-test (it also runs `app.expectNoRawDollar()`: no `$` in visible text outside code/pre/KaTeX MathML); helpers `app.type(testid, text)` (key by key, no Enter), `app.typeEnter(testid, text)`, `app.readText(testid)` (= `app.text`), `app.assertNoConsoleErrors()` (= `expectClean`);
   `app.allowErrors = true` opts out. `freshApp` gives a brand-new browser context (empty localStorage).
 * The server: `lib/static-server.mjs` serves `crates/dm-web/dist` on 127.0.0.1 with an OS-assigned port
   (`DM_E2E_PORT` forces one). Tests get the URL via `DM_E2E_BASE_URL`; use `app.open`, never a fixed port.
