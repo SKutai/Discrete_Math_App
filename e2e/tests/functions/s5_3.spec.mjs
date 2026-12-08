@@ -25,7 +25,14 @@ test('diagonal lab: six-step walk-through', async ({ app }) => {
   await rows.fill('0.1234\n0.12a4');
   await expect(page.locator('#diag-error')).toHaveText(
     'Line 2: use the form 0.1234 (digits only after the point).');
-  await expect.poll(result).toBe('y = 0.54555… is not on your list.'); // last valid stays
+  await expect.poll(result).toBe(''); // an error shows only the error
+  await expect(page.locator('[data-testid="diag-grid"]')).toHaveCount(0);
+  // the number 1 can be entered as 0.999… (or 1)
+  await rows.fill('0.999…\n0.1');
+  await expect(page.locator('#diag-error')).toHaveCount(0);
+  await expect.poll(result).toBe('y = 0.55… is not on your list.');
+  await rows.fill('1\n0.5');
+  await expect.poll(result).toBe('y = 0.54… is not on your list.');
   // 5
   await page.getByRole('button', { name: 'Binary (variant)' }).click();
   await rows.fill('0101\n1111\n0000\n1010');
