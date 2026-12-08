@@ -14,6 +14,8 @@ pub const SECTION: &str = "5.2";
 pub const LAB_COMPOSE: &str = "fn-compose";
 pub const PZ_SURJ: &str = "pz-5.2-surj";
 pub const PZ_INJ: &str = "pz-5.2-inj";
+pub const PZ_ONTO: &str = "pz-5.2-onto";
+pub const PZ_PREUNION: &str = "pz-5.2-preunion";
 pub const PR_COMPOSE: &str = "pr-5.2-compose";
 pub const PR_PREIMAGE: &str = "pr-5.2-preimage";
 pub const PR_AFFINE: &str = "pr-5.2-affine";
@@ -33,7 +35,7 @@ pub fn section() -> SectionBundle {
             title: "Composition chaser",
             description: r"Build $f \colon A \to B$ and $g \colon B \to C$, see $g \circ f$, follow one element through both arrows, and test the results of this section on your own maps.",
         }],
-        puzzles: vec![surj(), inj()],
+        puzzles: vec![surj(), inj(), onto(), preunion()],
         practice: vec![
             PracticeGen {
                 id: PR_COMPOSE,
@@ -111,11 +113,12 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::item(SECTION, "Proposition 5.2.0.6", 111)),
         Block::remark(
-            r"Look at what each half actually used. To conclude that $f$ is injective we needed only that $g \circ f$ is injective; to conclude that $g$ is surjective we needed only that $g \circ f$ is surjective. Be careful with the converse directions: $g \circ f$ bijective does not make $f$ onto or $g$ one-to-one. Take $A = C = \{1\}$, $B = \{1, 2\}$, $f(1) = 1$ and $g(1) = g(2) = 1$: then $g \circ f$ is a bijection, yet $f$ misses $2$ and $g$ sends two inputs to $1$. The puzzle below rebuilds the first half. Also, from the definitions, a composite of two injections is injective (Exercise 5.2.1.9); we state it without proof here and the lab lets you test it.",
+            r"Look at what each half actually used. To conclude that $f$ is injective we needed only that $g \circ f$ is injective; to conclude that $g$ is surjective we needed only that $g \circ f$ is surjective. Be careful with the converse directions: $g \circ f$ bijective does not make $f$ onto or $g$ one-to-one. Take $A = C = \{1\}$, $B = \{1, 2\}$, $f(1) = 1$ and $g(1) = g(2) = 1$: then $g \circ f$ is a bijection, yet $f$ misses $2$ and $g$ sends two inputs to $1$. The puzzles below rebuild both halves. Also, from the definitions, a composite of two injections is injective (Exercise 5.2.1.9); we state it without proof here and the lab lets you test it.",
         )
         .our_addition(),
         Block::puzzle(PZ_SURJ),
         Block::puzzle(PZ_INJ),
+        Block::puzzle(PZ_ONTO),
         // Block 8
         Block::example(
             Some("Simplifying can change the domain"),
@@ -180,6 +183,7 @@ fn lesson() -> Vec<Block> {
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 5.2.0.13", 113)),
+        Block::puzzle(PZ_PREUNION),
         // Block 16
         Block::remark(
             r"Our addition. Pre-images behave equally well with intersections, $f^{-1}(G \cap H) = f^{-1}(G) \cap f^{-1}(H)$ (the same unfolding works; the notes leave it as Exercise 5.2.1.4). Images are less well behaved: always $f(U_1 \cap U_2) \subseteq f(U_1) \cap f(U_2)$, but equality can fail. For the constant map $f \colon \{1, 2\} \to \{a\}$ we have $f(\{1\} \cap \{2\}) = f(\varnothing) = \varnothing$, while $f(\{1\}) \cap f(\{2\}) = \{a\}$.",
@@ -305,6 +309,107 @@ fn inj() -> Puzzle {
     }
 }
 
+fn onto() -> Puzzle {
+    Puzzle {
+        id: PZ_ONTO,
+        title: "If a composite is onto, the outer function is onto",
+        claim: r"Let $f \colon A \to B$ and $g \colon B \to C$. If $g \circ f$ is surjective, then $g$ is surjective. (This is the second half of Proposition 5.2.0.6, also Exercise 5.2.1.6.)",
+        cite: Some(Cite::item(SECTION, "Proposition 5.2.0.6", 111)),
+        steps: vec![
+            Step {
+                id: "take-c",
+                text: r"Assume $g \circ f \colon A \to C$ is surjective, and let $c \in C$ be arbitrary.",
+                after: &[],
+            },
+            Step {
+                id: "pick-a",
+                text: r"Since $g \circ f$ is onto, choose $a \in A$ with $(g \circ f)(a) = c$.",
+                after: &["take-c"],
+            },
+            Step {
+                id: "set-b",
+                text: r"Put $b := f(a)$. Because $f \colon A \to B$, we have $b \in B$.",
+                after: &["pick-a"],
+            },
+            Step {
+                id: "compute",
+                text: r"Then $g(b) = g(f(a)) = (g \circ f)(a) = c$.",
+                after: &["set-b"],
+            },
+            Step {
+                id: "done",
+                text: r"Since $c \in C$ was arbitrary, $g$ is surjective.",
+                after: &["compute"],
+            },
+        ],
+        distractors: vec![
+            Distractor {
+                id: "f-onto",
+                text: r"Since $f$ is onto, choose $a \in A$ with $f(a) = c$.",
+                why: r"$f$ is not assumed onto, and $c$ lies in $C$ while $f$ has values in $B$, so $f(a) = c$ does not even make sense in general.",
+            },
+            Distractor {
+                id: "g-injective",
+                text: r"Because $g \circ f$ is a bijection, $g$ is injective as well.",
+                why: r"the hypothesis is only surjectivity, and even for a bijection $g \circ f$ the function $g$ need not be injective: take $A = C = \{1\}$, $B = \{1, 2\}$, $f(1) = 1$, $g(1) = g(2) = 1$.",
+            },
+            Distractor {
+                id: "membership",
+                text: r"Let $b \in B$. Then $g(b) \in C$, so $g$ is onto.",
+                why: r"$g(b) \in C$ holds for every function $g \colon B \to C$. Surjective means every given $c \in C$ equals some $g(b)$; the proof must start from $c$ and produce $b$.",
+            },
+        ],
+    }
+}
+
+fn preunion() -> Puzzle {
+    Puzzle {
+        id: PZ_PREUNION,
+        title: "The pre-image of a union",
+        claim: r"Let $f \colon A \to B$ and $G, H \subseteq B$. Then $f^{-1}(G \cup H) = f^{-1}(G) \cup f^{-1}(H)$.",
+        cite: Some(Cite::item(SECTION, "Proposition 5.2.0.13", 113)),
+        steps: vec![
+            Step {
+                id: "unfold",
+                text: r"By the definition of the pre-image, $f^{-1}(G \cup H) = \{ x \in A : f(x) \in G \cup H \}$.",
+                after: &[],
+            },
+            Step {
+                id: "or",
+                text: r"Now $f(x) \in G \cup H$ exactly when $f(x) \in G$ or $f(x) \in H$, so the set equals $\{ x \in A : f(x) \in G \ \text{or} \ f(x) \in H \}$.",
+                after: &["unfold"],
+            },
+            Step {
+                id: "split",
+                text: r"An $x$ satisfies one condition or the other exactly when it lies in one of the two sets, so this is $\{ x \in A : f(x) \in G \} \cup \{ x \in A : f(x) \in H \}$.",
+                after: &["or"],
+            },
+            Step {
+                id: "fold",
+                text: r"By the definition of the pre-image again, these two sets are $f^{-1}(G)$ and $f^{-1}(H)$; hence $f^{-1}(G \cup H) = f^{-1}(G) \cup f^{-1}(H)$.",
+                after: &["split"],
+            },
+        ],
+        distractors: vec![
+            Distractor {
+                id: "domain-codomain",
+                text: r"$f(x) \in G \cup H$ means that $x \in G \cup H$.",
+                why: r"$x$ lives in the domain $A$ and $G, H$ are subsets of the codomain $B$; the condition is on the value $f(x)$, not on $x$.",
+            },
+            Distractor {
+                id: "apply-inverse",
+                text: r"Apply the inverse function $f^{-1}$ to every element of $G \cup H$ and collect the results.",
+                why: r"the inverse function exists only for injective $f$ (Note 5.2.0.11). The pre-image of a set is defined for every $f$, by the condition $f(x) \in G \cup H$.",
+            },
+            Distractor {
+                id: "needs-injective",
+                text: r"Since $f$ is injective, we may split $G \cup H$ and treat $G$ and $H$ separately.",
+                why: r"no injectivity is assumed or needed: the proposition holds for every function $f$, as the definition of the pre-image shows.",
+            },
+        ],
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -325,6 +430,31 @@ mod tests {
         );
         assert!(!i.check(&["assume", "inverse"]).solved);
         assert!(!i.check(&["use-inj"]).solved);
+    }
+
+    #[test]
+    fn onto_and_preunion_reject_distractors_and_bad_orders() {
+        let o = onto();
+        assert!(
+            o.check(&["take-c", "pick-a", "set-b", "compute", "done"])
+                .solved
+        );
+        assert!(
+            !o.check(&["take-c", "f-onto", "set-b", "compute", "done"])
+                .solved
+        );
+        assert!(
+            !o.check(&["take-c", "set-b", "pick-a", "compute", "done"])
+                .solved
+        );
+        assert!(!o.check(&["take-c", "pick-a", "set-b", "compute"]).solved);
+        let p = preunion();
+        assert!(p.check(&["unfold", "or", "split", "fold"]).solved);
+        assert!(!p.check(&["unfold", "split", "or", "fold"]).solved);
+        assert!(
+            !p.check(&["unfold", "or", "apply-inverse", "split", "fold"])
+                .solved
+        );
     }
 
     #[test]
@@ -356,6 +486,8 @@ mod tests {
             "fn-compose",
             "pz-5.2-surj",
             "pz-5.2-inj",
+            "pz-5.2-onto",
+            "pz-5.2-preunion",
             "pr-5.2-compose",
             "pr-5.2-preimage",
             "pr-5.2-affine",
