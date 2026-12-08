@@ -168,7 +168,7 @@ test('arrow lab: inverse line (injective or the collision)', async ({ app }) => 
   await setLab(app, '1, 2', 'a, b, c', '1->c, 2->a');
   await expect(app.byTestId('inv-verdict')).toContainText('f⁻¹ : Im f → A');
   await expect(app.byTestId('inv-verdict')).toContainText('(a, 2), (c, 1)');
-  await expect(app.byTestId('inv-verdict')).toContainText('Prop 5.1.0.11');
+  await expect(app.byTestId('inv-verdict')).toContainText('Proposition 5.1.0.11');
   await app.fill('fn-b', 'a, b');
   await app.fill('fn-pairs', '1->b, 2->a');
   await expect(app.byTestId('inv-verdict')).toContainText('f⁻¹ : B → A');

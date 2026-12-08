@@ -77,10 +77,10 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::item(SECTION, "Definition 5.1.0.1", 105)),
         // Block 3
         Block::example(
-            Some("Two relations that are not functions"),
+            Some("Two relations that are not functions (our example)"),
             r"Let $A = \{1, 2, 3, 4\}$ and $B = \{x, y, z\}$. The relation $R = \{(1, x), (2, y), (2, z), (3, z), (4, x)\}$ fails well-definedness: the input $2$ has two arrows, to $y$ and to $z$. The relation $S = \{(1, x), (2, y), (4, z)\}$ fails totality: the input $3$ has no arrow at all. By contrast $\{(1, x), (2, x), (3, z), (4, y)\}$ is a function. You can try all three in the arrow-diagram lab at the end of this lesson.",
         )
-        .cite(Cite::item(SECTION, "Example 5.1.0.2", 105)),
+        .cite(Cite::item(SECTION, "kind of Example 5.1.0.2", 105)),
         // Block 4
         Block::example(
             Some("Squaring is a function"),
