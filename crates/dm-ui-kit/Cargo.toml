@@ -1,0 +1,13 @@
+[package]
+name = "dm-ui-kit"
+description = "Shared Leptos UI of Discrete Math Lab: Math, RichText, lesson renderer, puzzle and practice widgets, lab frame, SVG helpers, progress."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+dm-kit.workspace = true
+leptos.workspace = true
+wasm-bindgen.workspace = true
+js-sys.workspace = true
+web-sys.workspace = true

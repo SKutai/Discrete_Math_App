@@ -1,0 +1,11 @@
+[package]
+name = "dm-desktop"
+description = "Discrete Math Lab desktop shell: a native window (wry) showing the built web app."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+wry = "0.58.2"
+tao = "0.38.0"
+muda = "0.22.2"

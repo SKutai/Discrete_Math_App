@@ -1,0 +1,15 @@
+[package]
+name = "area-logic-sets"
+description = "Discrete Math Lab: logic and sets, Notes §1.5-1.6 and §2.1-2.2."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# Lab views (Leptos). Off for native tools such as dm-catalog.
+ui = ["dep:leptos", "dep:dm-ui-kit"]
+
+[dependencies]
+dm-kit.workspace = true
+dm-ui-kit = { workspace = true, optional = true }
+leptos = { workspace = true, optional = true }

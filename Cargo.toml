@@ -1,0 +1,39 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/dm-kit",
+    "crates/dm-ui-kit",
+    "crates/dm-web",
+    "crates/dm-catalog",
+    "crates/dm-desktop",
+    "crates/area-foundations",
+    "crates/area-logic-sets",
+    "crates/area-relations",
+    "crates/area-induction",
+    "crates/area-functions",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+dm-kit = { path = "crates/dm-kit" }
+dm-ui-kit = { path = "crates/dm-ui-kit" }
+area-foundations = { path = "crates/area-foundations" }
+area-logic-sets = { path = "crates/area-logic-sets" }
+area-relations = { path = "crates/area-relations" }
+area-induction = { path = "crates/area-induction" }
+area-functions = { path = "crates/area-functions" }
+leptos = { version = "0.8.23", features = ["csr"] }
+wasm-bindgen = "0.2.130"
+js-sys = "0.3.107"
+web-sys = { version = "0.3.107", features = ["Window", "Location", "Storage", "HtmlInputElement", "KeyboardEvent"] }
+console_error_panic_hook = "0.1.7"
+
+# Size-oriented release profile (applies to the wasm bundle and the desktop binary).
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1

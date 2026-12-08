@@ -1,0 +1,19 @@
+[package]
+name = "dm-web"
+description = "Discrete Math Lab web app shell (Leptos CSR, built with Trunk)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+dm-kit.workspace = true
+dm-ui-kit.workspace = true
+area-foundations = { workspace = true, features = ["ui"] }
+area-logic-sets = { workspace = true, features = ["ui"] }
+area-relations = { workspace = true, features = ["ui"] }
+area-induction = { workspace = true, features = ["ui"] }
+area-functions = { workspace = true, features = ["ui"] }
+leptos.workspace = true
+wasm-bindgen.workspace = true
+web-sys.workspace = true
+console_error_panic_hook.workspace = true

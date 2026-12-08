@@ -1,0 +1,8 @@
+[package]
+name = "dm-kit"
+description = "Pure-Rust shared model of Discrete Math Lab: rich text, lesson blocks, puzzles, practice, registry."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
