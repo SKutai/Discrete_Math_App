@@ -15,7 +15,10 @@ fn grid_range_brute_force() {
                 (Divides::Yes { n: g }, Some(w)) => assert_eq!(g, w, "b={b} a={a}"),
                 (Divides::No { below, above }, None) => {
                     let m = i128::from(b).abs();
-                    assert!(below < i128::from(a) && i128::from(a) < above, "b={b} a={a}");
+                    assert!(
+                        below < i128::from(a) && i128::from(a) < above,
+                        "b={b} a={a}"
+                    );
                     assert_eq!(below % m, 0);
                     assert_eq!(above - below, m);
                 }
@@ -32,7 +35,12 @@ fn extremes_do_not_panic() {
             let _ = divides(b, a);
         }
     }
-    assert_eq!(divides(-1, i64::MIN), Divides::Yes { n: -(i64::MIN as i128) });
+    assert_eq!(
+        divides(-1, i64::MIN),
+        Divides::Yes {
+            n: -(i64::MIN as i128)
+        }
+    );
     assert_eq!(divides(i64::MIN, i64::MIN), Divides::Yes { n: 1 });
     assert_eq!(divides(7, 0), Divides::Yes { n: 0 });
     assert_eq!(divides(0, 0), Divides::Undefined);
