@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Usage: cargo run -q -p dm-catalog -- tex | node e2e/validate-tex.mjs
-//        node e2e/validate-tex.mjs [file.jsonl]
+// Usage: cargo run -q -p dm-catalog -- tex > f.jsonl; node e2e/validate-tex.mjs f.jsonl
+//        (stdin also works, read in chunks, but the gate uses a file)
 // Reads JSON lines {"where": ..., "tex": ..., "display": bool}; renders each with
 // katex.renderToString(tex, { throwOnError: true, displayMode: display }).
 // Prints every failure with its "where"; exits 1 if any failed (or if there was nothing to check).
@@ -8,7 +8,12 @@ import fs from 'node:fs';
 import katex from 'katex';
 
 const file = process.argv[2];
-const input = file ? fs.readFileSync(file, 'utf8') : fs.readFileSync(0, 'utf8');
+async function readStdin() {
+  const chunks = [];
+  for await (const c of process.stdin) chunks.push(c);
+  return Buffer.concat(chunks).toString('utf8');
+}
+const input = file ? fs.readFileSync(file, 'utf8') : await readStdin();
 
 let total = 0;
 let checked = 0;
