@@ -167,9 +167,19 @@ pub(super) struct FamText {
 
 fn member_name(kind: Kind, idx: i64) -> String {
     match kind {
-        Kind::Multiples => format!("M_{idx}"),
+        Kind::Multiples => format!("M{}", subscript(idx)),
         Kind::Residues => format!("[{idx}]"),
     }
+}
+
+fn subscript(n: i64) -> String {
+    n.to_string()
+        .chars()
+        .map(|c| match c {
+            '-' => '₋',
+            d => char::from_u32('₀' as u32 + d as u32 - '0' as u32).unwrap_or(d),
+        })
+        .collect()
 }
 
 /// Why `x` is in or out of the member with index `idx`.
@@ -205,17 +215,24 @@ fn member_reason(kind: Kind, n: i64, idx: i64, x: i64) -> String {
 pub(super) fn family_text(a: &Analysis) -> FamText {
     let (kind, n, x) = (a.kind, a.n, a.x);
     let sym = match kind {
-        Kind::Multiples => "M_k",
+        Kind::Multiples => "Mₖ",
         Kind::Residues => "[i]",
     };
-    let (union_result, union_text, union_witness) = match a.union_witness() {
+    let informative = if kind == Kind::Multiples {
+        a.informative_union_witness()
+    } else {
+        a.union_witness()
+    };
+    let (union_result, union_text, union_witness) = match informative {
         Some(w) => (
             "in",
             format!(
                 "{x} ∈ ⋃ {sym}: yes. Witness: index {w}, because {}, so {x} ∈ {}. One containing index is enough for a union{}.",
                 member_reason(kind, n, w, x),
                 member_name(kind, w),
-                if a.containing.len() > 1 {
+                if kind == Kind::Multiples && w > 1 {
+                    format!(" (M₁ = ℕ always contains {x}, so k = {w} is a sharper witness; the indices {} all work)", join(&a.containing))
+                } else if a.containing.len() > 1 {
                     format!(" (the indices {} all work)", join(&a.containing))
                 } else {
                     String::new()
@@ -574,7 +591,7 @@ pub fn CartesianFamilyExplorer() -> impl IntoView {
                     .map(|v| cell(format!("{P}-fam-cell-{idx}-{v}"), w.members[j][v as usize], v, false))
                     .collect_view();
                 let name = match k {
-                    Kind::Multiples => format!("M_{idx}"),
+                    Kind::Multiples => member_name(Kind::Multiples, idx),
                     Kind::Residues => format!("[{idx}]"),
                 };
                 view! { <tr><th scope="row" style="text-align:right;padding-right:6px;font-weight:400">{name}</th>{cells}</tr> }
@@ -716,7 +733,7 @@ pub fn CartesianFamilyExplorer() -> impl IntoView {
 
             <h4 style="margin-top:28px">"An indexed family"</h4>
             <div class="controls" style="align-items:center">
-                {kind_btn(Kind::Multiples, "multiples", "M_k = kℕ, k = 1…N")}
+                {kind_btn(Kind::Multiples, "multiples", "Mₖ = kℕ, k = 1…N")}
                 {kind_btn(Kind::Residues, "residues", "residue classes [i] mod N")}
             </div>
             <div class="controls" style="align-items:center;gap:8px">
@@ -817,9 +834,9 @@ mod tests {
     fn family_text_witnesses() {
         let a = analyze(Kind::Multiples, 6, 12).unwrap();
         let t = family_text(&a);
-        assert_eq!((t.union_result, t.union_witness), ("in", Some(1)));
+        assert_eq!((t.union_result, t.union_witness), ("in", Some(2)));
         assert_eq!((t.inter_result, t.inter_witness), ("out", Some(5)));
-        assert!(t.inter_text.contains("12 ∉ M_5"), "{}", t.inter_text);
+        assert!(t.inter_text.contains("12 ∉ M₅"), "{}", t.inter_text);
         let a = analyze(Kind::Multiples, 4, 0).unwrap();
         let t = family_text(&a);
         assert_eq!((t.inter_result, t.inter_witness), ("in", None));

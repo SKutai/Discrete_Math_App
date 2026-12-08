@@ -182,7 +182,7 @@ pub(super) fn cond_tex(p: &Pred) -> String {
                     BinOp::Or => "\\vee",
                     BinOp::Implies => "\\Rightarrow",
                     BinOp::Iff => "\\Leftrightarrow",
-                    BinOp::Diff => "\\setminus",
+                    BinOp::Diff => "-",
                     BinOp::SymDiff => "\\triangle",
                 };
                 format!("{} {sym} {}", wrap(l), wrap(r))
