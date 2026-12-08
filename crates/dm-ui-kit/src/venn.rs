@@ -391,10 +391,12 @@ pub fn VennSvg(
                 >
                     <title>{labels[i].clone()}</title>
                 </circle>
-                <text class="venn-set-label" x=fnum(tx) y=fnum(ty) text-anchor="middle">
+                <g>
                     <title>{labels[i].clone()}</title>
-                    {truncate_label(&labels[i], VENN_LABEL_MAX)}
-                </text>
+                    <text class="venn-set-label" x=fnum(tx) y=fnum(ty) text-anchor="middle">
+                        {truncate_label(&labels[i], VENN_LABEL_MAX)}
+                    </text>
+                </g>
             }
         })
         .collect_view();
@@ -418,10 +420,12 @@ pub fn VennSvg(
                 width=fnum(bx1 - bx0)
                 height=fnum(by1 - by0)
             />
-            <text class="venn-universe" x=fnum(bx0 + 10.0) y=fnum(by0 + 22.0)>
+            <g>
                 <title>{universe.clone()}</title>
-                {truncate_label(&universe, VENN_LABEL_MAX)}
-            </text>
+                <text class="venn-universe" x=fnum(bx0 + 10.0) y=fnum(by0 + 22.0)>
+                    {truncate_label(&universe, VENN_LABEL_MAX)}
+                </text>
+            </g>
         </svg>
     }
 }
