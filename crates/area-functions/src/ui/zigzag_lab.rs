@@ -193,9 +193,9 @@ pub fn ZigzagLab() -> impl IntoView {
                         let is_cur = cur == Some((ri as u64 + 1, ci as u64 + 1));
                         let style = format!(
                             "text-align:center;padding:5px 9px;min-width:3.2em;border:1px solid var(--line);{}{}{}",
-                            if visited { "background:var(--accent-soft, #dbeafe);" } else { "" },
+                            if visited { "background:var(--accent-soft);color:var(--ink);" } else { "" },
                             if is_cur { "outline:3px solid var(--accent, #2563eb);font-weight:700;" } else { "" },
-                            if c.repeat { "color:#9aa0a6;text-decoration:line-through;" } else { "" },
+                            if c.repeat { "color:var(--muted);text-decoration:line-through;" } else { "" },
                         );
                         view! {
                             <td data-testid="zz-cell" data-pos=c.pos.to_string()
