@@ -133,7 +133,8 @@ impl CmpOp {
 }
 
 /// A condition on an integer `x`. `Divides(k)` is `k | x` (`x = k·m` for some integer `m`; so
-/// `0 | x` means `x = 0`, and the sign of `k` does not matter).
+/// the sign of `k` does not matter). The notes write `b | a` only for `b ≠ 0` (Notes §1.1,
+/// Definition 1.1.0.5 (p. 7)), so `Atom::parse` rejects `k = 0` and `Divides(0)` holds for no `x`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Atom {
     Divides(i64),
@@ -166,6 +167,10 @@ fn is_prime(x: i128) -> bool {
     true
 }
 
+/// Shown when a condition `0 | x` is typed.
+pub const ZERO_DIVISOR_MSG: &str =
+    "b | a is only written for b ≠ 0 (Notes §1.1, Definition 1.1.0.5 (p. 7))";
+
 impl Atom {
     /// Truth of the atom at `x`.
     pub fn holds(&self, x: i64) -> bool {
@@ -174,7 +179,7 @@ impl Atom {
             Atom::Divides(k) => {
                 let k = i128::from(k);
                 if k == 0 {
-                    x == 0
+                    false
                 } else {
                     x.rem_euclid(k.abs()) == 0
                 }
@@ -238,7 +243,11 @@ impl Atom {
         };
         if let Some((k, rest)) = t.split_once(['|', '∣']) {
             return if rest == "x" {
-                Ok(Atom::Divides(num(k)?))
+                let k = num(k)?;
+                if k == 0 {
+                    return Err(BuilderError::Parse(ZERO_DIVISOR_MSG.to_string()));
+                }
+                Ok(Atom::Divides(k))
             } else {
                 Err(bad())
             };
@@ -372,7 +381,8 @@ mod tests {
     fn negative_numbers_divisibility() {
         let l = list(&zw(-9, 9), &at(Atom::Divides(3))).unwrap();
         assert_eq!(l, vec![-9, -6, -3, 0, 3, 6, 9]);
-        assert_eq!(list(&zw(-3, 3), &at(Atom::Divides(0))).unwrap(), vec![0]);
+        // 0 | x is not a statement: it holds for no x (and the parser refuses to write it).
+        assert!(list(&zw(-3, 3), &at(Atom::Divides(0))).unwrap().is_empty());
         assert_eq!(
             list(&zw(-6, 6), &at(Atom::Divides(-3))).unwrap(),
             vec![-6, -3, 0, 3, 6]
@@ -491,6 +501,13 @@ mod tests {
         assert_eq!(Atom::parse("4 | x"), Ok(Atom::Divides(4)));
         assert_eq!(Atom::parse("4|x"), Ok(Atom::Divides(4)));
         assert_eq!(Atom::parse("-3 | x"), Ok(Atom::Divides(-3)));
+        for t in ["0 | x", "0|x", "0 ∣ x", "-0 | x", "−0 | x"] {
+            assert_eq!(
+                Atom::parse(t),
+                Err(BuilderError::Parse(ZERO_DIVISOR_MSG.to_string())),
+                "{t}"
+            );
+        }
         assert_eq!(Atom::parse("Even"), Ok(Atom::Even));
         assert_eq!(Atom::parse("odd"), Ok(Atom::Odd));
         assert_eq!(Atom::parse("prime"), Ok(Atom::Prime));
@@ -532,11 +549,9 @@ mod tests {
 
     #[test]
     fn brute_force_agrees_with_direct_arithmetic() {
-        for k in -7i64..=7 {
+        for k in (-7i64..=7).filter(|k| *k != 0) {
             let l = list(&zw(-40, 40), &at(Atom::Divides(k))).unwrap();
-            let direct: Vec<i64> = (-40..=40)
-                .filter(|x| if k == 0 { *x == 0 } else { x % k == 0 })
-                .collect();
+            let direct: Vec<i64> = (-40..=40).filter(|x| x % k == 0).collect();
             assert_eq!(l, direct, "k = {k}");
         }
     }

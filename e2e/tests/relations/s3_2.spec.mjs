@@ -119,3 +119,59 @@ test('congruence explorer: the lesson embeds the lab', async ({ app }) => {
   await open(app);
   await expect(app.page.getByText('coming soon')).toHaveCount(0);
 });
+
+// G2.4: the classes are read off the prompt's TeX (a "mod m" rule or the full list of pairs)
+// and typed in as a set of sets; grading is by set equality.
+async function finiteClasses(app) {
+  const gen = app.byTestId('practice-finite-classes');
+  const tex = await gen
+    .locator('.question-prompt annotation[encoding="application/x-tex"]')
+    .allTextContents();
+  const all = tex.join(' | ');
+  const n = Number(/\\dots, (\d+)\\}/.exec(all)?.[1]);
+  const parent = Array.from({ length: n + 1 }, (_, i) => i);
+  const find = (x) => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+  const mod = /\\mod\s*(\d+)/.exec(all);
+  if (mod) {
+    for (let a = 1; a <= n; a++) for (let b = 1; b <= n; b++) if ((a - b) % Number(mod[1]) === 0) parent[find(a)] = find(b);
+  } else {
+    for (const t of tex) {
+      const m = /^\s*(\d+)\s*\\sim\s*(\d+)\s*$/.exec(t);
+      if (m) parent[find(Number(m[1]))] = find(Number(m[2]));
+    }
+  }
+  const groups = new Map();
+  for (let x = 1; x <= n; x++) groups.set(find(x), [...(groups.get(find(x)) ?? []), x]);
+  return { gen, n, blocks: [...groups.values()] };
+}
+
+test('practice G2.4: the classes of a finite equivalence relation are graded as a set of sets', async ({ app }) => {
+  await app.open('#/s/3.2/practice', { waitFor: '[data-testid="practice-finite-classes"]' });
+  for (let round = 0; round < 6; round++) {
+    const { gen, n, blocks } = await finiteClasses(app);
+    const input = gen.getByTestId('practice-input');
+    const feedback = gen.getByTestId('practice-feedback');
+    // unreadable text is not marked wrong
+    await input.fill('{1, 2');
+    await input.press('Enter');
+    await expect(feedback).toContainText('Could not read');
+    // an element outside the set
+    await input.fill(`{${n + 1}}`);
+    await input.press('Enter');
+    await expect(feedback).toContainText('not an element');
+    // merging two classes is wrong
+    if (blocks.length >= 2) {
+      const merged = [[...blocks[0], ...blocks[1]], ...blocks.slice(2)];
+      await input.fill(merged.map((b) => `{${b.join(', ')}}`).join(', '));
+      await input.press('Enter');
+      await expect(feedback).toContainText('Not quite');
+    }
+    // the right classes, any order, keyboard only
+    const right = [...blocks].reverse().map((b) => `{${[...b].reverse().join(' ')}}`).join('; ');
+    await input.fill(right);
+    await input.press('Enter');
+    await expect(feedback).toContainText('Correct');
+    if (round === 0) await app.screenshot('practice-finite-classes');
+    await gen.getByTestId('practice-new').click();
+  }
+});

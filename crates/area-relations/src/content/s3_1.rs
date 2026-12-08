@@ -30,7 +30,7 @@ pub fn section() -> SectionBundle {
         labs: vec![LabInfo {
             id: LAB_RELATION_EDITOR,
             title: "Relation editor",
-            description: r"Switch pairs on and off in a grid for a relation $R$ on $\{1, \dots, n\}$ (row $a$, column $b$ is on exactly when $aRb$) and see which of the four properties hold, with a witness for each one that fails.",
+            description: r"Switch pairs on and off in a grid for a relation $R$ on $\{1, \dots, n\}$ (row $a$, column $b$ is on exactly when $aRb$) and see which of the four properties hold, with a witness for each one that fails. A digraph view draws the same relation as arrows between dots, and a “Repair it” panel shows the smallest relation containing $R$ that has a chosen property (extra, not in the notes). When $R$ is an equivalence relation, its classes $[x]$ are listed (Notes §3.2); otherwise the first failing property is shown with its witness.",
         }],
         puzzles: vec![pow3_transitive(), pow3_antisymmetric()],
         practice: vec![

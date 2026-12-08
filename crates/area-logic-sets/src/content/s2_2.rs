@@ -1076,7 +1076,7 @@ fn product_over_intersection() -> Puzzle {
             Step {
                 id: "write-pair",
                 text: r"An element of $A \times (B \cap C)$ is an ordered pair, so write it as $(a, z)$ with $a \in A$ and $z \in B \cap C$.",
-                after: &["plan"],
+                after: &[],
             },
             Step {
                 id: "split",
@@ -1101,7 +1101,7 @@ fn product_over_intersection() -> Puzzle {
             Step {
                 id: "conclude",
                 text: r"Each line was equivalent to the one before, so the chain also runs backwards: the two sets have the same elements and are equal.",
-                after: &["combine"],
+                after: &["combine", "plan"],
             },
         ],
         distractors: vec![
@@ -1181,7 +1181,7 @@ fn even_meets_odd() -> Puzzle {
             Distractor {
                 id: "same-integer",
                 text: r"Since $n = 2k$ and $n = 2\ell - 1$, we may take $k = \ell$.",
-                why: r"nothing makes $k$ and $\ell$ equal: they are two different integers, and $2k = 2\ell - 1$ would then give $0 = -1$ only by assuming something unproved.",
+                why: r"nothing makes $k$ and $\ell$ equal: they come from two separate descriptions of $n$, so setting them equal is an unjustified assumption.",
             },
         ],
     }
@@ -1254,8 +1254,9 @@ fn gen_indexed_membership(seed: u64) -> Question {
         let prompt = format!(
             "For {index_set} let $M_k = \\{{k \\cdot n : n \\in \\mathbb{{N}}\\}}$ (here $0 \\in \\mathbb{{N}}$). Is ${x} \\in \\bigcap_k M_k$? Enter the smallest index $k$ in the list with ${x} \\notin M_k$, or $0$ if ${x}$ is in every $M_k$."
         );
+        let list = ks.iter().map(i64::to_string).collect::<Vec<_>>().join(", ");
         let expl = if w == 0 {
-            format!("Every listed $k$ divides ${x}$, so ${x}$ is in every $M_k$ and therefore in $\\bigcap_k M_k$ (the intersection is $\\operatorname{{lcm}}\\mathbb{{N}} = {lcm}\\mathbb{{N}}$); there is no excluding index, so the answer is $0$.")
+            format!("Every listed $k$ divides ${x}$, so ${x}$ is in every $M_k$ and therefore in $\\bigcap_k M_k$ (the intersection is $\\operatorname{{lcm}}({list})\\,\\mathbb{{N}} = {lcm}\\mathbb{{N}}$); there is no excluding index, so the answer is $0$.")
         } else {
             format!("An element of $\\bigcap_k M_k$ must be in all the sets. The smallest listed $k$ with ${w} \\nmid {x}$ is ${w}$, so ${x} \\notin M_{{{w}}}$ and ${x} \\notin \\bigcap_k M_k$.")
         };
@@ -1291,7 +1292,7 @@ const FALSE_IMPLICATIONS: &[(&str, &str)] = &[
     ("A - B <= C", "A <= C"),
     ("A & B = ∅", "A = ∅"),
     ("A - B = C - B", "A = C"),
-    ("A | B <= A | C", "B <= C"),
+    ("A | B = C", "A = C"),
 ];
 
 const REFUTE_UNIVERSE: [i64; 3] = [1, 2, 3];
@@ -1375,10 +1376,11 @@ fn read_sets(text: &str) -> Result<Vec<BTreeSet<i64>>, String> {
                 };
                 let inner: String = chars[i + 1..i + len].iter().collect();
                 if inner.chars().any(|c| {
-                    !(c.is_ascii_digit() || c == ',' || c == '-' || c == '−' || c.is_whitespace())
+                    !(c.is_ascii_digit() || matches!(c, ',' | '-' | '−' | '+') || c.is_whitespace())
                 }) {
                     return Err(format!(
-                        "“{{{inner}}}” has something other than whole numbers in it"
+                        "“{{{}}}” has something other than whole numbers in it",
+                        dm_kit::richtext::escape(&inner)
                     ));
                 }
                 sets.push(integers_in(&inner).into_iter().collect());
@@ -1418,7 +1420,7 @@ fn refute_question(hyp: &'static str, con: &'static str, sample: [BTreeSet<i64>;
     let senv = refute_env(&sample[0], &sample[1], &sample[2]);
     let sample_values = match (relation_on(hyp, &senv), relation_on(con, &senv)) {
         (Some(h), Some(k)) => format!(
-            " For example $A = {sa}$, $B = {sb}$, $C = {sc}$: the hypothesis holds (${} = {}$ and ${} = {}$ compare as required) while the conclusion fails (${}$ and ${}$ do not).",
+            " For example $A = {sa}$, $B = {sb}$, $C = {sc}$: the hypothesis holds (${} = {}$ and ${} = {}$, so the hypothesis ${ht}$ holds) while the conclusion fails (${}$ and ${}$ do not).",
             to_tex(&h.4, Mode::Set),
             set_tex(&h.0),
             to_tex(&h.5, Mode::Set),
@@ -1739,6 +1741,18 @@ mod tests {
                 "repeat",
                 "recognise",
                 "combine",
+                "conclude"
+            ])
+            .solved
+        );
+        assert!(
+            p.check(&[
+                "write-pair",
+                "split",
+                "repeat",
+                "recognise",
+                "combine",
+                "plan",
                 "conclude"
             ])
             .solved
