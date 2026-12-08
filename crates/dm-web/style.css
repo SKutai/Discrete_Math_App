@@ -79,6 +79,7 @@ h3 { margin: 0 0 8px; }
 .lab-results strong { font-variant-numeric: tabular-nums; font-size: 1.15rem; }
 .lab-error { color: var(--warm); background: var(--warm-soft); border: 1px solid #f3c9b5; padding: 10px 14px; border-radius: 8px; }
 .lab-note { color: var(--muted); font-size: 0.9rem; }
+.verdict { margin: 8px 0; font-weight: 600; }
 .why { margin-top: 12px; padding: 10px 14px; background: var(--ok-soft); border-radius: 8px; }
 .why h4 { margin: 0 0 4px; color: var(--ok); }
 
