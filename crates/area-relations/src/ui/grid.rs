@@ -69,7 +69,7 @@ pub fn RelationGrid(
     let body = move || {
         let size = n.get();
         let head = (0..size)
-            .map(|b| view! { <th scope="col" style="padding:2px 6px;color:#6b6b60;font-weight:600">{name(b)}</th> })
+            .map(|b| view! { <th scope="col" style="padding:2px 6px;color:var(--muted);font-weight:600">{name(b)}</th> })
             .collect_view();
         let rows = (0..size)
             .map(|a| {
@@ -98,7 +98,7 @@ pub fn RelationGrid(
                                     style=move || if on() {
                                         "width:38px;height:38px;padding:0;font-weight:700;background:#2f6f5e;border-color:#2f6f5e;color:#fff"
                                     } else {
-                                        "width:38px;height:38px;padding:0;background:#fff;color:#bbb"
+                                        "width:38px;height:38px;padding:0;background:var(--panel);color:var(--muted)"
                                     }
                                     on:focus=move |_| cursor.set((a, b))
                                     on:click=move |_| {
@@ -114,7 +114,7 @@ pub fn RelationGrid(
                     .collect_view();
                 view! {
                     <tr>
-                        <th scope="row" style="padding:2px 6px;color:#6b6b60;font-weight:600">{name(a)}</th>
+                        <th scope="row" style="padding:2px 6px;color:var(--muted);font-weight:600">{name(a)}</th>
                         {cells}
                     </tr>
                 }

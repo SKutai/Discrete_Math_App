@@ -15,6 +15,7 @@ pub const SECTION: &str = "5.3";
 pub const LAB_DIAGONAL: &str = "fn-diagonal";
 pub const LAB_ZIGZAG: &str = "fn-zigzag";
 pub const LAB_HOTEL: &str = "fn-hotel";
+pub const LAB_CANTOR: &str = "fn-cantor";
 pub const PZ_CANTOR: &str = "pz-5.3-cantor";
 pub const PZ_ALPHA: &str = "pz-5.3-alpha";
 pub const PZ_DIAGONAL: &str = "pz-5.3-diagonal";
@@ -43,6 +44,11 @@ pub fn section() -> SectionBundle {
                 id: LAB_ZIGZAG,
                 title: "Zigzag walk",
                 description: r"Walk the array $a_{ij}$ along its diagonals, convert between a cell and its place on the path, and switch to $\mathbb Q$ to see the first fractions listed with repeats skipped.",
+            },
+            LabInfo {
+                id: LAB_CANTOR,
+                title: "Cantor's theorem by hand",
+                description: r"Take $A = \{1, 2, 3\}$ and choose each $f(a) \subseteq A$ with checkboxes. The lab builds $B = \{x \in A : x \notin f(x)\}$ and shows, for every $a$, why $f(a) \neq B$.",
             },
             LabInfo {
                 id: LAB_DIAGONAL,
@@ -248,6 +254,7 @@ fn lesson() -> Vec<Block> {
             r"The notes start this proof by assuming $A$ is infinite, but the argument never uses it, so we state the theorem for every set. For $A = \varnothing$ it says that the empty function into $\mathcal P(\varnothing) = \{\varnothing\}$ misses the element $\varnothing$.",
         )
         .cite(Cite::section(SECTION, 121)),
+        Block::lab(LAB_CANTOR),
         Block::puzzle(PZ_CANTOR),
         // Block 17: no largest infinity
         Block::remark(
@@ -286,7 +293,7 @@ fn cantor() -> Puzzle {
             Step {
                 id: "suppose",
                 text: r"Suppose, for contradiction, that $f(a) = B$ for some $a \in A$.",
-                after: &["in-power"],
+                after: &["define"],
             },
             Step {
                 id: "case-in",
@@ -301,7 +308,7 @@ fn cantor() -> Puzzle {
             Step {
                 id: "conclude",
                 text: r"Both cases are impossible, so no $a$ has $f(a) = B$. Thus $B \in \mathcal P(A)$ is not a value of $f$, and $f$ is not surjective.",
-                after: &["case-in", "case-out"],
+                after: &["case-in", "case-out", "in-power"],
             },
         ],
         distractors: vec![
@@ -663,6 +670,46 @@ fn subset() -> Puzzle {
 mod tests {
     use super::*;
 
+    /// All permutations of `items` (small inputs only).
+    fn perms(items: &[&'static str]) -> Vec<Vec<&'static str>> {
+        if items.len() <= 1 {
+            return vec![items.to_vec()];
+        }
+        let mut out = Vec::new();
+        for i in 0..items.len() {
+            let mut rest = items.to_vec();
+            let x = rest.remove(i);
+            for mut p in perms(&rest) {
+                p.insert(0, x);
+                out.push(p);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn cantor_puzzle_accepts_exactly_the_valid_orders() {
+        // setup, define first; "B in P(A)" may come anywhere after define and before the
+        // conclusion; the supposition precedes both cases; the conclusion is last.
+        let c = cantor();
+        let steps = c.intended_order();
+        let pos = |o: &[&str], id: &str| o.iter().position(|x| *x == id).unwrap();
+        let valid = |o: &[&str]| {
+            pos(o, "setup") == 0
+                && pos(o, "define") == 1
+                && pos(o, "suppose") < pos(o, "case-in")
+                && pos(o, "suppose") < pos(o, "case-out")
+                && pos(o, "conclude") == 6
+        };
+        let all = perms(&steps);
+        let mut n = 0;
+        for o in &all {
+            assert_eq!(c.check(o).solved, valid(o), "{o:?}");
+            n += usize::from(valid(o));
+        }
+        assert_eq!(n, 8);
+    }
+
     #[test]
     fn puzzles_accept_alternative_orders() {
         let c = cantor();
@@ -778,6 +825,7 @@ mod tests {
             .collect();
         for id in [
             "fn-hotel",
+            "fn-cantor",
             "fn-diagonal",
             "pz-5.3-cantor",
             "pz-5.3-alpha",

@@ -13,7 +13,7 @@ use crate::engine::compose::{compose, ComposeError};
 use crate::engine::finite_map::FnTable;
 use crate::engine::preimage::preimage;
 
-const B_LETTERS: [char; 8] = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+const B_LETTERS: [char; 8] = ['a', 'b', 'c', 'd', 'e', 'k', 'm', 'p'];
 const C_LETTERS: [char; 6] = ['x', 'y', 'z', 'w', 'v', 'u'];
 
 fn b_letter(i: usize) -> char {

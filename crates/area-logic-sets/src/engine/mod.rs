@@ -73,6 +73,17 @@
 //! - `powertree::{build, read}`: `PowerTree {set, elements, leaves}` of a roster with at most `MAX_TREE_BASE` = 5 distinct
 //!   elements (`TreeError::TooManyElements` otherwise); `Leaf::{code, in_out}`; `PowerTree::{n, count, node_count, power_set, path}`.
 
+//! # API summary (§2.2 P2 engine)
+//!
+//! - `refuter::{parse_claim, refute}`: claim "if H then K" (⇒, =>, ->, or if/then) over A, B, C; searches all 512 triples of subsets of {1, 2, 3};
+//!   `Report {counterexample: Option<Counterexample {triple, hyp, concl: Evaluated, index}>, hyp_true, counterexamples}`, `Report::vacuous()`.
+//!
+//! # API summary (§1.5 P2 engine)
+//!
+//! - `intpred::IntPred` (menu `ALL`, `key`/`from_key`, `to_text`, `to_tex`, `holds`); `intpred::scan(p, q) -> Contrast`
+//!   over [−50, 50] and `counterexamples(p, q, lo, hi)`: `Contrast {implication, contrapositive, p_count, q_count, scanned}`,
+//!   `vacuous()`, `implication_holds()`. The two lists are computed separately and are always equal.
+
 pub mod builder;
 pub mod cartesian;
 pub mod defeat;
@@ -81,6 +92,7 @@ pub mod eval;
 pub mod expr;
 pub mod family;
 pub mod indexed;
+pub mod intpred;
 pub mod lexer;
 pub mod logic;
 pub mod parser;
@@ -88,6 +100,7 @@ pub mod powertree;
 pub mod print;
 pub mod random;
 pub mod rational;
+pub mod refuter;
 pub mod roster;
 pub mod sets;
 pub mod table;

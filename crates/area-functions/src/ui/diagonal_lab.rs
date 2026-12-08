@@ -95,13 +95,13 @@ pub fn DiagonalLab() -> impl IntoView {
     };
 
     let shown = Memo::new(
-        move |prev: Option<&Shown>| match compute(&text.get(), binary.get()) {
+        move |_: Option<&Shown>| match compute(&text.get(), binary.get()) {
             Ok(m) => Shown {
                 model: Some(m),
                 error: None,
             },
             Err(e) => Shown {
-                model: prev.and_then(|p| p.model.clone()),
+                model: None,
                 error: Some(e),
             },
         },
@@ -228,7 +228,7 @@ pub fn DiagonalLab() -> impl IntoView {
             <p class="lab-note">{move || if binary.get() {
                 "Binary mode treats each row as an infinite 0-1 sequence (not as a real number's binary expansion, which need not be unique)."
             } else {
-                "Write each row as 0. followed by digits; a short row is read with trailing zeros. The number 1 is entered as 0.999…"
+                "Write each row as 0. followed by digits; a short row is read with trailing zeros, and a trailing … (or ...) repeats the last digit forever. The number 1 is entered as 0.999… (or just 1)."
             }}</p>
             <div class="controls">
                 <button type="button" data-testid="diag-random" on:click=random>"Random list"</button>

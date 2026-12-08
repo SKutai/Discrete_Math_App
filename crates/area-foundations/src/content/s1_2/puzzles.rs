@@ -66,7 +66,7 @@ pub(super) fn divisibility_transitive() -> Puzzle {
             Distractor {
                 id: "reuse-witness",
                 text: r"Take $m := \ell$.",
-                why: r"$\ell$ is the witness for $b \mid c$, so $c = b\ell$; the divisor now is $a$, and $c = a\ell$ would need $b = a$.",
+                why: r"$\ell$ is the witness for $b \mid c$, so $c = b\ell$; the divisor now is $a$, and $c = a\ell$ would need $b = a$ or $\ell = 0$, so $\ell$ is not a witness in general.",
             },
             Distractor {
                 id: "add-equations",
