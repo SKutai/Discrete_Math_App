@@ -3,6 +3,7 @@
 use leptos::prelude::*;
 
 mod division;
+mod factor_tree;
 mod stamps;
 mod stepper;
 
@@ -16,6 +17,9 @@ pub fn lab_view(id: &str) -> Option<AnyView> {
             Some(view! { <division::DivisionByWellOrdering /> }.into_any())
         }
         crate::content::s4_2::LAB_STAMPS => Some(view! { <stamps::StampLab /> }.into_any()),
+        crate::content::s4_2::LAB_FACTOR_TREE => {
+            Some(view! { <factor_tree::FactorTreeLab /> }.into_any())
+        }
         _ => None,
     }
 }
