@@ -167,11 +167,11 @@ fn Sidebar(route: RwSignal<Route>, theme: RwSignal<Theme>) -> impl IntoView {
     }
 }
 
-/// "2 of 5" for `done` of `total`, or an en dash when there is nothing to do.
+/// "2 of 5" for `done` of `total`, or "none" when there is nothing to do.
 /// Stale progress keys can never push the numerator past the total.
 fn fraction(done: usize, total: usize) -> String {
     if total == 0 {
-        "–".to_string()
+        "none".to_string()
     } else {
         format!("{} of {}", done.min(total), total)
     }
@@ -298,6 +298,8 @@ fn Home() -> impl IntoView {
                     .map(|s| {
                         let label = if visited(s.id) {
                             "All lessons visited. Start again with"
+                        } else if count("visited:") == 0 {
+                            "Start with"
                         } else {
                             "Continue with"
                         };
@@ -444,7 +446,7 @@ mod tests {
             progress_line((0, 3), (1, 4)),
             "Puzzles 0 of 3 · Practice 1 of 4"
         );
-        assert_eq!(progress_line((0, 0), (9, 2)), "Puzzles – · Practice 2 of 2");
+        assert_eq!(progress_line((0, 0), (9, 2)), "Puzzles none · Practice 2 of 2");
     }
 
     #[test]
@@ -452,7 +454,7 @@ mod tests {
         assert_eq!(fraction(0, 3), "0 of 3");
         assert_eq!(fraction(2, 3), "2 of 3");
         assert_eq!(fraction(5, 3), "3 of 3"); // stale keys never exceed the total
-        assert_eq!(fraction(0, 0), "–");
-        assert_eq!(fraction(4, 0), "–");
+        assert_eq!(fraction(0, 0), "none");
+        assert_eq!(fraction(4, 0), "none");
     }
 }

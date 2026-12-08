@@ -214,7 +214,7 @@ test('home: solved puzzles and answered practice show up in the section counts',
   expect(counts).toMatch(/Puzzles 1 of \d+/);
   expect(counts).toMatch(/Practice 1 of \d+/);
   // the neighbouring prefix is not counted
-  await expect(app.byTestId('home-counts-1.2')).toContainText(/Puzzles 0 of \d+|Puzzles –/);
+  await expect(app.byTestId('home-counts-1.2')).toContainText(/Puzzles 0 of \d+|Puzzles none/);
 });
 
 test('home: stale or foreign progress keys never count as solved items', async ({ freshApp: app }) => {
