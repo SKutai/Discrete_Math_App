@@ -33,7 +33,13 @@ run_stage() {
 stage_fmt() { cargo fmt --all -- --check; }
 stage_test() { cargo test --workspace --quiet; }
 stage_wasm() { cd "$ROOT/crates/dm-web" && trunk build; }
-stage_tex() { cargo run -q -p dm-catalog -- tex | node "$ROOT/e2e/validate-tex.mjs"; }
+stage_tex() {
+  # file, not a pipe: node v26 crashes/garbles reading a large pipe on fd 0
+  local out="$ROOT/target/dm-tex-fragments.jsonl"
+  mkdir -p "$ROOT/target" || return 1
+  cargo run -q -p dm-catalog -- tex > "$out" || { echo "dm-catalog tex failed" >&2; return 1; }
+  node "$ROOT/e2e/validate-tex.mjs" "$out" || return 1
+}
 # NOTE: stage functions run inside an "if", where errexit is off: every step needs "|| return 1".
 stage_browser() {
   cargo run -q -p dm-catalog -- routes > "$ROOT/e2e/.routes.txt" || return 1
