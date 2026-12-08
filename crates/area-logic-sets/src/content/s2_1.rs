@@ -67,10 +67,10 @@ fn sv(text: &str) -> SetVal {
     parse_roster(text).unwrap_or_else(|_| SetVal::empty())
 }
 
-/// `\{1, 2, 3\}` for a list of integers (empty list gives `\emptyset`).
+/// `\{1, 2, 3\}` for a list of integers (empty list gives `\varnothing`).
 fn ints_tex(xs: &[i64]) -> String {
     if xs.is_empty() {
-        return r"\emptyset".to_string();
+        return r"\varnothing".to_string();
     }
     let inner: Vec<String> = xs.iter().map(|x| x.to_string()).collect();
     format!(r"\{{{}\}}", inner.join(", "))
@@ -97,17 +97,17 @@ fn lesson() -> Vec<Block> {
         r"(a) Over the integers, $x^2 = 9$ has the two solutions $3$ and $-3$, so $\{{x \in \mathbb{{Z}} : x^2 = 9\}} = {sq9_list}$. (b) Over the natural numbers, the multiples of $5$ are $0 = 5 \cdot 0$, then $5, 10, 15, 20$ and so on, so $\{{x \in \mathbb{{N}} : 5 \mid x\}} = {five_list}$. The number $0$ is in this set because $0 \in \mathbb{{N}}$ and $5 \mid 0$."
     ));
 
-    // Example 2.1.0.2 analogue.
-    let big = sv("{p, p, {p}, {q, r}}");
-    let small_d = sv("{p, q, r}");
-    let small_e = sv("{p, r}");
+    // Example 2.1.0.2 analogue (our own sets): repeats, nesting, the empty set as an element.
+    let big = sv("{m, {m, n}, m, {m}, ∅}");
+    let small_l = sv("{1, 2, 3}");
+    let small_m = sv("{2, 3}");
     let collapse_example = leak(format!(
-        r"Let $D = {}$, $E = {}$ and $F = \{{p, p, \{{p\}}, \{{q, r\}}\}}$. Every element of $E$ is an element of $D$. In $F$ the letter $p$ is written twice, but a set is determined by which things belong to it, so $F = {}$. The letter $p$ and the set $\{{p\}}$ are different things (one is an element, the other a set containing it), so $p \neq \{{p\}}$ and both count. Also $\{{q, r\}}$ is one element of $F$ although it has two members of its own. Hence $|D| = {}$, $|E| = {}$ and $|F| = {}$.",
-        small_d.to_tex(),
-        small_e.to_tex(),
+        r"Let $L = {}$, $M = {}$ and $K = \{{m, \{{m, n\}}, m, \{{m\}}, \varnothing\}}$. Every element of $M$ is an element of $L$. In $K$ the letter $m$ is listed twice, but listing a thing again adds nothing, so $K = {}$. The letter $m$ and the set $\{{m\}}$ are different objects (an element and a set containing it), so $m \neq \{{m\}}$, and the two both count. Also $\{{m, n\}}$ is a single element of $K$ although it has two members of its own, and $\varnothing$ is a single element too. Hence $|L| = {}$, $|M| = {}$ and $|K| = {}$.",
+        small_l.to_tex(),
+        small_m.to_tex(),
         big.to_tex(),
-        small_d.card().unwrap_or(0),
-        small_e.card().unwrap_or(0),
+        small_l.card().unwrap_or(0),
+        small_m.card().unwrap_or(0),
         big.card().unwrap_or(0)
     ));
 
@@ -122,7 +122,7 @@ fn lesson() -> Vec<Block> {
     ));
     let power_of_empty = power_set(&SetVal::empty()).unwrap_or_else(|_| SetVal::empty());
     let empty_power_example = leak(format!(
-        r"The empty set has exactly one subset, itself, so $\mathcal{{P}}(\emptyset) = {}$ and $|\mathcal{{P}}(\emptyset)| = {} = 2^0$. Notice that $\mathcal{{P}}(\emptyset)$ is not empty: it contains one element.",
+        r"The empty set has exactly one subset, itself, so $\mathcal{{P}}(\varnothing) = {}$ and $|\mathcal{{P}}(\varnothing)| = {} = 2^0$. Notice that $\mathcal{{P}}(\varnothing)$ is not empty: it contains one element.",
         power_of_empty.to_tex(),
         power_of_empty.card().unwrap_or(0)
     ));
@@ -134,12 +134,12 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::section(SECTION, 47)),
         Block::heading("Sets and set-builder notation"),
         Block::paragraph(
-            r"A set is completely determined by its elements: two sets with the same members are the same set, and there is no further structure such as an order or a count of repetitions. Let $X$ be a set and $P(x)$ a predicate about elements of $X$. The set of all elements of $X$ that satisfy $P$ is written in set-builder notation as",
+            r"A set is nothing more than the answer to the question “which things belong to it?”: two sets with the same members are the same set, and there is no extra structure such as an order or a number of repetitions. Let $X$ be a set and $P(x)$ a predicate about elements of $X$. The set of all elements of $X$ that satisfy $P$ is written in set-builder notation as",
         )
         .cite(Cite::section(SECTION, 48)),
         Block::display_math(r"S := \{x \in X : P(x)\}"),
         Block::paragraph(
-            r"The colon is read “such that”, so the whole expression reads “the set of all $x$ in $X$ such that $P(x)$”. The point of the notation is to describe a set briefly. We write a colon and not a vertical bar, because the bar already has a meaning in this course: $4 \mid x$ says that $4$ divides $x$.",
+            r"The colon stands for “such that”: aloud, $S$ is made of those $x$ of $X$ for which $P(x)$ holds. The point of the notation is to describe a set briefly. We write a colon and not a vertical bar, because the bar already has a meaning in this course: $4 \mid x$ says that $4$ divides $x$.",
         )
         .cite(Cite::section(SECTION, 48)),
         Block::remark(
@@ -156,11 +156,11 @@ fn lesson() -> Vec<Block> {
             .cite(Cite::item(SECTION, "Example 2.1.0.2", 48)),
         Block::definition(
             "Cardinality",
-            r"The number of elements of a set $X$ is its cardinality, written $|X|$. The bars take a set and return a number: $X$ is a set, $|X|$ is a number.",
+            r"The number of elements of a set $X$ is its cardinality, written $|X|$. Applying the bars to a set produces a number, so $X$ is a set but $|X|$ is a number.",
         )
         .cite(Cite::section(SECTION, 49)),
         Block::paragraph(
-            r"A habit worth building from the start: whenever you meet an expression, ask what kind of object it is. A number? A set? A function? Much of the confusion about sets disappears once $p$, $\{p\}$ and $|\{p\}|$ are recognised as an element, a set and a number.",
+            r"Get into the habit of naming the type of every expression you meet before you work with it. Much of the confusion about sets disappears once $m$, $\{m\}$ and $|\{m\}|$ are recognised as an element, a set and a number.",
         )
         .cite(Cite::section(SECTION, 49)),
         Block::heading("Subsets"),
@@ -203,15 +203,15 @@ fn lesson() -> Vec<Block> {
         Block::heading("The empty set"),
         Block::definition(
             "Empty set",
-            r"The set with no elements is the empty set, written $\emptyset := \{\}$.",
+            r"The set with no elements is the empty set, written $\varnothing := \{\}$.",
         )
         .cite(Cite::section(SECTION, 50)),
         Block::result(
             ResultKind::Proposition,
             None,
-            r"Let $X$ be a set. Then $X \subseteq X$ and $\emptyset \subseteq X$.",
+            r"Let $X$ be a set. Then $X \subseteq X$ and $\varnothing \subseteq X$.",
             Some(
-                r"If $x \in X$, then $x \in X$, so $X \subseteq X$. For $\emptyset \subseteq X$ we would have to take an element of $\emptyset$ and show it lies in $X$; there is no element of $\emptyset$ to take, so the requirement is satisfied vacuously. Hence $\emptyset \subseteq X$.",
+                r"If $x \in X$, then $x \in X$, so $X \subseteq X$. For $\varnothing \subseteq X$ we would have to take an element of $\varnothing$ and show it lies in $X$; there is no element of $\varnothing$ to take, so the requirement is satisfied vacuously. Hence $\varnothing \subseteq X$.",
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 2.1.0.6", 50)),
@@ -265,7 +265,7 @@ fn lesson() -> Vec<Block> {
             r"Membership and inclusion are different relations. For $T = \{a, \{a, b\}\}$ we have $a \in T$, and $\{a\} \subseteq T$ (its only element is in $T$), but $\{a\} \notin T$. Also $\{a, b\} \in T$, but $\{a, b\} \not\subseteq T$, because $b \notin T$. Ask: is the left side one of the listed elements ($\in$), or are all of its elements listed ($\subseteq$)?",
         ),
         Block::pitfall(
-            r"The set $\emptyset$ is not the same as the set $\{\emptyset\}$. The first has no elements, $|\emptyset| = 0$; the second has exactly one element, namely $\emptyset$, so $|\{\emptyset\}| = 1$. Consequently $\emptyset \in \{\emptyset\}$ and $\emptyset \subseteq \{\emptyset\}$ are both true, while $\emptyset \in \emptyset$ is false.",
+            r"The set $\varnothing$ is not the same as the set $\{\varnothing\}$. The first has no elements, $|\varnothing| = 0$; the second has exactly one element, namely $\varnothing$, so $|\{\varnothing\}| = 1$. Consequently $\varnothing \in \{\varnothing\}$ and $\varnothing \subseteq \{\varnothing\}$ are both true, while $\varnothing \in \varnothing$ is false.",
         ),
         Block::paragraph(
             r"Try the three practice generators: listing a set-builder set, counting elements of a roster with repeats and nesting, and sorting statements into true and false.",
@@ -390,7 +390,7 @@ fn sandwich_equal() -> Puzzle {
             Distractor {
                 id: "b-in-a",
                 text: r"Also $B \subseteq A$ is given, so $A = B$ as well.",
-                why: r"the hypotheses give $A \subseteq B$, $B \subseteq C$ and $C \subseteq A$; nothing says $B \subseteq A$ (it does follow, but only after this very proof, and it is not needed).",
+                why: r"the hypotheses give $A \subseteq B$, $B \subseteq C$ and $C \subseteq A$; nothing says $B \subseteq A$ (it does follow by chaining $B \subseteq C$ with $C \subseteq A$, but it is not one of the hypotheses and the proof does not need it).",
             },
             Distractor {
                 id: "reverse",
@@ -462,7 +462,7 @@ fn power_set_count() -> Puzzle {
             },
             Distractor {
                 id: "proper",
-                text: r"The subset $X$ itself and $\emptyset$ must be left out of the count.",
+                text: r"The subset $X$ itself and $\varnothing$ must be left out of the count.",
                 why: r"both are subsets of $X$ (Proposition 2.1.0.6 and $X \subseteq X$), and the power set contains every subset, so nothing is left out.",
             },
         ],
@@ -607,16 +607,16 @@ fn gen_set_builder_roster(seed: u64) -> Question {
         } else {
             ""
         };
-        let scope = format!("({})", bs.window.describe());
+        let scope = bs.window.describe();
         let explanation = if bs.atoms.len() == 1 {
             format!(
-                "Test each integer in the {scope} against the condition: {}. So the set is ${}$.",
+                "Test each integer of the window {scope} against the condition. Within the window, {}. So the set is ${}$.",
                 parts.join("; "),
                 ints_tex(&elems)
             )
         } else {
             format!(
-                "Go through the candidates in the {scope} and keep those satisfying both conditions. {}. An element must be in both lists, so the set is ${}$.{zero_note}",
+                "Go through the integers of the window {scope} and keep those satisfying both conditions. Within the window, {}. An element must be in both lists, so the set is ${}$.{zero_note}",
                 parts.join("; "),
                 ints_tex(&elems)
             )
@@ -645,8 +645,8 @@ const ROSTER_ITEMS: [(&str, &str); 11] = [
     ("{a}", r"\{a\}"),
     ("{a, b}", r"\{a, b\}"),
     ("{b, a}", r"\{b, a\}"),
-    ("∅", r"\emptyset"),
-    ("{∅}", r"\{\emptyset\}"),
+    ("∅", r"\varnothing"),
+    ("{∅}", r"\{\varnothing\}"),
     ("{1, 2}", r"\{1, 2\}"),
 ];
 
@@ -721,7 +721,7 @@ impl Claim {
         let lhs = self.lhs.to_tex();
         let holds = self.holds(s);
         let elems: Vec<String> = s.elements().iter().map(|e| e.to_tex()).collect();
-        let elems = elems.join(", ");
+        let elems = format!("${}$", elems.join(", "));
         if self.member {
             if holds {
                 format!(r"${t}$ is true: ${lhs}$ is one of the elements of $S$ ({elems}).")
@@ -730,7 +730,7 @@ impl Claim {
             }
         } else if self.lhs.card() == Some(0) {
             format!(
-                r"${t}$ is true: $\emptyset$ has no elements, so every element of it is in $S$ (vacuously)."
+                r"${t}$ is true: $\varnothing$ has no elements, so every element of it is in $S$ (vacuously)."
             )
         } else if holds {
             format!(r"${t}$ is true: every element of ${lhs}$ is an element of $S$.")
@@ -867,8 +867,8 @@ mod tests {
         assert_eq!((e.card(), ee.card()), (Some(0), Some(1)));
         assert!(ee.contains(&e) && e.is_subset(&ee) && !e.contains(&e));
         // Example 2.1.0.2 analogue and the power set example.
-        assert_eq!(sv("{p, p, {p}, {q, r}}").card(), Some(3));
-        assert_ne!(SetVal::Sym('p'), sv("{p}"));
+        assert_eq!(sv("{m, {m, n}, m, {m}, ∅}").card(), Some(4));
+        assert_ne!(SetVal::Sym('m'), sv("{m}"));
         assert_eq!(power_set(&sv("{a, b, c}")).unwrap().card(), Some(8));
         assert_eq!(power_set(&e).unwrap().card(), Some(1));
     }

@@ -505,6 +505,9 @@ pub fn TruthTableWorkbench() -> impl IntoView {
     };
 
     let verdict_view = move || {
+        if quiz.get() && !checked.get() {
+            return ().into_any();
+        }
         match outcome.get() {
         Outcome::Ok(p) => {
             let t = verdict_text(&p.class);
@@ -662,9 +665,11 @@ pub fn TruthTableWorkbench() -> impl IntoView {
             {table_view}
             {quiz_panel}
             {verdict_view}
-            <div data-testid=format!("{P}-why")>
-                <WhyPanel>{why_view}</WhyPanel>
-            </div>
+            <Show when=move || !(quiz.get() && !checked.get())>
+                <div data-testid=format!("{P}-why")>
+                    <WhyPanel>{why_view}</WhyPanel>
+                </div>
+            </Show>
         </LabFrame>
     }
 }

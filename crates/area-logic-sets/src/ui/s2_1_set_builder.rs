@@ -456,12 +456,12 @@ pub fn SetBuilderPlayground() -> impl IntoView {
             None if n == 0 => "A ⊆ B on this window, vacuously: A has no element here, so there is nothing to check (the empty set is a subset of every set).".to_string(),
             None => format!("A ⊆ B on this window: all {n} elements of A lie in B."),
             Some(x) => format!(
-                "A ⊄ B on this window. Witness: {x} ∈ A but {x} ∉ B (the first such element in the window)."
+                "A ⊈ B on this window. Witness: {x} ∈ A but {x} ∉ B (the first such element in the window)."
             ),
         };
         let reverse = match rep.reverse_witness {
             None => "B ⊆ A on this window.".to_string(),
-            Some(x) => format!("B ⊄ A on this window. Witness: {x} ∈ B but {x} ∉ A."),
+            Some(x) => format!("B ⊈ A on this window. Witness: {x} ∈ B but {x} ∉ A."),
         };
         let equal = if rep.witness.is_none() && rep.reverse_witness.is_none() {
             "A = B on this window: the two lists are the same set."
@@ -471,7 +471,7 @@ pub fn SetBuilderPlayground() -> impl IntoView {
         let why = match rep.witness {
             Some(x) => view! {
                 <div data-testid=format!("{P}-why")>
-                    <p>"To show A ⊄ B one element of A that is missing from B is enough."</p>
+                    <p>"To show A ⊈ B one element of A that is missing from B is enough."</p>
                     <p><strong>"x = "{x.to_string()}": "</strong>
                         "in A? "{explain(&pa, x)}</p>
                     <p>"in B? "{explain(&pb, x)}</p>

@@ -330,7 +330,7 @@ pub fn list(w: &Window, p: &Pred) -> Result<Vec<i64>, BuilderError> {
     Ok(w.values()?.into_iter().filter(|x| p.holds(*x)).collect())
 }
 
-/// The smallest `x` in the window with `a(x)` and not `b(x)`, if any: a witness that `A ⊄ B` on
+/// The smallest `x` in the window with `a(x)` and not `b(x)`, if any: a witness that `A ⊈ B` on
 /// this window. `None` means `A ⊆ B` *on the window* (not for all integers).
 pub fn subset_witness(w: &Window, a: &Pred, b: &Pred) -> Result<Option<i64>, BuilderError> {
     a.check()?;

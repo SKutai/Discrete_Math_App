@@ -92,7 +92,7 @@ impl SetVal {
         self.render(false)
     }
 
-    /// KaTeX source: `\{1, a, (1, a), \emptyset\}`.
+    /// KaTeX source: `\{1, a, (1, a), \varnothing\}`.
     pub fn to_tex(&self) -> String {
         self.render(true)
     }
@@ -102,7 +102,7 @@ impl SetVal {
             SetVal::Int(i) => i.to_string(),
             SetVal::Sym(c) => c.to_string(),
             SetVal::Pair(a, b) => format!("({}, {})", a.render(tex), b.render(tex)),
-            SetVal::Set(s) if s.is_empty() => if tex { "\\emptyset" } else { "∅" }.to_string(),
+            SetVal::Set(s) if s.is_empty() => if tex { "\\varnothing" } else { "∅" }.to_string(),
             SetVal::Set(s) => {
                 let inner: Vec<String> = s.iter().map(|x| x.render(tex)).collect();
                 if tex {
@@ -528,8 +528,11 @@ mod tests {
     #[test]
     fn printing() {
         assert_eq!(r("{1, a, ∅, {2}}").to_text(), "{1, a, ∅, {2}}");
-        assert_eq!(r("{∅, {∅}}").to_tex(), "\\{\\emptyset, \\{\\emptyset\\}\\}");
-        assert_eq!(r("∅").to_tex(), "\\emptyset");
+        assert_eq!(
+            r("{∅, {∅}}").to_tex(),
+            "\\{\\varnothing, \\{\\varnothing\\}\\}"
+        );
+        assert_eq!(r("∅").to_tex(), "\\varnothing");
         assert_eq!(r("{(1, a)}").to_text(), "{(1, a)}");
         assert_eq!(r("{-3, 2}").to_text(), "{-3, 2}");
         // print then parse round trip

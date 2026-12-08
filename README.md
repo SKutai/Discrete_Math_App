@@ -13,7 +13,7 @@ cargo run -p dm-desktop             # desktop window showing that build
 scripts/build-app.sh                # builds "Discrete Math Lab.app" in target/bundle/ and prints its path
 ```
 
-Double-click the `.app` (or `open "target/bundle/Discrete Math Lab.app"`). Progress is kept between runs.
+One command to get the app: `scripts/build-app.sh` (it also builds the web part). Then double-click `target/bundle/Discrete Math Lab.app` (or `open "target/bundle/Discrete Math Lab.app"`). Progress is kept between runs in `~/Library/Application Support/Discrete Math Lab/progress.json` (override the folder with `DM_DATA_DIR`). `scripts/desktop-smoke.sh` checks that on the real app.
 
 Tests: `cargo test --workspace` (unit tests), `scripts/check.sh` (the full gate: format, tests, web build, TeX validation, browser tests; about 25 s warm).
 
