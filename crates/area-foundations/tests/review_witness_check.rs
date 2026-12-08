@@ -136,7 +136,6 @@ fn representations_extremes_never_panic() {
 /// FINDING (minor): `first_non_divisor(0, u32::MAX)` scans 4 billion values (about a minute)
 /// because the search has no cap const, against the plan's engine rule.
 #[test]
-#[ignore = "finding: first_non_divisor has no cap on n"]
 fn first_non_divisor_huge_n_is_fast() {
     let t = std::time::Instant::now();
     let _ = first_non_divisor(0, u32::MAX);

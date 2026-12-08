@@ -109,6 +109,9 @@ pub fn lcm_upto(n: u32) -> Result<u128, ExistError> {
 /// Least `k` in `[2, n]` that does not divide `m` (`None` if every one does; `m = 0` and
 /// `n < 2` give `None`).
 pub fn first_non_divisor(m: i128, n: u32) -> Option<u32> {
+    if m == 0 {
+        return None; // every k divides 0; also avoids scanning a huge range
+    }
     (2..=n).find(|&k| m.rem_euclid(i128::from(k)) != 0)
 }
 

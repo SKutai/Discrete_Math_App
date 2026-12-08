@@ -158,11 +158,17 @@ fn run_rep(m_text: &str, n_text: &str, w_text: &str, ranged: bool) -> Result<Rep
     let m = int("m", m_text)?;
     let n = int("n", n_text)?;
     let w = int("Window", w_text)?;
+    if !(0..=MAX_QWIN).contains(&w) {
+        return Err(format!("Window: use a whole number from 0 to {MAX_QWIN}."));
+    }
     let reps = representations(m, n, w, ranged).map_err(|e| match e {
         ExistError::NotPositive => {
             "n: the notes divide by a positive n, so type a whole number from 1 up.".to_string()
         }
-        _ => format!("Window: use a whole number from 0 to {MAX_QWIN} (and keep m − q·n within the lab's range)."),
+        _ => {
+            "m and n are so large that some r would not fit in the lab's range; use smaller values."
+                .to_string()
+        }
     })?;
     let (m_s, n_s) = (fmt(m), fmt(n));
     let rows: Vec<String> = reps
@@ -281,10 +287,10 @@ pub fn WitnessCheck() -> impl IntoView {
             view! {
                 <div class="lab-results">
                     <VerdictLine testid="witness-check-lcm-result">{o.result.clone()}</VerdictLine>
-                    <p>"Other witnesses, each checked against 2, …, n:"</p>
+                    <p>"More witnesses (0, the lcm, 2m, −m), each checked against 2, …, n:"</p>
                     <ul data-testid="witness-check-lcm-list">{items}</ul>
                     {cand}
-                    <p class="lab-note">"Many different m work, so the claim says “there exists”, never “exactly one”."</p>
+                    <p class="lab-note">"The claim only says some m exists; it does not say there is exactly one."</p>
                 </div>
             }
             .into_any()
