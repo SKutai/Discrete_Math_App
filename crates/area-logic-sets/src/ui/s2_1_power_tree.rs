@@ -438,7 +438,7 @@ mod tests {
         let Reading::Tree(t) = reading("{∅, {∅}}") else {
             panic!()
         };
-        assert!(count_text(&t).contains("2 · 2 = 2^2 = 4"));
+        assert!(count_text(&t).contains("2 · 2 = 2² = 4"));
         assert_eq!(path_text(&t, 2), "∅: out; {∅}: in ⟹ {{∅}}");
         assert_eq!(path_text(&t, 99), "");
         let Reading::Tree(e) = reading("{}") else {
