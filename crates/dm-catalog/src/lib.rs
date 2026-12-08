@@ -12,6 +12,7 @@ pub fn all_sections() -> Vec<SectionBundle> {
     v.extend(area_relations::sections());
     v.extend(area_induction::sections());
     v.extend(area_functions::sections());
+    v.push(dm_ui_kit::gallery::gallery_section()); // developer-only kit gallery, id "kit" (sorts last)
     v.sort_by_key(|s| section_key(s.id));
     v
 }
@@ -104,7 +105,9 @@ mod tests {
         let ids: BTreeSet<&str> = sections.iter().map(|s| s.id).collect();
         assert_eq!(ids.len(), sections.len());
         for s in &sections {
-            assert!(section_key(s.id).iter().all(|n| *n != u32::MAX), "{}", s.id);
+            if s.id != dm_ui_kit::gallery::KIT_SECTION {
+                assert!(section_key(s.id).iter().all(|n| *n != u32::MAX), "{}", s.id);
+            }
             assert!(s.pages.0 <= s.pages.1, "{}", s.id);
             assert!(!s.lesson.is_empty(), "{}", s.id);
         }

@@ -1,22 +1,12 @@
-//! Sections of this area as dm-kit data. Placeholder until the area is built.
+//! Sections of this area as dm-kit data.
 
-use dm_kit::{Block, Cite, SectionBundle};
+use dm_kit::SectionBundle;
+
+pub mod s4_1;
+pub mod s4_1_1;
 
 pub fn sections() -> Vec<SectionBundle> {
-    vec![SectionBundle {
-        id: "4.1",
-        chapter: 4,
-        chapter_title: "Induction",
-        title: "The well-ordering principle and weak induction",
-        pages: (80, 96),
-        lesson: vec![Block::paragraph(
-            "This section is coming soon: its lesson, labs, puzzles and practice are being written.",
-        )
-        .cite(Cite::section("4.1", 80))],
-        labs: vec![],
-        puzzles: vec![],
-        practice: vec![],
-    }]
+    vec![s4_1::section(), s4_1_1::section()]
 }
 
 #[cfg(test)]

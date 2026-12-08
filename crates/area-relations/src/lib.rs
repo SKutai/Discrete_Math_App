@@ -6,6 +6,7 @@
 
 pub mod content;
 pub mod engine;
+pub mod explorer;
 #[cfg(feature = "ui")]
 pub mod ui;
 
