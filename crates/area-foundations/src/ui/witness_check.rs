@@ -334,7 +334,7 @@ pub fn WitnessCheck() -> impl IntoView {
 
     view! {
         <LabFrame info=info>
-            <fieldset style="border:1px solid #d8d2c4;border-radius:8px;margin:0 0 12px;padding:6px 12px;">
+            <fieldset style="border:1px solid var(--line);border-radius:8px;margin:0 0 12px;padding:6px 12px;">
                 <legend>"Claim (arrow keys move between claims)"</legend>
                 {tab_radio(Tab::Composite, "witness-check-tab-composite", "There is a composite integer above a bound.")}
                 {tab_radio(Tab::Multiple, "witness-check-tab-multiple", "There is a common multiple of 2, 3, …, n.")}

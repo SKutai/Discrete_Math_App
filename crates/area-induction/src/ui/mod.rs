@@ -4,6 +4,7 @@ use leptos::prelude::*;
 
 mod division;
 mod factor_tree;
+mod least;
 mod stamps;
 mod stepper;
 
@@ -12,6 +13,9 @@ pub fn lab_view(id: &str) -> Option<AnyView> {
     match id {
         crate::content::s4_1::LAB_STEPPER => {
             Some(view! { <stepper::InductionStepper /> }.into_any())
+        }
+        crate::content::s4_1::LAB_LEAST_ELEMENT => {
+            Some(view! { <least::LeastElementFinder /> }.into_any())
         }
         crate::content::s4_1_1::LAB_DIVISION => {
             Some(view! { <division::DivisionByWellOrdering /> }.into_any())

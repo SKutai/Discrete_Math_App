@@ -7,7 +7,7 @@ async function overflow(app) {
   return app.page.evaluate(() => {
     const doc = document.documentElement;
     const bad = [];
-    for (const el of document.querySelectorAll('[data-testid="number-line"], aside.why, .lab-results, .lab-error, [data-testid="div-try-result"], .controls')) {
+    for (const el of document.querySelectorAll('[data-testid="number-line"], [data-testid="lab-division-explorer"] aside.why, .lab-results, .lab-error, [data-testid="div-try-result"], .controls')) {
       if (el.scrollWidth > el.clientWidth + 1) bad.push(`${el.className || el.tagName}: scroll ${el.scrollWidth} > client ${el.clientWidth}`);
     }
     if (doc.scrollWidth > doc.clientWidth + 1) bad.push(`page scrolls horizontally ${doc.scrollWidth} > ${doc.clientWidth}`);
@@ -53,7 +53,7 @@ for (const [name, m, n] of cases) {
       const nn = BigInt(n.replace('−', '-').replace('+', '').trim() || '0');
       expect(nn * qq + rr).toBe(mm);
       expect(rr >= 0n && rr < (nn < 0n ? -nn : nn)).toBe(true);
-      await expect(app.page.locator('aside.why')).toBeVisible();
+      await expect(app.byTestId('lab-division-explorer').locator('aside.why')).toBeVisible();
     }
     expect(await overflow(app)).toEqual([]);
     await app.screenshot(`review-s1_3-${name}`);
@@ -65,7 +65,7 @@ test('review: why text is correct for 7 / -3 and -7 / 3', async ({ app }) => {
   await app.open(ROUTE);
   await app.fill('div-a', '7');
   await app.fill('div-b', '-3');
-  const why = app.page.locator('aside.why');
+  const why = app.byTestId('lab-division-explorer').locator('aside.why');
   await expect(why).toContainText('n·q = 6');
   await expect(why).toContainText(/q = [-−]2/);
   await app.fill('div-a', '-7');
