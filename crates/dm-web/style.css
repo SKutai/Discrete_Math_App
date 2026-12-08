@@ -1,7 +1,6 @@
 /* Discrete Math Lab: plain, readable styles. */
-/* Colours: light by default; dark when the OS asks for it (theme System) or when
-   the theme toggle sets data-theme="dark" on <html>; data-theme="light" forces light.
-   The dark block appears twice (media query and attribute): keep both in step. */
+/* Colours: light by default (theme System and Light); dark only when the theme toggle
+   sets data-theme="dark" on <html> (opt-in, see the note below the light variables). */
 :root {
   color-scheme: light;
   --bg: #f7f6f2;
@@ -28,31 +27,11 @@
   color: var(--ink);
   background: var(--bg);
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #14171d;
-    --panel: #1b1f27;
-    --ink: #e6e8ec;
-    --muted: #a3adbb;
-    --line: #3a414e;
-    --accent: #8ab0ff;
-    --accent-soft: #1f2c4a;
-    --on-accent: #0b1020;
-    --def: #4fd1c5;
-    --def-soft: #12302d;
-    --thm: #8ab0ff;
-    --thm-soft: #1c2540;
-    --warm: #ff9d6c;
-    --warm-soft: #3a2418;
-    --warm-line: #6b4129;
-    --ok: #5ad19a;
-    --ok-soft: #143023;
-    --hover: #262b35;
-    --btn: #262b35;
-    --btn-hover: #303644;
-  }
-}
+/* The OS preference (prefers-color-scheme) is deliberately NOT followed yet: several area
+   labs use hard-coded light backgrounds inline. Theme System therefore means light, and
+   Dark is opt-in through the toggle. Re-add an @media (prefers-color-scheme: dark)
+   { :root:not([data-theme="light"]) { ...same variables... } } block once the area
+   dark-mode pass has landed (coordination/requests/platform--*--dark-mode.md). */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #14171d;
@@ -122,8 +101,8 @@ h3 { margin: 0 0 8px; }
 .result { border-left: 5px solid var(--thm); background: var(--thm-soft); }
 .result .block-label { color: var(--thm); }
 .result .statement { font-style: italic; }
-.example { border-left: 5px solid #8a8577; }
-.remark { border-left: 5px solid #b7b2a4; }
+.example { border-left: 5px solid var(--muted); }
+.remark { border-left: 5px solid var(--line); }
 .pitfall { border-left: 5px solid var(--warm); background: var(--warm-soft); }
 .pitfall .block-label { color: var(--warm); }
 .proof { margin-top: 8px; }
@@ -174,6 +153,7 @@ button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; b
 button:hover:not(:disabled) { background: var(--btn-hover); }
 button:disabled { opacity: 0.45; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
 .actions { display: flex; gap: 8px; margin-top: 12px; }
 .option { display: flex; gap: 8px; align-items: baseline; margin: 6px 0; }
 .typed { display: grid; gap: 4px; }

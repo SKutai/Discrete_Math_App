@@ -1,4 +1,4 @@
-//! Colour theme: System (follow the OS), Light or Dark.
+//! Colour theme: System (currently light: the OS preference is not followed yet), Light or Dark.
 //!
 //! The choice is stored in localStorage under `dm-theme` and applied as a
 //! `data-theme="light|dark"` attribute on `<html>` (no attribute for System,

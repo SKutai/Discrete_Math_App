@@ -83,15 +83,18 @@ test('theme toggle cycles System, Light, Dark, sets data-theme and survives a re
   expect(await htmlTheme(app.page)).toBeNull();
 });
 
-test('theme System follows the OS; Light and Dark override it; a junk stored value means System', async ({ freshApp: app }) => {
+test('theme System stays light even on a dark OS (dark is opt-in until the area dark pass); a junk stored value means System', async ({ freshApp: app }) => {
   await app.page.emulateMedia({ colorScheme: 'dark' });
   await app.open('#/s/1.3');
   expect(await htmlTheme(app.page)).toBeNull();
-  expect(await rootBg(app.page)).toBe(DARK_BG);
-  await app.byTestId('theme-toggle').click(); // Light overrides the dark OS
+  expect(await rootBg(app.page)).toBe(LIGHT_BG);
+  await app.byTestId('theme-toggle').click(); // Light
   expect(await htmlTheme(app.page)).toBe('light');
   expect(await rootBg(app.page)).toBe(LIGHT_BG);
-  await app.screenshot('shell-theme-light-on-dark-os');
+  await app.byTestId('theme-toggle').click(); // Dark: opt-in
+  expect(await htmlTheme(app.page)).toBe('dark');
+  expect(await rootBg(app.page)).toBe(DARK_BG);
+  await app.screenshot('shell-theme-dark-on-dark-os');
   await app.page.evaluate(() => localStorage.setItem('dm-theme', 'purple'));
   await app.page.reload();
   await expect(app.byTestId('theme-toggle')).toContainText('System');
@@ -212,4 +215,21 @@ test('home: solved puzzles and answered practice show up in the section counts',
   expect(counts).toMatch(/Practice 1\/\d+/);
   // the neighbouring prefix is not counted
   await expect(app.byTestId('home-counts-1.2')).toContainText(/Puzzles 0\/\d+|Puzzles –/);
+});
+
+test('home: stale or foreign progress keys never count as solved items', async ({ freshApp: app }) => {
+  await app.open('#/');
+  await app.page.evaluate(() => {
+    const keys = ['visited:1.3'];
+    for (let i = 0; i < 200; i++) keys.push(`puzzle:1.3/junk${i}`, `practice:1.3/junk${i}`);
+    localStorage.setItem('dm-lab.progress.v1', keys.join('\n'));
+  });
+  await app.page.reload();
+  const counts = await app.byTestId('home-counts-1.3').innerText();
+  expect(counts).toMatch(/Puzzles 0\/\d+/);
+  expect(counts).toMatch(/Practice 0\/\d+/);
+  await expect(app.byTestId('home-overall')).toContainText(/0\/\d+ puzzles solved, 0\/\d+ practice sets done/);
+  // a done tick only exists for visited sections, and only those carry the aria-label
+  await expect(app.byTestId('home-section-1.3').locator('.done')).toHaveAttribute('aria-label', 'visited');
+  await expect(app.byTestId('home-section-1.2').locator('.done')).not.toHaveAttribute('aria-label', /.+/);
 });

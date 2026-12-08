@@ -94,7 +94,8 @@ const SMOKE_JS: &str = r#"
 "#;
 
 /// Injected at document start when persistence is on: seeds localStorage
-/// from the saved file, then reports every `dm-lab.*` write to the shell.
+/// from the saved file, then reports every `dm-lab.*` write and every `dm-theme` write to the shell
+/// (keep in step with `persisted_key`).
 const PERSIST_JS: &str = r#"
 (function () {
   if (window.top !== window) return;

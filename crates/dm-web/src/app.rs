@@ -130,7 +130,7 @@ fn Sidebar(route: RwSignal<Route>, theme: RwSignal<Theme>) -> impl IntoView {
                                                 >
                                                     <span class="sec-num">{id}</span>
                                                     <span class="sec-title">{s.title}</span>
-                                                    <span class="done" aria-label="visited">
+                                                    <span class="done" aria-label=move || done().then_some("visited")>
                                                         {move || if done() { "✓" } else { "" }}
                                                     </span>
                                                 </a>
@@ -148,6 +148,7 @@ fn Sidebar(route: RwSignal<Route>, theme: RwSignal<Theme>) -> impl IntoView {
                     type="button"
                     class="theme-toggle"
                     data-testid="theme-toggle"
+                    title="System shows the light theme for now. Dark is a preview: some labs are not yet readable in it."
                     aria-label=move || {
                         let t = theme.get();
                         format!("Theme: {}. Switch to {}.", t.label(), t.next().label())
@@ -191,26 +192,40 @@ fn Home() -> impl IntoView {
         .flat_map(|c| c.sections.iter().map(|s| s.id))
         .collect();
     let total_sections = ids.len();
-    let total_puzzles: usize = chapters
+    // Real items only: stale or foreign keys in storage never count.
+    let solved = move |s: &'static SectionBundle| -> (usize, usize) {
+        let has = |k: String| progress.map(|p| p.has(&k)).unwrap_or(false);
+        (
+            s.puzzles
+                .iter()
+                .filter(|p| has(Progress::puzzle_key(s.id, p.id)))
+                .count(),
+            s.practice
+                .iter()
+                .filter(|p| has(Progress::practice_key(s.id, p.id)))
+                .count(),
+        )
+    };
+    let all_sections: Vec<&'static SectionBundle> = chapters
         .iter()
-        .flat_map(|c| c.sections.iter())
-        .map(|s| s.puzzles.len())
-        .sum();
-    let total_practice: usize = chapters
-        .iter()
-        .flat_map(|c| c.sections.iter())
-        .map(|s| s.practice.len())
-        .sum();
+        .flat_map(|c| c.sections.iter().copied())
+        .collect();
+    let total_puzzles: usize = all_sections.iter().map(|s| s.puzzles.len()).sum();
+    let total_practice: usize = all_sections.iter().map(|s| s.practice.len()).sum();
     let continue_ids = ids.clone();
     let continue_target = move || continue_section(continue_ids.iter().copied(), visited);
     let overall_ids = ids;
     let overall = move || {
         let seen = overall_ids.iter().filter(|id| visited(id)).count();
+        let (puzzles_done, practice_done) = all_sections
+            .iter()
+            .map(|s| solved(s))
+            .fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1));
         format!(
             "Overall: {} lessons visited, {} puzzles solved, {} practice sets done.",
             fraction(seen, total_sections),
-            fraction(count("puzzle:"), total_puzzles),
-            fraction(count("practice:"), total_practice),
+            fraction(puzzles_done, total_puzzles),
+            fraction(practice_done, total_practice),
         )
     };
     let cards = chapters
@@ -227,8 +242,6 @@ fn Home() -> impl IntoView {
                     let id = s.id;
                     let puzzles_total = s.puzzles.len();
                     let practice_total = s.practice.len();
-                    let puzzle_prefix = format!("puzzle:{id}/");
-                    let practice_prefix = format!("practice:{id}/");
                     view! {
                         <li data-testid=format!("home-section-{id}")>
                             <a href=href(id, Tab::Lesson)>
@@ -236,15 +249,16 @@ fn Home() -> impl IntoView {
                                 " "
                                 <span class="sec-title">{s.title}</span>
                             </a>
-                            <span class="done" aria-label="visited">
+                            <span class="done" aria-label=move || visited(id).then_some("visited")>
                                 {move || if visited(id) { "✓" } else { "" }}
                             </span>
                             <span class="home-counts" data-testid=format!("home-counts-{id}")>
                                 {move || {
+                                    let (p, q) = solved(s);
                                     format!(
                                         "Puzzles {} · Practice {}",
-                                        fraction(count(&puzzle_prefix), puzzles_total),
-                                        fraction(count(&practice_prefix), practice_total),
+                                        fraction(p, puzzles_total),
+                                        fraction(q, practice_total),
                                     )
                                 }}
                             </span>
@@ -268,7 +282,7 @@ fn Home() -> impl IntoView {
         <section class="home">
             <h1 data-testid="section-title">"Discrete Math Lab"</h1>
             <p>
-                "Short lessons, interactive labs, proof puzzles and practice that follow the course notes section by section. Pick a section below or on the left."
+                "Short lessons, interactive labs, proof puzzles and practice that follow the course notes section by section. Pick a section below or from the list of sections."
             </p>
             {move || {
                 continue_target()
