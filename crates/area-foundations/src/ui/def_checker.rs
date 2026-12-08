@@ -645,9 +645,9 @@ pub fn DefChecker() -> impl IntoView {
                         let ringed = ring == Some(v);
                         let gap = (hidden > 0 && idx == last).then(|| view! { <span class="lab-note">{format!(" … ({hidden} more) … ")}</span> });
                         let style = if ringed {
-                            "display:inline-block;min-width:1.6em;text-align:center;padding:2px 8px;margin:3px;border:3px solid #1f6f50;border-radius:999px;font-weight:700;"
+                            "display:inline-block;min-width:1.6em;text-align:center;padding:2px 8px;margin:3px;border:3px solid var(--ok);border-radius:999px;font-weight:700;"
                         } else {
-                            "display:inline-block;min-width:1.6em;text-align:center;padding:2px 8px;margin:3px;border:1px solid #c9c3b6;border-radius:999px;"
+                            "display:inline-block;min-width:1.6em;text-align:center;padding:2px 8px;margin:3px;border:1px solid var(--muted);border-radius:999px;"
                         };
                         view! { {gap}<span style=style data-ring=ringed.to_string()>{v}</span> }
                     })
@@ -689,7 +689,7 @@ pub fn DefChecker() -> impl IntoView {
 
     view! {
         <LabFrame info=info>
-            <fieldset class="def-picker" style="border:1px solid #d8d2c4;border-radius:8px;margin:0 0 12px;padding:6px 12px;">
+            <fieldset class="def-picker" style="border:1px solid var(--line);border-radius:8px;margin:0 0 12px;padding:6px 12px;">
                 <legend>"Definition (arrow keys move between choices)"</legend>
                 {radios}
             </fieldset>

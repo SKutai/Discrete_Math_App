@@ -21,7 +21,7 @@ test('abs-triangle: x = 2, y = -3 is strictly less, case 3, with why', async ({ 
   await expect(app.byTestId('abs-triangle-bars')).toBeVisible();
   await expect(app.byTestId('abs-triangle-lemma')).toContainText('x');
   await expect(app.byTestId('abs-triangle-error')).toHaveCount(0);
-  const why = app.page.locator('aside.why');
+  const why = app.byTestId('lab-abs-triangle').locator('aside.why');
   await expect(why).toBeVisible();
   await expect(why).toContainText('opposite signs');
   await app.expectNoRawDollar();

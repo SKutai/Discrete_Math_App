@@ -17,7 +17,7 @@ test('division explorer: m = -7, n = 3 gives q = -3, r = 2, with why panel', asy
   await expect(app.byTestId('div-error')).toHaveCount(0);
   await expect(app.byTestId('div-ext-badge')).toHaveCount(0);
   await expect(app.byTestId('division-explorer-cond')).toBeVisible();
-  const why = app.page.locator('aside.why');
+  const why = app.byTestId('lab-division-explorer').locator('aside.why');
   await expect(why).toBeVisible();
   await expect(why).toContainText('n·q');
   await app.screenshot('division-explorer-neg7-by-3');
