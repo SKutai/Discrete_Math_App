@@ -1,22 +1,35 @@
-//! Sections of this area as dm-kit data. Placeholder until the area is built.
+//! Sections of Notes Chapter 5 (§5.1-5.3) as dm-kit data.
 
 use dm_kit::{Block, Cite, SectionBundle};
 
-pub fn sections() -> Vec<SectionBundle> {
-    vec![SectionBundle {
-        id: "5.1",
+pub mod s5_1;
+pub mod s5_1_practice;
+
+/// Placeholder bundle for a section that is not written yet (keeps its routes alive).
+fn placeholder(id: &'static str, title: &'static str, pages: (u16, u16)) -> SectionBundle {
+    SectionBundle {
+        id,
         chapter: 5,
         chapter_title: "Functions",
-        title: "Function Basics",
-        pages: (105, 111),
+        title,
+        pages,
         lesson: vec![Block::paragraph(
             "This section is coming soon: its lesson, labs, puzzles and practice are being written.",
         )
-        .cite(Cite::section("5.1", 105))],
+        .cite(Cite::section(id, pages.0))],
         labs: vec![],
         puzzles: vec![],
         practice: vec![],
-    }]
+    }
+}
+
+/// Every section of this area, in notes order.
+pub fn sections() -> Vec<SectionBundle> {
+    vec![
+        s5_1::section(),
+        placeholder("5.2", "Composition", (111, 115)),
+        placeholder("5.3", "Cardinality", (115, 121)),
+    ]
 }
 
 #[cfg(test)]
