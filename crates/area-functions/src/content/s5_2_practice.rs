@@ -9,8 +9,10 @@ use std::collections::BTreeSet;
 use dm_kit::practice::{parse_int_list, parse_int_set, Grade, Question, QuestionKind};
 use dm_kit::Rng;
 
-use crate::engine::compose::{compose, ComposeError};
-use crate::engine::finite_map::FnTable;
+use crate::engine::compose::{
+    all_fns, compose, find_example, find_smallest, inverse_bijection, ComposeError, Pattern, Want,
+};
+use crate::engine::finite_map::{classify, FnTable};
 use crate::engine::preimage::preimage;
 
 const B_LETTERS: [char; 8] = ['a', 'b', 'c', 'd', 'e', 'k', 'm', 'p'];
@@ -388,12 +390,283 @@ pub fn gen_affine(seed: u64) -> Question {
     qn
 }
 
+// -------------------------------------------------------------- pr-5.2-must
+
+/// The six properties, in this order: `f` injective, `f` surjective, `g` injective,
+/// `g` surjective, `g o f` injective, `g o f` surjective.
+type Props = [bool; 6];
+
+const MUST_PROPS: [&str; 6] = [
+    r"$f$ is injective",
+    r"$f$ is surjective",
+    r"$g$ is injective",
+    r"$g$ is surjective",
+    r"$g \circ f$ is injective",
+    r"$g \circ f$ is surjective",
+];
+
+/// Hypotheses: text and a test on the six properties (`must_pattern` repeats them as `Want`s).
+const MUST_HYPS: [(&str, fn(&Props) -> bool); 5] = [
+    (r"$g \circ f$ is injective", |p| p[4]),
+    (r"$g \circ f$ is surjective", |p| p[5]),
+    (r"$g \circ f$ is a bijection", |p| p[4] && p[5]),
+    (r"$f$ and $g$ are both injective", |p| p[0] && p[2]),
+    (r"$f$ and $g$ are both surjective", |p| p[1] && p[3]),
+];
+
+fn must_pattern(h: usize, negate: Option<usize>) -> Pattern {
+    let mut w = [Want::Any; 6];
+    let yes: &[usize] = match h {
+        0 => &[4],
+        1 => &[5],
+        2 => &[4, 5],
+        3 => &[0, 2],
+        _ => &[1, 3],
+    };
+    for &i in yes {
+        w[i] = Want::Yes;
+    }
+    if let Some(i) = negate {
+        w[i] = Want::No;
+    }
+    Pattern {
+        f_inj: w[0],
+        f_surj: w[1],
+        g_inj: w[2],
+        g_surj: w[3],
+        gf_inj: w[4],
+        gf_surj: w[5],
+    }
+}
+
+/// Brute force: the set of property tuples that occur for some `f: A -> B`, `g: B -> C`
+/// with `|A|, |B|, |C| <= 3` (empty sets included).
+fn occurring_props() -> &'static BTreeSet<Props> {
+    static CELL: std::sync::OnceLock<BTreeSet<Props>> = std::sync::OnceLock::new();
+    CELL.get_or_init(|| {
+        let mut out = BTreeSet::new();
+        for na in 0..=3 {
+            for nb in 0..=3 {
+                for nc in 0..=3 {
+                    let gs = all_fns(nb, nc);
+                    for f in all_fns(na, nb) {
+                        let cf = classify(&f);
+                        for g in &gs {
+                            let Ok(gf) = compose(&f, g) else { continue };
+                            let (cg, cgf) = (classify(g), classify(&gf));
+                            out.insert([
+                                cf.collision.is_none(),
+                                cf.missed.is_empty(),
+                                cg.collision.is_none(),
+                                cg.missed.is_empty(),
+                                cgf.collision.is_none(),
+                                cgf.missed.is_empty(),
+                            ]);
+                        }
+                    }
+                }
+            }
+        }
+        out
+    })
+}
+
+/// The properties that hold in every occurring case satisfying hypothesis `h` (brute force).
+fn must_hold(h: usize) -> BTreeSet<usize> {
+    let Some((_, test)) = MUST_HYPS.get(h) else {
+        return BTreeSet::new();
+    };
+    let mut all: BTreeSet<usize> = (0..6).collect();
+    for p in occurring_props().iter().filter(|p| test(p)) {
+        all.retain(|&i| p.get(i).copied().unwrap_or(false));
+    }
+    all
+}
+
+/// Source line for the implied option `i` under hypothesis `h`.
+fn must_source(h: usize, i: usize) -> &'static str {
+    match (h, i) {
+        (0, 4) | (1, 5) | (2, 4) | (2, 5) | (3, 0) | (3, 2) | (4, 1) | (4, 3) => {
+            "this is the hypothesis itself"
+        }
+        (3, 4) => "Notes \u{a7}5.2, Exercise 5.2.1.2 (p. 114) and Exercise 5.2.1.9 (p. 115)",
+        (4, 5) => "Notes \u{a7}5.2, Proposition 5.2.0.5 (p. 111)",
+        (2, 0) => "Notes \u{a7}5.2, Proposition 5.2.0.6 (p. 111)",
+        (2, 3) => "Notes \u{a7}5.2, Proposition 5.2.0.6 (p. 111) and Exercise 5.2.1.6 (p. 114)",
+        (0, 0) => "(our addition) the proof of Notes \u{a7}5.2, Proposition 5.2.0.6 (p. 111) uses only that $g \\circ f$ is injective",
+        (1, 3) => "(our addition) every $c \\in C$ is $g(f(a))$ for some $a \\in A$, so $g$ hits it; Notes \u{a7}5.2, Exercise 5.2.1.6 (p. 114) proves this assuming $g \\circ f$ is a bijection",
+        _ => "(our addition) a consequence of the hypothesis",
+    }
+}
+
+/// Smallest counterexample with all three sets non-empty: hypothesis `h` holds, option `i` fails.
+fn must_counterexample(h: usize, i: usize) -> String {
+    let p = must_pattern(h, Some(i));
+    let mut sizes = Vec::new();
+    for na in 1..=3usize {
+        for nb in 1..=3usize {
+            for nc in 1..=3usize {
+                sizes.push((na + nb + nc, na, nb, nc));
+            }
+        }
+    }
+    sizes.sort();
+    let found = sizes
+        .iter()
+        .find_map(|&(_, na, nb, nc)| find_example(na, nb, nc, &p))
+        .or_else(|| find_smallest(&p));
+    let Some((f, g)) = found else {
+        return "a counterexample exists".to_string();
+    };
+    let ft = f
+        .values()
+        .iter()
+        .enumerate()
+        .map(|(a, &v)| format!("f({}) = {}", a + 1, b_letter(v)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let gt = g
+        .values()
+        .iter()
+        .enumerate()
+        .map(|(a, &v)| format!("g({}) = {}", b_letter(a), c_letter(v)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let a_set = set_of(&nums(f.dom()));
+    let b_set = set_of(
+        &(0..f.cod())
+            .map(|i| b_letter(i).to_string())
+            .collect::<Vec<_>>(),
+    );
+    let c_set = set_of(
+        &(0..g.cod())
+            .map(|i| c_letter(i).to_string())
+            .collect::<Vec<_>>(),
+    );
+    format!(r"$A = {a_set}$, $B = {b_set}$, $C = {c_set}$, ${ft}$, ${gt}$")
+}
+
+/// Which statements MUST hold for `f: A -> B`, `g: B -> C` under a hypothesis. The key is
+/// computed by brute force over all pairs of maps between sets of at most three elements.
+pub fn gen_must(seed: u64) -> Question {
+    let mut r = Rng::new(seed.wrapping_add(41_000));
+    let h = r.index(MUST_HYPS.len());
+    let Some(&(hyp_text, _)) = MUST_HYPS.get(h) else {
+        return fallback();
+    };
+    let implied = must_hold(h);
+    // Shuffle the option order; `order[k]` is the property shown in slot k.
+    let mut order: Vec<usize> = (0..6).collect();
+    r.shuffle(&mut order);
+    let options: Vec<String> = order
+        .iter()
+        .map(|&i| MUST_PROPS.get(i).copied().unwrap_or("").to_string())
+        .collect();
+    let correct: BTreeSet<usize> = order
+        .iter()
+        .enumerate()
+        .filter(|(_, i)| implied.contains(i))
+        .map(|(k, _)| k)
+        .collect();
+    let prompt = format!(
+        r"Let $f \colon A \to B$ and $g \colon B \to C$ be functions, and suppose that {hyp_text}. Tick every statement below that must be true for every such pair $f$, $g$ (for all sets $A$, $B$, $C$). The hypothesis counts as true, so tick whatever part of it appears in the list. Tick nothing if none must hold."
+    );
+    let mut lines = Vec::new();
+    for &i in &implied {
+        lines.push(format!(
+            "{} must hold: {}.",
+            MUST_PROPS.get(i).copied().unwrap_or(""),
+            must_source(h, i)
+        ));
+    }
+    for i in (0..6).filter(|i| !implied.contains(i)) {
+        lines.push(format!(
+            "{} need not hold: for example {}.",
+            MUST_PROPS.get(i).copied().unwrap_or(""),
+            must_counterexample(h, i)
+        ));
+    }
+    Question {
+        prompt,
+        kind: QuestionKind::SelectMany { options, correct },
+        explanation: lines.join(" "),
+    }
+}
+
+// ----------------------------------------------------------- pr-5.2-inverse
+
+/// `f^{-1}(b)` for each `b` in `B`, in the order of `B`, for a random bijection `f: A -> B`
+/// with `|A| = |B| <= 5`. The answer is a list of inputs, e.g. `2, 1, 3`.
+pub fn gen_inverse(seed: u64) -> Question {
+    let mut r = Rng::new(seed.wrapping_add(61_000));
+    let n = r.range(1, 5) as usize;
+    let mut vals: Vec<usize> = (0..n).collect();
+    r.shuffle(&mut vals);
+    let Some(f) = FnTable::new(n, vals.clone()) else {
+        return fallback();
+    };
+    let Some(inv) = inverse_bijection(&f) else {
+        return fallback();
+    };
+    let answer: Vec<i64> = inv.values().iter().map(|&a| a as i64 + 1).collect();
+    let f_text: Vec<String> = vals
+        .iter()
+        .enumerate()
+        .map(|(i, &v)| format!("f({}) = {}", i + 1, b_letter(v)))
+        .collect();
+    let b_set = set_of(&(0..n).map(|i| b_letter(i).to_string()).collect::<Vec<_>>());
+    let prompt = format!(
+        r"Let $A = {}$, $B = {b_set}$ and let $f \colon A \to B$ be the bijection given by ${}$. Since $f$ is one-to-one, its inverse $f^{{-1}}$ is a function on the range of $f$, and that range is all of $B$ because $f$ is onto (Notes §5.1, Proposition 5.1.0.11 (p. 108)), so $f^{{-1}} \colon B \to A$. Type the list $f^{{-1}}(a), f^{{-1}}(b), \dots$ of values, one for each element of $B$ in the order in which $B$ is written, separated by commas.",
+        set_of(&nums(n)),
+        f_text.join(r",\ "),
+    );
+    let steps: Vec<String> = answer
+        .iter()
+        .enumerate()
+        .map(|(b, &a)| {
+            format!(
+                "$f^{{-1}}({}) = {a}$ because $f({a}) = {}$",
+                b_letter(b),
+                b_letter(b)
+            )
+        })
+        .collect();
+    let why = format!(
+        "The inverse reverses the pairs of $f$ (Notes \u{a7}5.1, Definition 5.1.0.10 (p. 108)): $f^{{-1}}(y) = x$ exactly when $f(x) = y$, which is why $f^{{-1}}(f(x)) = x$ (Notes \u{a7}5.2, Proposition 5.2.0.4 (p. 111)). So {}.",
+        steps.join("; ")
+    );
+    let sample = answer
+        .iter()
+        .map(i64::to_string)
+        .collect::<Vec<_>>()
+        .join(", ");
+    let (sample_c, why_c, answer_c) = (sample.clone(), why.clone(), answer.clone());
+    let mut q = Question::custom(
+        prompt,
+        sample,
+        why,
+        move |text: &str| match parse_int_list(text) {
+            Ok(v) => graded(v == answer_c, &sample_c, &why_c),
+            Err(e) => Grade {
+                correct: false,
+                feedback: e,
+            },
+        },
+    );
+    if let QuestionKind::Custom { format_hint, .. } = &mut q.kind {
+        *format_hint = Some("a list of inputs, e.g. 2, 1, 3");
+    }
+    q
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     type Gen = fn(u64) -> Question;
-    const GENS: [(&str, Gen); 3] = [
+    const GENS: [(&str, Gen); 5] = [
+        ("inverse", gen_inverse),
+        ("must", gen_must),
         ("compose", gen_compose),
         ("preimage", gen_preimage),
         ("affine", gen_affine),
@@ -550,5 +823,216 @@ mod tests {
             }
         }
         assert!(empty > 20 && nonempty > 150, "{empty} {nonempty}");
+    }
+
+    #[test]
+    fn must_key_is_the_brute_force_table() {
+        let set = |v: &[usize]| v.iter().copied().collect::<BTreeSet<usize>>();
+        // indices: 0 f inj, 1 f surj, 2 g inj, 3 g surj, 4 gf inj, 5 gf surj
+        assert_eq!(must_hold(0), set(&[0, 4])); // g o f injective => f injective
+        assert_eq!(must_hold(1), set(&[3, 5])); // g o f surjective => g surjective
+        assert_eq!(must_hold(2), set(&[0, 3, 4, 5]));
+        assert_eq!(must_hold(3), set(&[0, 2, 4])); // both injective => g o f injective
+        assert_eq!(must_hold(4), set(&[1, 3, 5])); // both surjective => g o f surjective
+        for h in 0..5 {
+            for i in 0..6 {
+                if !must_hold(h).contains(&i) {
+                    assert!(
+                        !must_counterexample(h, i).contains("exists"),
+                        "no counterexample for {h}/{i}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn must_questions_grade_and_cover_all_hypotheses() {
+        let mut seen = BTreeSet::new();
+        for seed in 0..400 {
+            let q = gen_must(seed);
+            let QuestionKind::SelectMany { options, correct } = &q.kind else {
+                panic!("not select-many");
+            };
+            assert_eq!(options.len(), 6);
+            assert!(!correct.is_empty());
+            seen.insert(q.prompt.clone());
+            use dm_kit::practice::Answer;
+            assert!(q.grade(&Answer::Choices(correct.clone())).correct);
+            assert!(!q.grade(&Answer::Choices(BTreeSet::new())).correct);
+            let all: BTreeSet<usize> = (0..6).collect();
+            assert!(!q.grade(&Answer::Choices(all)).correct);
+            let mut one_off = correct.clone();
+            if !one_off.remove(&0) {
+                one_off.insert(0);
+            }
+            assert!(!q.grade(&Answer::Choices(one_off)).correct);
+            assert!(q.explanation.contains("Notes \u{a7}5.2") || q.explanation.contains("itself"));
+        }
+        assert_eq!(seen.len(), 5);
+    }
+
+    #[test]
+    fn inverse_list_is_ordered_and_size_one_works() {
+        let mut ones = 0;
+        for seed in 0..300 {
+            let q = gen_inverse(seed);
+            let v = parse_int_list(&sample_of(&q)).unwrap();
+            if v == [1] {
+                ones += 1;
+            }
+            let mut sorted = v.clone();
+            sorted.sort();
+            assert_eq!(sorted, (1..=v.len() as i64).collect::<Vec<_>>());
+            assert!(q.grade_text(&format!("({})", sample_of(&q))).correct);
+            let mut longer = v.clone();
+            longer.push(9);
+            assert!(
+                !q.grade_text(
+                    &longer
+                        .iter()
+                        .map(i64::to_string)
+                        .collect::<Vec<_>>()
+                        .join(",")
+                )
+                .correct
+            );
+            if v.len() > 1 {
+                let mut rev = v.clone();
+                rev.reverse();
+                if rev != v {
+                    assert!(
+                        !q.grade_text(
+                            &rev.iter()
+                                .map(i64::to_string)
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        )
+                        .correct
+                    );
+                }
+            }
+        }
+        assert!(ones > 10, "{ones}");
+    }
+
+    /// Reviewer check: re-solve `pr-5.2-must` and `pr-5.2-inverse` with independent code.
+    #[test]
+    fn independent_resolve_must_and_inverse() {
+        // All maps {0..na} -> {0..nb} as vectors, enumerated directly.
+        fn maps(na: usize, nb: usize) -> Vec<Vec<usize>> {
+            let mut out = vec![Vec::new()];
+            for _ in 0..na {
+                let mut next = Vec::new();
+                for m in &out {
+                    for v in 0..nb {
+                        let mut m2 = m.clone();
+                        m2.push(v);
+                        next.push(m2);
+                    }
+                }
+                out = next;
+            }
+            out
+        }
+        let inj = |m: &[usize]| m.iter().collect::<BTreeSet<_>>().len() == m.len();
+        let surj = |m: &[usize], n: usize| m.iter().collect::<BTreeSet<_>>().len() == n;
+        let mut cases = Vec::new();
+        for na in 0..=3 {
+            for nb in 0..=3 {
+                for nc in 0..=3 {
+                    for f in maps(na, nb) {
+                        for g in maps(nb, nc) {
+                            let gf: Vec<usize> = f.iter().map(|&x| g[x]).collect();
+                            cases.push([
+                                inj(&f),
+                                surj(&f, nb),
+                                inj(&g),
+                                surj(&g, nc),
+                                inj(&gf),
+                                surj(&gf, nc),
+                            ]);
+                        }
+                    }
+                }
+            }
+        }
+        let texts = [
+            r"$f$ is injective",
+            r"$f$ is surjective",
+            r"$g$ is injective",
+            r"$g$ is surjective",
+            r"$g \circ f$ is injective",
+            r"$g \circ f$ is surjective",
+        ];
+        let hyps: [(&str, fn(&[bool; 6]) -> bool); 5] = [
+            (r"$g \circ f$ is injective.", |p| p[4]),
+            (r"$g \circ f$ is surjective.", |p| p[5]),
+            (r"$g \circ f$ is a bijection.", |p| p[4] && p[5]),
+            (r"$f$ and $g$ are both injective.", |p| p[0] && p[2]),
+            (r"$f$ and $g$ are both surjective.", |p| p[1] && p[3]),
+        ];
+        let mut mismatches = 0;
+        for seed in 0..200 {
+            let q = gen_must(seed);
+            let QuestionKind::SelectMany { options, correct } = &q.kind else {
+                panic!("select-many expected");
+            };
+            let (_, test) = hyps
+                .iter()
+                .find(|(t, _)| {
+                    q.prompt
+                        .contains(&format!("suppose that {}", t.trim_end_matches('.')))
+                })
+                .expect("known hypothesis");
+            let mine: BTreeSet<usize> = options
+                .iter()
+                .enumerate()
+                .filter(|(_, o)| {
+                    let i = texts.iter().position(|t| t == o).expect("known option");
+                    cases.iter().filter(|c| test(c)).all(|c| c[i])
+                })
+                .map(|(k, _)| k)
+                .collect();
+            if &mine != correct {
+                mismatches += 1;
+            }
+        }
+        assert_eq!(mismatches, 0);
+
+        let letters = ['a', 'b', 'c', 'd', 'e'];
+        for seed in 0..200 {
+            let q = gen_inverse(seed);
+            // Parse "f(i) = x" pairs from the prompt and invert them by hand.
+            let mut pairs = Vec::new();
+            for part in q.prompt.split("f(").skip(1) {
+                let Some((i, rest)) = part.split_once(") = ") else {
+                    continue;
+                };
+                let (Ok(i), Some(x)) = (i.parse::<i64>(), rest.chars().next()) else {
+                    continue;
+                };
+                pairs.push((i, x));
+            }
+            let n = pairs.len();
+            assert!((1..=5).contains(&n), "{}", q.prompt);
+            let mine: Vec<i64> = letters[..n]
+                .iter()
+                .map(|b| {
+                    pairs
+                        .iter()
+                        .find(|(_, x)| x == b)
+                        .map(|p| p.0)
+                        .unwrap_or(-1)
+                })
+                .collect();
+            let text = mine
+                .iter()
+                .map(i64::to_string)
+                .collect::<Vec<_>>()
+                .join(", ");
+            assert_eq!(text, sample_of(&q), "seed {seed}");
+            assert!(q.grade_text(&text).correct);
+        }
     }
 }
