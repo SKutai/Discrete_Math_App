@@ -172,7 +172,7 @@ fn gen_find_counterexample(seed: u64) -> Question {
     let x = fam.value(first);
     let expl = format!(
         "The least counterexample is ${var} = {first}$: it meets the hypothesis ({hyp}) and ${} = {}$ with ${}$, so the conclusion fails. Any other value that meets the hypothesis and makes the number composite also works, so the answer is not unique.",
-        fam.value_tex().replace(var, &format!("{}", par(first))),
+        fam.value_tex().replace(var, &par(first)),
         x,
         factor_tex(x)
     );
