@@ -46,7 +46,7 @@ pub(super) fn rule_info(r: NegRule) -> (&'static str, &'static str, &'static str
         NegRule::DoubleNegation => ("double-negation", "Double negation", r"\sim\sim X \equiv X"),
         NegRule::NegImplication => (
             "negated-implication",
-            "Negation of an implication",
+            "True negation of an implication",
             r"\sim(X \Rightarrow Y) \equiv X \wedge \sim Y",
         ),
         NegRule::NegIff => (
@@ -131,6 +131,17 @@ fn check_pair(a: &Expr, b: &Expr) -> Check {
     }
 }
 
+/// Rough cap on table-check work (rows times symbols, summed over the steps).
+const MAX_CHECK_WORK: usize = 5_000_000;
+
+fn every_not_on_letter(e: &Expr) -> bool {
+    match e {
+        Expr::Const(_) | Expr::Var(_) => true,
+        Expr::Not(x) => matches!(**x, Expr::Var(_)),
+        Expr::Bin(_, x, y) => every_not_on_letter(x) && every_not_on_letter(y),
+    }
+}
+
 pub(super) fn stepper(text: &str) -> Stepper {
     if text.trim().is_empty() {
         return Stepper::Empty;
@@ -149,18 +160,27 @@ pub(super) fn stepper(text: &str) -> Stepper {
     }
     let start = Expr::not(input.clone());
     let mut prev = start.clone();
-    let lines = negation_steps(&input)
-        .into_iter()
-        .map(|s| {
-            let check = check_pair(&prev, &s.expr);
-            prev = s.expr.clone();
-            Line {
-                expr: s.expr,
-                rule: s.rule,
-                check,
-            }
-        })
-        .collect();
+    let mut work = 0usize;
+    let mut lines: Vec<Line> = Vec::new();
+    for s in negation_steps(&input) {
+        let n = vars(&prev).len().max(vars(&s.expr).len());
+        work = work.saturating_add((1usize << n.min(20)).saturating_mul(s.expr.size()));
+        let check = if work > MAX_CHECK_WORK {
+            Check::Skipped { vars: n }
+        } else {
+            check_pair(&prev, &s.expr)
+        };
+        prev = s.expr.clone();
+        lines.push(Line {
+            expr: s.expr,
+            rule: s.rule,
+            check,
+        });
+    }
+    let end = lines.last().map(|l| &l.expr).unwrap_or(&start);
+    if !every_not_on_letter(end) {
+        return Stepper::TooBig;
+    }
     Stepper::Ok {
         input,
         start,
@@ -286,7 +306,12 @@ pub fn NegationContrapositiveLab() -> impl IntoView {
         let in_text_box = ev
             .target()
             .and_then(|t| t.dyn_into::<leptos::web_sys::HtmlInputElement>().ok())
-            .is_some();
+            .is_some()
+            || ev
+                .target()
+                .and_then(|t| t.dyn_into::<leptos::web_sys::Element>().ok())
+                .and_then(|el| el.get_attribute("data-testid"))
+                .is_some_and(|id| id.starts_with("negation-contrapositive-neg-palette"));
         if in_text_box || ev.ctrl_key() || ev.meta_key() || ev.alt_key() {
             return;
         }
@@ -322,7 +347,7 @@ pub fn NegationContrapositiveLab() -> impl IntoView {
         Stepper::Bad(_) => ().into_any(),
         Stepper::TooBig => view! {
             <p class="lab-error" role="alert" data-testid=format!("{P}-status") data-state="too-big" data-shown="0" data-total="0">
-                {format!("This statement has more than {MAX_NEGATION_SIZE} symbols; the stepper only works on shorter ones.")}
+                {format!("This statement is too long for the stepper (over {MAX_NEGATION_SIZE} symbols, or it needs more steps than the stepper allows); try a shorter one.")}
             </p>
         }
         .into_any(),
@@ -366,6 +391,7 @@ pub fn NegationContrapositiveLab() -> impl IntoView {
                     let (key, name, law) = rule_info(l.rule);
                     let last = i + 1 == s;
                     let check = match &l.check {
+                        Check::Same { rows } if *rows == 1 => "Checked: same truth table as the line above (one row).".to_string(),
                         Check::Same { rows } => format!("Checked: same truth table as the line above, all {rows} rows."),
                         Check::Differ(w) => format!("Check FAILED at {w}."),
                         Check::Skipped { vars } => format!("Not table-checked ({vars} letters is more than {MAX_CHECK_VARS})."),
@@ -585,12 +611,12 @@ pub fn NegationContrapositiveLab() -> impl IntoView {
             <h4 style="margin-top:28px">"An implication and its contrapositive on the integers"</h4>
             <div class="controls" style="align-items:center">
                 <label class="field"><span>"P(n)"</span>
-                    <select data-testid=format!("{P}-p-select") aria-label="Hypothesis P of n"
+                    <select data-testid=format!("{P}-p-select") aria-label="Hypothesis P of n" prop:value=move || p_key.get()
                         on:change=move |ev| p_key.set(event_target_value(&ev))>
                         {options(p_key)}
                     </select></label>
                 <label class="field"><span>"Q(n)"</span>
-                    <select data-testid=format!("{P}-q-select") aria-label="Conclusion Q of n"
+                    <select data-testid=format!("{P}-q-select") aria-label="Conclusion Q of n" prop:value=move || q_key.get()
                         on:change=move |ev| q_key.set(event_target_value(&ev))>
                         {options(q_key)}
                     </select></label>

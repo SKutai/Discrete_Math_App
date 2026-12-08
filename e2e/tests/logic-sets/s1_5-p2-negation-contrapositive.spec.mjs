@@ -12,7 +12,7 @@ test('stepper: P => (Q & ~R) goes through three named laws, each checked', async
   await expect(app.byTestId(id('status'))).toHaveAttribute('data-state', 'ready');
   await expect(app.byTestId(id('status'))).toHaveAttribute('data-total', '3');
   await app.byTestId(id('step')).click();
-  await expect(app.byTestId(id('rule-1'))).toHaveText('Negation of an implication');
+  await expect(app.byTestId(id('rule-1'))).toHaveText('True negation of an implication');
   await expect(app.byTestId(id('line-1'))).toHaveAttribute('data-formula', 'P ∧ ∼(Q ∧ ∼R)');
   await expect(app.byTestId(id('check-1'))).toContainText('same truth table');
   await app.byTestId(id('step')).click();
@@ -119,6 +119,8 @@ test('integers: many counterexamples with negative numbers, still identical', as
 test('integers edge: n^2 < 0 is vacuously true; n^2 even => n even has no counterexample but is not vacuous', async ({ app }) => {
   await app.open(LABS);
   await app.byTestId(id('int-preset-vacuous')).click();
+  await expect(app.byTestId(id('p-select'))).toHaveValue('sq-negative');
+  await expect(app.byTestId(id('q-select'))).toHaveValue('even');
   await expect(app.byTestId(id('verdict'))).toHaveAttribute('data-result', 'vacuous');
   await expect(app.byTestId(id('vacuous'))).toBeVisible();
   await expect(app.byTestId(id('cx-implication'))).toHaveAttribute('data-count', '0');

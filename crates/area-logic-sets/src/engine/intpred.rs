@@ -121,8 +121,9 @@ impl IntPred {
     }
 }
 
+/// Trial division; only meant for small windows, so anything above 10^12 is reported as not prime.
 fn is_prime(n: i128) -> bool {
-    if n < 2 {
+    if !(2..=1_000_000_000_000).contains(&n) {
         return false;
     }
     let mut d = 2i128;
