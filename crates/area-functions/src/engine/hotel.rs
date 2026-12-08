@@ -140,4 +140,28 @@ mod tests {
         assert_eq!(alpha_inv(-1), Some(1));
         assert_eq!(alpha_inv(0), Some(0));
     }
+
+    #[test]
+    fn review_alpha_matches_wide_arithmetic() {
+        // Brute force against i128 arithmetic at and near the limits and around 0.
+        let mut ns: Vec<u64> = (0..100).collect();
+        ns.extend((0..100).map(|d| LIMIT - d));
+        for n in ns {
+            let ceil = (n as i128 + 1) / 2;
+            let want = if n % 2 == 0 { ceil } else { -ceil };
+            assert_eq!(alpha(n).map(i128::from), Some(want), "n={n}");
+            assert_eq!(alpha_inv(want as i64), Some(n), "n={n}");
+        }
+        assert_eq!(alpha(LIMIT + 1), None);
+        assert_eq!(alpha_inv(LIMIT as i64 + 1), None);
+        assert_eq!(alpha_inv(-(LIMIT as i64) - 1), None);
+        // Limits of the room moves.
+        assert_eq!(shift_one(LIMIT), Some(LIMIT + 1));
+        assert_eq!(double(LIMIT), Some(2 * LIMIT));
+        assert_eq!(newcomer_room(LIMIT), Some(2 * LIMIT - 1));
+        assert_eq!(newcomer_room(LIMIT + 1), None);
+        assert_eq!(phi(LIMIT + 1), None);
+        assert_eq!(phi(u64::MAX), None);
+        assert_eq!(alpha_inv(0), Some(0));
+    }
 }
