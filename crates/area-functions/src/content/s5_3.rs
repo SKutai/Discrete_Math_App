@@ -15,6 +15,7 @@ pub const SECTION: &str = "5.3";
 pub const LAB_DIAGONAL: &str = "fn-diagonal";
 pub const LAB_ZIGZAG: &str = "fn-zigzag";
 pub const LAB_HOTEL: &str = "fn-hotel";
+pub const LAB_CANTOR: &str = "fn-cantor";
 pub const PZ_CANTOR: &str = "pz-5.3-cantor";
 pub const PZ_ALPHA: &str = "pz-5.3-alpha";
 pub const PZ_DIAGONAL: &str = "pz-5.3-diagonal";
@@ -43,6 +44,11 @@ pub fn section() -> SectionBundle {
                 id: LAB_ZIGZAG,
                 title: "Zigzag walk",
                 description: r"Walk the array $a_{ij}$ along its diagonals, convert between a cell and its place on the path, and switch to $\mathbb Q$ to see the first fractions listed with repeats skipped.",
+            },
+            LabInfo {
+                id: LAB_CANTOR,
+                title: "Cantor's theorem by hand",
+                description: r"Take $A = \{1, 2, 3\}$ and choose each $f(a) \subseteq A$ with checkboxes. The lab builds $B = \{x \in A : x \notin f(x)\}$ and shows, for every $a$, why $f(a) \neq B$.",
             },
             LabInfo {
                 id: LAB_DIAGONAL,
@@ -248,6 +254,7 @@ fn lesson() -> Vec<Block> {
             r"The notes start this proof by assuming $A$ is infinite, but the argument never uses it, so we state the theorem for every set. For $A = \varnothing$ it says that the empty function into $\mathcal P(\varnothing) = \{\varnothing\}$ misses the element $\varnothing$.",
         )
         .cite(Cite::section(SECTION, 121)),
+        Block::lab(LAB_CANTOR),
         Block::puzzle(PZ_CANTOR),
         // Block 17: no largest infinity
         Block::remark(
@@ -778,6 +785,7 @@ mod tests {
             .collect();
         for id in [
             "fn-hotel",
+            "fn-cantor",
             "fn-diagonal",
             "pz-5.3-cantor",
             "pz-5.3-alpha",
