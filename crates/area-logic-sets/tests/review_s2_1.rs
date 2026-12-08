@@ -244,7 +244,8 @@ fn roster_parser_junk() {
     let deep = format!("{}{}", "{".repeat(5000), "}".repeat(5000));
     assert!(parse_roster(&deep).is_err());
     assert!(parse_roster(&"{a,".repeat(400)).is_err());
-    assert!(parse_roster(&format!("{{{}}}", "a, ".repeat(200))).is_ok());
+    assert!(parse_roster(&format!("{{{}}}", "a, ".repeat(200))).is_err()); // over 300 characters
+    assert!(parse_roster(&format!("{{{}a}}", "a, ".repeat(50))).is_ok());
 }
 
 fn solve_check(seed: u64) {
