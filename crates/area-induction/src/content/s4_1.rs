@@ -16,6 +16,7 @@ use crate::engine::stepper::{claim_info, ClaimId};
 
 pub const SECTION: &str = "4.1";
 pub const LAB_STEPPER: &str = "induction-stepper";
+pub const LAB_LEAST_ELEMENT: &str = "least-element";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -25,11 +26,18 @@ pub fn section() -> SectionBundle {
         title: "The well-ordering principle and weak induction",
         pages: (80, 96),
         lesson: lesson(),
-        labs: vec![LabInfo {
-            id: LAB_STEPPER,
-            title: "Induction stepper",
-            description: r"Pick a claim $P(n)$ and a starting value $a$. The stepper shows the exact values of both sides, whether the base case holds, a row of dominoes (each case is knocked over by the one before it) and, if the claim fails, the least failure $m$: the place where $P(m-1)$ is true but $P(m)$ is not.",
-        }],
+        labs: vec![
+            LabInfo {
+                id: LAB_STEPPER,
+                title: "Induction stepper",
+                description: r"Pick a claim $P(n)$ and a starting value $a$. The stepper shows the exact values of both sides, whether the base case holds, a row of dominoes (each case is knocked over by the one before it) and, if the claim fails, the least failure $m$: the place where $P(m-1)$ is true but $P(m)$ is not.",
+            },
+            LabInfo {
+                id: LAB_LEAST_ELEMENT,
+                title: "Least element finder",
+                description: r"Pick a described subset $S$ of $\mathbb{N}$ and its numbers. The lab finds the least element, shows why $S$ is nonempty and why nothing smaller belongs to it, and handles the empty set. Two contrast sets, the integers below $t$ and the fractions $\frac{1}{n}$, show a chain of ever smaller elements: no least element, because they are not subsets of $\mathbb{N}$.",
+            },
+        ],
         puzzles: vec![pa1(), pa2(), pa3(), pa4()],
         practice: vec![
             PracticeGen {
@@ -92,6 +100,7 @@ fn lesson() -> Vec<Block> {
             r#"What makes it work. All three words matter. Nonempty: $\emptyset$ has no least element. Subset of $\mathbb{N}$: in $\mathbb{Z}$ the set $\{n \in \mathbb{Z} : n < 3\}$ is nonempty but has no least element, since with $n$ it also contains $n - 1$; among the positive rationals, $\{\frac{1}{n} : n \in \mathbb{N},\ n \ge 1\}$ has none either, since $\frac{1}{n+1} < \frac{1}{n}$. A tempting argument, "pick an element; if it is not least, pick a smaller one; this must stop", is not a proof: the words "this must stop" are exactly what needs justifying, and well-ordering is the principle that supplies it."#,
         )
         .cite(Cite::section(SECTION, 81)),
+        Block::lab(LAB_LEAST_ELEMENT),
         Block::result(
             ResultKind::Theorem,
             Some("Principle of weak induction"),
