@@ -15,7 +15,7 @@ fn gcd(a: u64, b: u64) -> u64 {
 }
 
 fn payable(n: u64, c: u64, d: u64) -> bool {
-    (0..=n / d).any(|b| (n - b * d) % c == 0)
+    (0..=n / d).any(|b| (n - b * d).is_multiple_of(c))
 }
 
 // ---- engine ---------------------------------------------------------------
@@ -204,7 +204,7 @@ fn gen(id: &str, seed: u64) -> Question {
 }
 
 fn dollars_balanced(s: &str) -> bool {
-    s.matches('$').count() % 2 == 0
+    s.matches('$').count().is_multiple_of(2)
 }
 
 #[test]
@@ -417,7 +417,7 @@ fn binary_and_prime_generators_recomputed() {
         match q.kind {
             QuestionKind::SetAnswer { answer } => {
                 let want: std::collections::BTreeSet<i64> = (2..=n)
-                    .filter(|p| n % p == 0 && (2..*p).all(|d| p % d != 0))
+                    .filter(|p| n.is_multiple_of(*p) && (2..*p).all(|d| p % d != 0))
                     .map(|p| p as i64)
                     .collect();
                 assert_eq!(answer, want, "{}", q.prompt);
@@ -512,7 +512,7 @@ fn caution_block_facts_are_arithmetically_true() {
                             if rec(t, rest) {
                                 return true;
                             }
-                            if t % last != 0 {
+                            if !t.is_multiple_of(last) {
                                 return false;
                             }
                             t /= last;
