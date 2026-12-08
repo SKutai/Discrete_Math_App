@@ -367,7 +367,6 @@ mod tests {
                 .enumerate()
                 .map(|(n, &d)| if n == 0 { char::from(b'0' + d) } else { '1' })
                 .collect();
-            let first = diag.first().copied().unwrap_or(0);
             assert!(
                 !q.grade_text(&copy).correct,
                 "diag {seed}: copied diagonal digit accepted"
