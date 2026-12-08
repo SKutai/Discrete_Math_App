@@ -7,7 +7,7 @@
 //! Definition 1.6.0.1 (q in the head, x in the body) is not reproduced. All prose is
 //! ours; every table in the lesson and every practice answer is computed by the engine.
 
-use dm_kit::practice::{Question, QuestionKind};
+use dm_kit::practice::{Grade, Question, QuestionKind};
 use dm_kit::puzzle::{Distractor, Puzzle, Step};
 use dm_kit::{Block, Cite, LabInfo, PracticeGen, ResultKind, Rng, SectionBundle};
 
@@ -23,6 +23,8 @@ pub const SECTION: &str = "1.6";
 
 /// Lab id of the √2 near-miss lab.
 pub const LAB_SQRT2: &str = "sqrt2-near-miss";
+/// Lab id of the "defeat the candidate" lab (Props 1.6.0.4 and 1.6.0.2).
+pub const LAB_DEFEAT: &str = "defeat-candidate";
 
 pub fn section() -> SectionBundle {
     SectionBundle {
@@ -36,7 +38,12 @@ pub fn section() -> SectionBundle {
             id: LAB_SQRT2,
             title: "√2 near-miss and descent",
             description: "Type a fraction a/b and see how far its square is from 2: the number $a^2 - 2b^2$ is never 0. Follow the contradiction argument step by step, then test which whole numbers $m$ have a rational square root.",
-        }],
+        },
+ LabInfo {
+ id: LAB_DEFEAT,
+ title: "Defeat the candidate",
+ description: r"Propose a smallest positive fraction and watch it lose to its own half, with the chain of inequalities from Proposition 1.6.0.4. Then pick a non-zero rational $q = \frac{a}{b}$, pretend $\sqrt{2}\,q = \frac{r}{s}$, and see the contradiction from Proposition 1.6.0.2.",
+ }],
         puzzles: vec![
             sqrt2_irrational(),
             irrational_times_rational(),
@@ -57,6 +64,16 @@ pub fn section() -> SectionBundle {
                 id: "lowest-terms",
                 title: "Lowest terms and the near miss",
                 generate: gen_lowest_terms,
+            },
+            PracticeGen {
+                id: "two-composites",
+                title: "A sum of two composites",
+                generate: gen_two_composites,
+            },
+            PracticeGen {
+                id: "irrational-counterexample",
+                title: "A counterexample with surds",
+                generate: gen_counterexample,
             },
         ],
     }
@@ -239,6 +256,7 @@ fn lesson() -> Vec<Block> {
         Block::remark(
             r"The word “real” matters: among the positive integers there is a smallest one, $1$. The argument above uses that halving a positive real number gives a positive real number, which is false for integers.",
         ),
+        Block::lab(LAB_DEFEAT),
         Block::puzzle("no-smallest-positive"),
         Block::heading("Using the method well"),
         Block::pitfall(
@@ -251,6 +269,8 @@ fn lesson() -> Vec<Block> {
         Block::practice("contradiction-assumption"),
         Block::practice("rational-or-irrational"),
         Block::practice("lowest-terms"),
+        Block::practice("two-composites"),
+        Block::practice("irrational-counterexample"),
     ]
 }
 
@@ -719,6 +739,231 @@ fn gen_lowest_terms(seed: u64) -> Question {
 }
 
 // ---------------------------------------------------------------------------
+// P1 practice: G4 sum of two composites, G5 counterexample from surds
+// ---------------------------------------------------------------------------
+
+fn is_prime_small(n: i64) -> bool {
+    if n < 2 {
+        return false;
+    }
+    let mut d = 2;
+    while d * d <= n {
+        if n % d == 0 {
+            return false;
+        }
+        d += 1;
+    }
+    true
+}
+
+/// Integers found in free text: maximal digit runs, with a directly preceding `-`/`−` as sign.
+/// `None` when a number does not fit an `i64`.
+fn integers_in(text: &str) -> Option<Vec<i64>> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i].is_ascii_digit() {
+            let neg = i > 0 && (chars[i - 1] == '-' || chars[i - 1] == '\u{2212}');
+            let mut j = i;
+            let mut v: i64 = 0;
+            while j < chars.len() && chars[j].is_ascii_digit() {
+                v = v
+                    .checked_mul(10)?
+                    .checked_add(i64::from(chars[j].to_digit(10)?))?;
+                j += 1;
+            }
+            out.push(if neg { -v } else { v });
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+    Some(out)
+}
+
+fn why_not_composite(x: i64) -> String {
+    if x < 2 {
+        format!("${x}$ is not composite: a composite number is an integer greater than 1 that is a product of two smaller positive integers.")
+    } else {
+        format!("${x}$ is prime, so it is not composite.")
+    }
+}
+
+fn gen_two_composites(seed: u64) -> Question {
+    let mut rng = Rng::new(seed.wrapping_add(6400));
+    let n = rng.range(12, 60);
+    let (c1, c2) = if n % 2 == 0 { (4, n - 4) } else { (9, n - 9) };
+    let sample = format!("{c1} + {c2}");
+    let how = if n % 2 == 0 {
+        format!(
+            r"Here $n = {n}$ is even, and $n - 4 = {c2}$ is even and at least $8$, so ${c1} = 2 \cdot 2$ and ${c2} = 2 \cdot {}$ are both composite.",
+            c2 / 2
+        )
+    } else {
+        format!(
+            r"Here $n = {n}$ is odd, so subtract $9 = 3 \cdot 3$: the number $n - 9 = {c2}$ is even and at least $4$, hence ${c2} = 2 \cdot {}$ is composite as well.",
+            c2 / 2
+        )
+    };
+    let explanation = format!(
+        r"A composite number is an integer greater than $1$ that is not prime. Every even $n \ge 8$ is $4 + (n-4)$, and every odd $n \ge 13$ is $9 + (n-9)$, with both summands composite; one answer is ${c1} + {c2} = {n}$. {how} Other splits also work, for instance any even composite plus an even composite."
+    );
+    let mut q = Question::custom(
+        format!(r"Write ${n}$ as a sum of two composite numbers."),
+        sample,
+        explanation,
+        move |text: &str| {
+            let wrong = |msg: String| Grade {
+                correct: false,
+                feedback: format!("Not quite: {msg}"),
+            };
+            let Some(nums) = integers_in(text) else {
+                return wrong("one of the numbers is too large to be a part of the sum.".into());
+            };
+            // a leading minus belongs to the first number only if it is directly before it
+            let [x, y] = nums[..] else {
+                return wrong(format!(
+                    "give exactly two numbers, for example {}.",
+                    if n % 2 == 0 { "4 + 8" } else { "9 + 4" }
+                ));
+            };
+            if i128::from(x) + i128::from(y) != i128::from(n) {
+                return wrong(format!(
+                    "${x} + {y} = {}$, not ${n}$.",
+                    i128::from(x) + i128::from(y)
+                ));
+            }
+            for z in [x, y] {
+                if z < 2 || is_prime_small(z) {
+                    return wrong(why_not_composite(z));
+                }
+            }
+            Grade {
+                correct: true,
+                feedback: format!("Correct: ${x} + {y} = {n}$ and both parts are composite."),
+            }
+        },
+    );
+    if let QuestionKind::Custom { format_hint, .. } = &mut q.kind {
+        *format_hint = Some("two numbers, e.g. 4 + 8");
+    }
+    q
+}
+
+fn pair_tex(x: &Surd, y: &Surd) -> String {
+    format!("${}$ and ${}$", paren(x), paren(y))
+}
+
+/// A surd in brackets when it is a sum (so a product reads right).
+fn paren(s: &Surd) -> String {
+    if !s.coef.is_zero() && !s.rational.is_zero() {
+        format!("({})", s.to_tex())
+    } else {
+        s.to_tex()
+    }
+}
+
+fn gen_counterexample(seed: u64) -> Question {
+    let mut rng = Rng::new(seed.wrapping_add(6500));
+    let product = rng.coin();
+    let build = |rng: &mut Rng| -> Option<(Vec<(Surd, Surd)>, usize, Vec<Surd>)> {
+        let m = *rng.pick(&[2u32, 3, 5, 6, 7, 10])?;
+        let s = |r: i64, c: i64| -> Option<Surd> {
+            Surd::new(Frac::new(r, 1).ok()?, Frac::new(c, 1).ok()?, m).ok()
+        };
+        let a = rng.range(-4, 4);
+        let b = rng.range(-4, 4);
+        let (cx, cy) = (rng.nonzero(1, 3), rng.nonzero(1, 3));
+        let good = if !product {
+            (s(a, 1)?, s(b, -1)?)
+        } else if rng.coin() {
+            (s(a, 1)?, s(a, -1)?)
+        } else {
+            (s(0, cx)?, s(0, cy)?)
+        };
+        let op = |x: &Surd, y: &Surd| if product { x.mul(y) } else { x.add(y) };
+        let mut opts = vec![good];
+        let mut tries = 0;
+        while opts.len() < 4 && tries < 300 {
+            tries += 1;
+            let x = s(rng.range(-4, 4), rng.nonzero(-3, 3))?;
+            let y = s(rng.range(-4, 4), rng.nonzero(-3, 3))?;
+            let Ok(r) = op(&x, &y) else { continue };
+            let t = pair_tex(&x, &y);
+            if r.is_irrational() && !opts.iter().any(|(p, q)| pair_tex(p, q) == t) {
+                opts.push((x, y));
+            }
+        }
+        if opts.len() < 4 {
+            return None;
+        }
+        let good_tex = pair_tex(&opts[0].0, &opts[0].1);
+        rng.shuffle(&mut opts);
+        let correct = opts.iter().position(|(p, q)| pair_tex(p, q) == good_tex)?;
+        let results = opts
+            .iter()
+            .map(|(x, y)| op(x, y).ok())
+            .collect::<Option<Vec<_>>>()?;
+        Some((opts, correct, results))
+    };
+    let Some((opts, correct, results)) = build(&mut rng) else {
+        return fallback_question();
+    };
+    // exactly one rational result, all components irrational
+    let rational_count = results.iter().filter(|r| !r.is_irrational()).count();
+    let all_irr = opts
+        .iter()
+        .all(|(x, y)| x.is_irrational() && y.is_irrational());
+    if rational_count != 1 || !all_irr || results[correct].is_irrational() {
+        return fallback_question();
+    }
+    let (word, sym, claim) = if product {
+        (
+            "product",
+            r"\cdot",
+            "The product of two irrational numbers is always irrational.",
+        )
+    } else {
+        (
+            "sum",
+            "+",
+            "The sum of two irrational numbers is always irrational.",
+        )
+    };
+    let lines: Vec<String> = opts
+        .iter()
+        .zip(&results)
+        .map(|((x, y), r)| {
+            let kind = if r.is_irrational() {
+                "irrational, so no counterexample"
+            } else {
+                "rational, a counterexample"
+            };
+            format!(
+                r"${} {sym} {} = {}$ is {kind}",
+                paren(x),
+                paren(y),
+                r.to_tex()
+            )
+        })
+        .collect();
+    Question {
+        prompt: format!(
+            "Someone claims: “{claim}” Which pair of irrational numbers shows the claim is false?"
+        ),
+        kind: QuestionKind::MultipleChoice {
+            options: opts.iter().map(|(x, y)| pair_tex(x, y)).collect(),
+            correct,
+        },
+        explanation: format!(
+            r"One pair whose {word} is rational disproves a claim about all pairs. Computing each {word}: {}. Only the correct choice gives a rational number, even though both of its numbers are irrational (this is why the notes' proofs by contradiction must not assume the {word} of irrationals stays irrational).",
+            lines.join("; ")
+        ),
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
@@ -810,7 +1055,7 @@ mod tests {
 
     #[test]
     fn generators_are_consistent() {
-        for (i, g) in section().practice.into_iter().enumerate() {
+        for (i, g) in section().practice.into_iter().take(3).enumerate() {
             let mut answers = BTreeSet::new();
             for seed in (0..200).chain([u64::MAX, u64::MAX - 1]) {
                 let q = (g.generate)(seed);
@@ -854,6 +1099,68 @@ mod tests {
                 assert_eq!(q.explanation.contains("irrational"), correct == 1, "{seed}");
             }
         }
+    }
+
+    #[test]
+    fn two_composites_grading_and_samples() {
+        let g = |seed: u64| gen_two_composites(seed);
+        let mut seen_even = false;
+        let mut seen_odd = false;
+        for seed in (0..300).chain([u64::MAX]) {
+            let q = g(seed);
+            assert!(q.grade(&q.correct_answer()).correct, "{seed}");
+            let n: i64 = q.prompt.split('$').nth(1).unwrap().parse().unwrap();
+            assert!((12..=60).contains(&n));
+            seen_even |= n % 2 == 0;
+            seen_odd |= n % 2 == 1;
+            let QuestionKind::Custom { grader, .. } = &q.kind else {
+                panic!()
+            };
+            let ask = |t: &str| (grader.0)(t);
+            // brute force over every split of n and some formats
+            for x in -3..=n + 3 {
+                let y = n - x;
+                let ok = x >= 2 && y >= 2 && !is_prime_small(x) && !is_prime_small(y);
+                assert_eq!(ask(&format!("{x} + {y}")).correct, ok, "{n}: {x}+{y}");
+                assert_eq!(ask(&format!("{x}, {y}")).correct, ok && x >= 0 && y >= 0);
+            }
+            assert!(!ask("").correct);
+            assert!(!ask("abc").correct);
+            assert!(!ask("4").correct);
+            assert!(!ask("1 + 1 + 1").correct);
+            assert!(!ask("99999999999999999999999 + 1").correct);
+            assert!(!ask(&format!("{n} + 0")).correct);
+        }
+        assert!(seen_even && seen_odd);
+    }
+
+    #[test]
+    fn counterexample_has_exactly_one_rational_result() {
+        let mut sums = 0;
+        let mut products = 0;
+        for seed in (0..400).chain([u64::MAX]) {
+            let q = gen_counterexample(seed);
+            assert!(!q.prompt.contains("Is $"), "fallback at {seed}");
+            let QuestionKind::MultipleChoice { options, correct } = &q.kind else {
+                panic!()
+            };
+            assert_eq!(options.len(), 4);
+            let distinct: BTreeSet<_> = options.iter().collect();
+            assert_eq!(distinct.len(), 4, "{seed}");
+            assert!(*correct < 4);
+            assert!(q.grade(&q.correct_answer()).correct);
+            assert_eq!(
+                q.explanation.matches("a counterexample").count(),
+                1,
+                "{seed}"
+            );
+            if q.prompt.contains("product") {
+                products += 1
+            } else {
+                sums += 1
+            }
+        }
+        assert!(sums > 50 && products > 50);
     }
 
     #[test]
