@@ -112,6 +112,12 @@ pub fn RelationEditor() -> impl IntoView {
             on_toggle.run((i, j));
         }
     });
+    // A pick belongs to one size: when n changes (stepper, 3-cycle preset) it is forgotten, so a
+    // stale node number can never swallow the next click.
+    Effect::new(move |_| {
+        let _ = n.get();
+        picked.set(None);
+    });
     let node_class = Memo::new(move |_| {
         picked
             .get()
@@ -143,7 +149,7 @@ pub fn RelationEditor() -> impl IntoView {
             view! {
                 <button type="button" data-testid=format!("{P}-repair-{id}")
                     aria-pressed=move || (kind.get() == id).to_string()
-                    class=move || if kind.get() == id { "chip active" } else { "chip" }
+                    style=move || if kind.get() == id { "font-weight:700;background:#2f6f5e;border-color:#2f6f5e;color:#fff" } else { "" }
                     on:click=move |_| kind.set(id)>{text}</button>
                 " "
             }
@@ -213,15 +219,27 @@ pub fn RelationEditor() -> impl IntoView {
             <RelationGrid rel=Signal::from(rel) on_toggle=on_toggle prefix=P />
             <p class="lab-note">"Click a cell, or use the arrow keys to move and Space or Enter to switch it. The 3-cycle preset needs at least 3 elements and raises the size if needed."</p>
             <div class="lab-results">
-                <h4>"Digraph view"</h4>
+                <h4>"Digraph view " <em data-testid="relation-editor-digraph-tag">"(a picture of R; extra, not in the notes)"</em></h4>
                 <p class="lab-note" data-testid="relation-editor-digraph-hint" aria-live="polite">{hint}</p>
-                {move || {
-                    let size = n.get();
-                    view! {
-                        <RelationDigraph n=size edges=edges node_class=node_class on_node=on_node
-                            testid="relation-editor-digraph" label="Digraph of the relation" />
-                    }
-                }}
+                <div style="max-width:380px;user-select:none;-webkit-user-select:none"
+                    on:keydown=move |ev: leptos::ev::KeyboardEvent| {
+                        if ev.key() == "Escape" && picked.get_untracked().is_some() {
+                            ev.prevent_default();
+                            picked.set(None);
+                        }
+                    }>
+                    {move || {
+                        let size = n.get();
+                        view! {
+                            <RelationDigraph n=size edges=edges node_class=node_class on_node=on_node
+                                testid="relation-editor-digraph" label="Digraph of the relation" />
+                        }
+                    }}
+                </div>
+                <button type="button" data-testid="relation-editor-digraph-cancel"
+                    aria-disabled=move || picked.with(|p| p.is_none()).to_string()
+                    style=move || if picked.with(|p| p.is_none()) { "margin:6px 0;opacity:.5" } else { "margin:6px 0" }
+                    on:click=move |_| picked.set(None)>"Cancel the chosen node (or press Escape)"</button>
             </div>
             <label class="field">
                 <span>"The set of pairs R, written (a,b), (c,d), … (it stays in step with the grid)"</span>
@@ -257,16 +275,24 @@ pub fn RelationEditor() -> impl IntoView {
                         }
                     }}
                 </p>
-                {move || {
-                    let size = n.get();
-                    view! {
-                        <RelationDigraph n=size edges=fixed_edges edge_class=fixed_class
-                            testid="relation-editor-repair-digraph" label="Digraph of the repaired relation" />
-                    }
-                }}
+                <div style="max-width:380px;user-select:none;-webkit-user-select:none">
+                    {move || {
+                        let size = n.get();
+                        view! {
+                            <RelationDigraph n=size edges=fixed_edges edge_class=fixed_class
+                                testid="relation-editor-repair-digraph" label="Digraph of the repaired relation" />
+                        }
+                    }}
+                </div>
+                // aria-disabled, not disabled: the button is pressed, becomes inert, and keyboard focus must stay on it.
                 <button type="button" data-testid="relation-editor-repair-apply"
-                    disabled=move || added.with(|a| a.is_empty())
-                    on:click=move |_| apply(fixed.get_untracked())>"Use the repaired relation in the editor"</button>
+                    aria-disabled=move || added.with(|a| a.is_empty()).to_string()
+                    style=move || if added.with(|a| a.is_empty()) { "opacity:.5" } else { "" }
+                    on:click=move |_| {
+                        if added.with_untracked(|a| !a.is_empty()) {
+                            apply(fixed.get_untracked());
+                        }
+                    }>"Use the repaired relation in the editor"</button>
             </div>
             <WhyPanel>
                 <p data-testid="relation-editor-why">

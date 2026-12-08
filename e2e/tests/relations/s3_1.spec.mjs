@@ -208,7 +208,11 @@ test('relation editor: Repair it panel (extra, not in the notes)', async ({ app 
   await app.byTestId(`${P}-repair-apply`).click();
   await expectVerdict(app, 'reflexive', 'yes');
   await expect(app.byTestId(cell(2, 2))).toHaveAttribute('data-on', 'true');
-  await expect(app.byTestId(`${P}-repair-apply`)).toBeDisabled();
+  await expect(app.byTestId(`${P}-repair-apply`)).toHaveAttribute('aria-disabled', 'true');
+  // pressing the inert button changes nothing and keeps focus
+  await app.byTestId(`${P}-repair-apply`).focus();
+  await app.page.keyboard.press('Enter');
+  await expect(app.byTestId(`${P}-repair-apply`)).toBeFocused();
   await expect(app.byTestId(`${P}-repair-summary`)).toContainText('Nothing to add');
   // 1 -> 2 -> 3: symmetric, transitive and equivalence closures
   await app.fill(`${P}-pairs`, '(1,2), (2,3)');
@@ -226,4 +230,33 @@ test('relation editor: Repair it panel (extra, not in the notes)', async ({ app 
   await expectVerdict(app, 'symmetric', 'yes');
   await expectVerdict(app, 'transitive', 'yes');
   await expect(app.byTestId(cell(3, 1))).toHaveAttribute('data-on', 'true');
+});
+
+test('relation editor: a chosen node is forgotten on resize, and Escape or Cancel drops it', async ({ app }) => {
+  await open(app);
+  for (let i = 0; i < 3; i++) await app.byTestId(`${P}-size-inc`).click();
+  await app.byTestId(`${D}-node-5`).click();
+  await expect(app.byTestId(`${D}-hint`)).toContainText('From 6 chosen');
+  for (let i = 0; i < 3; i++) await app.byTestId(`${P}-size-dec`).click();
+  await expect(app.byTestId(`${D}-hint`)).toContainText('Click a node');
+  // the next two clicks make one loop at node 1, not a swallowed click
+  await app.byTestId(`${D}-node-0`).click();
+  await app.byTestId(`${D}-node-0`).click();
+  await expect(app.byTestId(cell(1, 1))).toHaveAttribute('data-on', 'true');
+  // Escape drops a pick (keyboard), the Cancel button too
+  await app.byTestId(`${D}-node-1`).focus();
+  await app.page.keyboard.press('Enter');
+  await expect(app.byTestId(`${D}-hint`)).toContainText('From 2 chosen');
+  await app.page.keyboard.press('Escape');
+  await expect(app.byTestId(`${D}-hint`)).toContainText('Click a node');
+  await app.byTestId(`${D}-node-1`).click();
+  await app.byTestId(`${D}-cancel`).click();
+  await expect(app.byTestId(`${D}-hint`)).toContainText('Click a node');
+  await expect(app.byTestId(`${P}-pairs`)).toHaveValue('(1,1)');
+  // the 3-cycle preset raises the size: also forgets a pick
+  await app.byTestId(`${P}-size-dec`).click();
+  await app.byTestId(`${P}-size-dec`).click();
+  await app.byTestId(`${D}-node-0`).click();
+  await app.byTestId(`${P}-preset-cycle`).click();
+  await expect(app.byTestId(`${D}-hint`)).toContainText('Click a node');
 });
