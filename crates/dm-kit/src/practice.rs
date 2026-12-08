@@ -320,8 +320,12 @@ pub fn parse_int(text: &str) -> Result<i64, String> {
     if t.is_empty() {
         return Err("Type an integer.".to_string());
     }
-    t.parse::<i64>()
-        .map_err(|_| format!("“{}” is not an integer.", text.trim()))
+    t.parse::<i64>().map_err(|_| {
+        format!(
+            "“{}” is not an integer.",
+            crate::richtext::escape(text.trim())
+        )
+    })
 }
 
 /// Parses a comma- or space-separated list of integers, optionally wrapped
@@ -496,6 +500,27 @@ mod tests {
     }
 
     #[test]
+    fn typed_junk_is_not_interpreted_as_tex() {
+        use crate::richtext::{parse, Segment};
+        for junk in ["$\\foo$", "$x$", "$$y$$", "\\$z$"] {
+            let q = Question {
+                prompt: "p".into(),
+                kind: QuestionKind::Numeric { answer: 3 },
+                explanation: "e".into(),
+            };
+            let g = q.grade_text(junk);
+            assert!(!g.correct);
+            assert!(
+                parse(&g.feedback)
+                    .iter()
+                    .all(|s| matches!(s, Segment::Text(_))),
+                "{junk}: {}",
+                g.feedback
+            );
+        }
+    }
+
+    #[test]
     fn custom_grader() {
         let allowed = vec!["red".to_string(), "blue".to_string()];
         let q = Question::custom("p", "red", "because", move |t| {
@@ -513,6 +538,7 @@ mod tests {
         let bad = q.grade_text("green");
         assert!(!bad.correct);
         assert_eq!(bad.feedback, "green is not allowed");
+        // (a custom grader that echoes typed text must use richtext::escape; see ARCHITECTURE)
         assert!(q.grade_text(&q.answer_text()).correct);
         assert!(q.grade(&q.correct_answer()).correct);
         assert!(!q.grade(&Answer::Int(1)).correct);
