@@ -50,7 +50,11 @@ pub fn section() -> SectionBundle {
                 description: r"The addition and multiplication tables of $\mathbb{Z}_n$ for $n \le 12$, with representatives $0, \dots, n-1$. In the multiplication table the nonzero classes whose product is $[0]$ (zero divisors, an extra, not in the notes) are highlighted. Click a cell to see its computation.",
             },
         ],
-        puzzles: vec![classes_partition(), partition_equivalence()],
+        puzzles: vec![
+            classes_partition(),
+            partition_equivalence(),
+            zn_addition_well_defined(),
+        ],
         practice: vec![
             PracticeGen {
                 id: "induced-partition",
@@ -91,11 +95,11 @@ fn lesson() -> Vec<Block> {
         Block::heading("Partitions"),
         Block::definition(
             "Pairwise disjoint; partition",
-            r"Let $\Lambda$ be a collection of sets. Call its members pairwise disjoint when two different members never share an element. $\Lambda$ is a partition of a set $S$ when every member is a subset of $S$, distinct members never share an element, and every element of $S$ lies in some member (so $\bigcup_{A \in \Lambda} A = S$).",
+            r"Let $\Lambda$ be a collection of sets. Call its members pairwise disjoint when two different members never share an element. $\Lambda$ is a partition of a set $S$ when every member is a subset of $S$, distinct members never share an element, and every element of $S$ lies in some member (so $\bigcup_{A \in \Lambda} A = S$). (The notes word disjointness for every distinct pair $A, B \in \Lambda$ as: $A \cap B \ne \varnothing$ if and only if $A = B$.)",
         )
         .cite(Cite::item(SECTION, "Definition 3.3.0.2", 76)),
         Block::paragraph(
-            r"Unpacking: for distinct $A$ and $B$ the statement $A = B$ is false, so the “if and only if” says that $A \cap B \ne \varnothing$ is false too, that is, $A \cap B = \varnothing$. A collection $\Lambda$ of sets is therefore a partition of $S$ exactly when three things hold: (i) every member of $\Lambda$ is a subset of $S$; (ii) any two different members share no element; (iii) every element of $S$ lies in some member. The members of $\Lambda$ are called blocks. The collection may be finite or infinite: the congruence classes of an integer modulus are infinite sets, and there are finitely many of them.",
+            r"Unpacking the “if and only if” in the parenthetical form above: for distinct $A$ and $B$ the statement $A = B$ is false, so the equivalence says that $A \cap B \ne \varnothing$ is false too, that is, $A \cap B = \varnothing$. A collection $\Lambda$ of sets is therefore a partition of $S$ exactly when three things hold: (i) every member of $\Lambda$ is a subset of $S$; (ii) any two different members share no element; (iii) every element of $S$ lies in some member. The members of $\Lambda$ are called blocks. The collection may be finite or infinite: the congruence classes of an integer modulus are infinite sets, and there are finitely many of them.",
         )
         .cite(Cite::item(SECTION, "Definition 3.3.0.2", 76)),
         Block::remark(
@@ -163,6 +167,7 @@ fn lesson() -> Vec<Block> {
             ),
         )
         .cite(Cite::item(SECTION, "Proposition 3.3.0.6", 77)),
+        Block::puzzle("zn-addition-well-defined"),
         Block::paragraph(
             r"Multiplication of classes, $[a] \cdot [b] := [a \cdot b]$, is handled by the same method (fix representatives, write the differences as multiples of $n$, and show the products differ by a multiple of $n$); you can try it as a challenge. For example modulo $7$: $[3] + [5] = [8] = [1]$, and replacing $3$ by $10$ and $5$ by $-2$ gives $[10 + (-2)] = [8] = [1]$ again.",
         )
@@ -297,6 +302,59 @@ fn partition_equivalence() -> Puzzle {
                 id: "blocks-disjoint",
                 text: r"The blocks of a partition are disjoint, so $A \cap B = \varnothing$.",
                 why: r"Only distinct blocks are disjoint, and here $y$ lies in both $A$ and $B$, so $A \cap B \ne \varnothing$. Disjointness then forces $A$ and $B$ to be the same block rather than giving an empty intersection.",
+            },
+        ],
+    }
+}
+
+fn zn_addition_well_defined() -> Puzzle {
+    Puzzle {
+        id: "zn-addition-well-defined",
+        title: "Addition of classes is well-defined",
+        claim: r"Let $n > 0$. If $[a] = [a']$ and $[b] = [b']$ in $\mathbb{Z}_n$, then $[a + b] = [a' + b']$, so the rule $[a] + [b] := [a + b]$ gives the same class whichever representatives are used.",
+        cite: Some(Cite::item(SECTION, "Proposition 3.3.0.6", 77)),
+        steps: vec![
+            Step {
+                id: "assume",
+                text: r"Assume $[a] = [a']$ and $[b] = [b']$ in $\mathbb{Z}_n$. We must show $[a + b] = [a' + b']$: the sum may not depend on the representatives chosen.",
+                after: &[],
+            },
+            Step {
+                id: "congruent",
+                text: r"Two classes are equal exactly when their representatives are congruent (Proposition 3.2.0.7), so $a \equiv a' \mod n$ and $b \equiv b' \mod n$.",
+                after: &["assume"],
+            },
+            Step {
+                id: "multiples",
+                text: r"By the definition of congruence there are integers $k$ and $\ell$ with $a - a' = nk$ and $b - b' = n\ell$.",
+                after: &["congruent"],
+            },
+            Step {
+                id: "add",
+                text: r"Adding the two equations, $(a + b) - (a' + b') = (a - a') + (b - b') = nk + n\ell = n(k + \ell)$.",
+                after: &["multiples"],
+            },
+            Step {
+                id: "integer",
+                text: r"Since $k + \ell$ is an integer, $n$ divides $(a + b) - (a' + b')$, that is, $a + b \equiv a' + b' \mod n$.",
+                after: &["add"],
+            },
+            Step {
+                id: "conclude",
+                text: r"Using Proposition 3.2.0.7 once more, congruent representatives give equal classes: $[a + b] = [a' + b']$.",
+                after: &["integer"],
+            },
+        ],
+        distractors: vec![
+            Distractor {
+                id: "equal-representatives",
+                text: r"Since $[a] = [a']$ and $[b] = [b']$, we have $a = a'$ and $b = b'$, so $a + b = a' + b'$ and the two sums are trivially equal.",
+                why: r"Equal classes do not mean equal representatives. Modulo $5$ we have $[2] = [7]$ although $2 \ne 7$. The whole point of well-definedness is that different representatives may be used, so the proof may only use that they are congruent.",
+            },
+            Distractor {
+                id: "one-example",
+                text: r"Modulo $7$, take $a = 3$, $b = 5$ and $a' = 10$, $b' = -2$: both sums are congruent to $1$, so the addition is well-defined.",
+                why: r"One numerical check shows that the rule works for those representatives only. Well-definedness is a claim about every choice of representatives, so it needs an argument that does not depend on particular numbers.",
             },
         ],
     }
@@ -1027,6 +1085,34 @@ mod tests {
             v.insert(4, d);
             assert!(!q.check(&v).solved, "{d}");
         }
+
+        let w = zn_addition_well_defined();
+        let order = [
+            "assume",
+            "congruent",
+            "multiples",
+            "add",
+            "integer",
+            "conclude",
+        ];
+        assert!(w.check(&order).solved);
+        // The chain is strict: adding before the multiples exist is refused.
+        assert!(
+            !w.check(&[
+                "assume",
+                "congruent",
+                "add",
+                "multiples",
+                "integer",
+                "conclude"
+            ])
+            .solved
+        );
+        for d in ["equal-representatives", "one-example"] {
+            let mut v: Vec<&str> = order.to_vec();
+            v.insert(2, d);
+            assert!(!w.check(&v).solved, "{d}");
+        }
     }
 
     #[test]
@@ -1328,7 +1414,7 @@ mod tests {
         assert!(s.lab(LAB_RELATION_PARTITION).is_some());
         assert!(s.lab(LAB_PARTITION_CHECKER).is_some());
         assert!(s.lab(LAB_ZN_TABLES).is_some());
-        assert_eq!(s.puzzles.len(), 2);
+        assert_eq!(s.puzzles.len(), 3);
         assert_eq!(s.practice.len(), 4);
     }
 
