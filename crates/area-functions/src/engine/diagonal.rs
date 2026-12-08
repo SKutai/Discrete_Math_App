@@ -355,4 +355,108 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn review_input_edges() {
+        // Line endings, trailing newline, spaces around a row.
+        assert_eq!(parse_rows("0.1\r\n0.2\r\n", false).map(|r| r.len()), Ok(2));
+        assert_eq!(
+            parse_rows("  0.1  \n\t0.25 ", false).unwrap(),
+            vec![vec![1], vec![2, 5]]
+        );
+        // A blank line (also whitespace only) is an error naming its line.
+        assert_eq!(
+            parse_rows("0.1\n   \n0.2", false),
+            Err(DiagError::Empty { row: 2 })
+        );
+        assert_eq!(
+            parse_rows("0.1\n\n", false),
+            Err(DiagError::Empty { row: 2 })
+        );
+        assert_eq!(parse_rows(" \n\t", false), Err(DiagError::NoRows));
+        // Exactly 12 rows pass, 13 do not, even when every later line is junk.
+        assert!(parse_rows(&vec!["0.1"; 12].join("\n"), false).is_ok());
+        assert_eq!(
+            parse_rows(&format!("{}\nzzz", vec!["0.1"; 12].join("\n")), false),
+            Err(DiagError::TooManyRows)
+        );
+        // Interior spaces, signs, exponents, a comma, wrong prefixes, non-ASCII digits.
+        for bad in [
+            "0.1 2",
+            "0.-1",
+            "0.1e3",
+            "0,5",
+            ".5",
+            "00.5",
+            "0",
+            "1",
+            "-0.5",
+            "0.٣",
+            "0.１",
+            "0.5\u{0301}",
+        ] {
+            assert!(matches!(parse_decimal_row(bad), Err(_)), "{bad:?} accepted");
+        }
+        for bad in ["2", "1 0", "٣", "１", "0.1", "-1", ""] {
+            assert!(parse_binary_row(bad).is_err(), "{bad:?} accepted");
+        }
+        assert_eq!(parse_binary_row("  101  "), Ok(vec![1, 0, 1]));
+        assert_eq!(
+            parse_binary_row(&"1".repeat(41)),
+            Err(DiagError::TooLong { row: 1 })
+        );
+        assert_eq!(parse_binary_row(&"1".repeat(40)).map(|v| v.len()), Ok(40));
+        // A huge line is refused, not processed.
+        let huge = format!("0.{}", "7".repeat(100_000));
+        assert_eq!(parse_decimal_row(&huge), Err(DiagError::TooLong { row: 1 }));
+        // Direct API: oversize or malformed row lists.
+        assert_eq!(
+            diagonal_decimal(&vec![vec![1]; 13]),
+            Err(DiagError::TooManyRows)
+        );
+        assert_eq!(
+            diagonal_decimal(&[vec![1], vec![]]),
+            Err(DiagError::Empty { row: 2 })
+        );
+        assert_eq!(
+            diagonal_decimal(&[vec![10]]),
+            Err(DiagError::BadChar { row: 1, col: 1 })
+        );
+        assert_eq!(
+            diagonal_decimal(&[vec![1; 41]]),
+            Err(DiagError::TooLong { row: 1 })
+        );
+        assert_eq!(diagonal_binary(&[]), Err(DiagError::NoRows));
+        assert_eq!(
+            diagonal_binary(&[vec![1, 2]]),
+            Err(DiagError::BadChar { row: 1, col: 2 })
+        );
+        // Every message is non-empty and names the line.
+        for e in [
+            DiagError::NoRows,
+            DiagError::TooManyRows,
+            DiagError::Empty { row: 4 },
+            DiagError::TooLong { row: 4 },
+            DiagError::BadChar { row: 4, col: 2 },
+        ] {
+            assert!(!e.message().is_empty() && !e.message_binary().is_empty());
+        }
+    }
+
+    #[test]
+    fn diagonal_y_is_a_different_real_number() {
+        // y has only digits 1..=8, hence one expansion; it must differ from the number x_n
+        // whatever expansion (ending in 0s or 9s) x_n is given: compare with both.
+        let rows = dec(&["0.1000", "0.0999", "0.4999", "0.5000"]);
+        let y = diagonal_decimal(&rows).unwrap();
+        for (n, r) in rows.iter().enumerate() {
+            assert_ne!(y[n], r[n]);
+        }
+        assert!(y.iter().all(|d| (1..=8).contains(d)));
+        // Binary: complement of the diagonal for 1 and 12 rows.
+        assert_eq!(diagonal_binary(&[vec![0]]).unwrap(), vec![1]);
+        let rows: Vec<Vec<u8>> = (0..12).map(|n| vec![(n % 2) as u8; 12]).collect();
+        let y = diagonal_binary(&rows).unwrap();
+        assert!(y.iter().enumerate().all(|(n, &b)| b != (n % 2) as u8));
+    }
 }
