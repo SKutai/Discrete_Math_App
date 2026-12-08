@@ -95,7 +95,7 @@ pub fn RelationEditor() -> impl IntoView {
                     >
                         <strong>{row.name}": "</strong>
                         <span data-testid=format!("verdict-{}-answer", row.id)>{row.answer}</span>
-                        " "
+                        " — "
                         <span style="color:#6b6b60">{row.sentence.clone()}</span>
                     </li>
                 }

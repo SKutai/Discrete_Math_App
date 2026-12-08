@@ -66,17 +66,17 @@ fn lesson() -> Vec<Block> {
         )
         .cite(Cite::section(SECTION, 63)),
         Block::paragraph(
-            r"Nothing else is required: every subset of $A \times B$ counts, including the empty set and $A \times B$ itself. Every function can be seen as a relation of a special kind; functions get their own chapter later (Chapter 5).",
+            r"Nothing else is required: every subset of $A \times B$ counts, including the empty set and $A \times B$ itself. Functions are a particular type of relation too, but they are treated separately, in Chapter 5.",
         )
         .cite(Cite::section(SECTION, 63)),
         Block::example(
             Some("A relation between two different sets"),
-            r"Let $A := \{2, 4, 6\}$ and $B := \{u, v\}$. Then $A \times B = \{(2, u), (2, v), (4, u), (4, v), (6, u), (6, v)\}$ has six elements, so it has $2^6 = 64$ subsets, and each of them is a relation between $A$ and $B$. Two of them are $R_1 := \{(2, v), (4, u), (4, v)\}$ and $R_2 := \{(2, u), (4, u), (6, u)\}$. Since $(4, u) \in R_1$ we say that $4$ is related to $u$ via $R_1$ and write $4 \mathrel{R_1} u$; since $(2, u) \notin R_1$ we write $2 \not\mathrel{R_1} u$. In the same way $4 \mathrel{R_1} v$, $6 \not\mathrel{R_1} v$, $2 \mathrel{R_2} u$, $6 \mathrel{R_2} u$ and $2 \not\mathrel{R_2} v$. This example is of the same kind as Example 3.1.0.1 of the notes.",
+            r"Let $A := \{2, 4, 6\}$ and $B := \{u, v\}$. Then $A \times B = \{(2, u), (2, v), (4, u), (4, v), (6, u), (6, v)\}$ has six elements, so it has $2^6 = 64$ subsets, and each of them is a relation between $A$ and $B$. Two of them are $R_1 := \{(2, v), (4, u), (4, v)\}$ and $R_2 := \{(2, u), (4, u), (6, u)\}$. The pair $(4, u)$ lies in $R_1$, so we write $4 \mathrel{R_1} u$; the pair $(2, u)$ does not, so $2 \not\mathrel{R_1} u$. In the same way $4 \mathrel{R_1} v$, $6 \not\mathrel{R_1} v$, $2 \mathrel{R_2} u$, $6 \mathrel{R_2} u$ and $2 \not\mathrel{R_2} v$. This example is of the same kind as Example 3.1.0.1 of the notes.",
         )
         .cite(Cite::item(SECTION, "Example 3.1.0.1", 63)),
         Block::heading("Writing relations"),
         Block::remark(
-            r"Two points about notation. (a) For a relation $R$ between $A$ and $B$, the statements $(a, b) \in R$ and $aRb$ say exactly the same thing. Writing $aRb$ only changes the notation; a slash through the symbol, as in $a \not\mathrel{R} b$, means $(a, b) \notin R$. (b) A sentence such as “define $R$ by $aRb \iff$ (some condition)” is a definition: it tells you how to decide whether a given pair is related, and there is nothing to prove.",
+            r"Two points about notation. (a) For a relation $R$ between $A$ and $B$, the statements $(a, b) \in R$ and $aRb$ say exactly the same thing. The form $aRb$ is just a shorthand; a slash through the symbol, as in $a \not\mathrel{R} b$, means $(a, b) \notin R$. (b) A sentence such as “define $R$ by $aRb \iff$ (some condition)” is a definition. It fixes the test that decides whether a given pair is related, and no proof is called for.",
         )
         .cite(Cite::item(SECTION, "Remark 3.1.0.2", 64)),
         Block::example(
@@ -113,7 +113,7 @@ fn lesson() -> Vec<Block> {
         .cite(Cite::section(SECTION, 66)),
         Block::example(
             Some("The order ≥ on the real numbers"),
-            r"Consider $(\mathbb{R}, \ge)$. It is reflexive because $x \ge x$ for every $x$. It is not symmetric: $5 \ge -2$, but $-2 \ge 5$ is false. It is antisymmetric: if $x \ge y$ and $y \ge x$ then $x = y$. It is transitive: if $x \ge y$ and $y \ge z$ then $x \ge z$. (For the last two facts we use the known behaviour of $\ge$, proved for the integers in the exercises of Chapter 1.)",
+            r"Consider $(\mathbb{R}, \ge)$. It is reflexive because $x \ge x$ for every $x$. It is not symmetric: $5 \ge -2$, but $-2 \ge 5$ is false. It is antisymmetric: if $x \ge y$ and $y \ge x$ then $x = y$. It is transitive: if $x \ge y$ and $y \ge z$ then $x \ge z$. (Both facts follow directly from the definition of $\ge$ on the real numbers, as in the Chapter 1 exercises.)",
         )
         .cite(Cite::item(SECTION, "Example 3.1.0.6", 66)),
         Block::definition(
@@ -139,7 +139,7 @@ fn lesson() -> Vec<Block> {
         Block::heading("A cycle"),
         Block::example(
             Some("Three elements in a circle"),
-            r"Let $X = \{x, y, z\}$ and let $\sim$ be the relation on $X$ with $x \sim y$, $y \sim z$ and $z \sim x$, and no other related pairs. It is not reflexive, since $x \not\sim x$. It is not symmetric: $x \sim y$ but $y \not\sim x$. It is not transitive: $x \sim y$ and $y \sim z$, but $x \not\sim z$. It is antisymmetric, vacuously: no two elements are related in both directions, and no element is related to itself, so the condition “$a \sim b$ and $b \sim a$ implies $a = b$” never has anything to check. The notes discuss the same three-element cycle in Example 3.1.0.8 (with rock, paper and scissors as the elements) and list antisymmetric among the properties it lacks; by Definition 3.1.0.5 the relation is antisymmetric, so this app reports it that way.",
+            r"Let $X = \{x, y, z\}$ and let $\sim$ be the relation on $X$ with $x \sim y$, $y \sim z$ and $z \sim x$, and no other related pairs. It is not reflexive, since $x \not\sim x$. It is not symmetric: $x \sim y$ but $y \not\sim x$. It is not transitive: $x \sim y$ and $y \sim z$, but $x \not\sim z$. It is antisymmetric, vacuously: no two elements are related in both directions, and no element is related to itself, so the condition “$a \sim b$ and $b \sim a$ implies $a = b$” never has anything to check. The notes discuss the same three-element cycle in Example 3.1.0.8 (with the elements called $R$, $P$, $S$) and list antisymmetric among the properties it lacks; by Definition 3.1.0.5 the relation is antisymmetric, so this app reports it that way.",
         )
         .cite(Cite::item(SECTION, "Example 3.1.0.8", 66)),
         Block::heading("Common mistakes"),
@@ -395,11 +395,16 @@ fn gen_checklist(seed: u64) -> Question {
         .filter(|(_, (_, v))| matches!(v, Verdict::Holds { .. }))
         .map(|(i, _)| i)
         .collect();
-    let explanation = verdicts
+    let details = verdicts
         .iter()
         .map(|(p, v)| verdict_sentence(*p, v))
         .collect::<Vec<_>>()
         .join(" ");
+    let explanation = if correct.is_empty() {
+        format!("$R$ has none of the four properties, so no box should be ticked. {details}")
+    } else {
+        details
+    };
     Question {
         prompt: format!(
             r"Let $A = {}$ and let $R$ be the relation on $A$ given by $R = {}$. Tick every property that $R$ has (it may have none of them, or all four).",
