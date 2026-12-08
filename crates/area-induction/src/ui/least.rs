@@ -543,7 +543,7 @@ pub fn LeastElementFinder() -> impl IntoView {
                     {has_below.then(|| view! {
                         <div>
                             <h4>"The numbers just below the least element"</h4>
-                            <ul data-testid="least-element-below">{reasons}</ul>
+                            <ul data-testid="least-element-below" style="overflow-wrap:anywhere;word-break:break-word;max-width:100%;padding-left:20px;">{reasons}</ul>
                         </div>
                     })}
                     <p data-testid="least-element-checks" data-scanned=if scanned { "true" } else { "false" } role="status">{checks}</p>
