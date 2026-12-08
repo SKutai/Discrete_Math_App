@@ -31,7 +31,7 @@ test('diagonal lab: six-step walk-through', async ({ app }) => {
   await rows.fill('0.999…\n0.1');
   await expect(page.locator('#diag-error')).toHaveCount(0);
   await expect.poll(result).toBe('y = 0.55… is not on your list.');
-  await rows.fill('1\n0.5');
+  await rows.fill('1\n0.15');
   await expect.poll(result).toBe('y = 0.54… is not on your list.');
   // 5
   await page.getByRole('button', { name: 'Binary (variant)' }).click();
