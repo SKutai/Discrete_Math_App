@@ -51,9 +51,10 @@ test('arrow lab: nine-step walk-through', async ({ app }) => {
   await app.fill('fn-pairs', '1->z');
   await expect(app.byTestId('fn-error')).toHaveText('z is not in the codomain B.');
   await expect(app.byTestId('fn-pairs')).toHaveAttribute('aria-invalid', 'true');
-  // the last valid diagram stays visible
+  // the old diagram stays, dimmed and labelled; the old verdicts are hidden
   await expect(app.byTestId('fn-diagram')).toBeVisible();
-  await verdict(app, 'bij-verdict').toBe('Bijective.');
+  await expect(app.byTestId('fn-stale')).toHaveText('Last valid input');
+  await expect(app.byTestId('bij-verdict')).toHaveCount(0);
   await app.expectClean();
   await app.fill('fn-pairs', '1->a, 2->b');
   await expect(app.byTestId('fn-error')).toHaveCount(0);
