@@ -45,7 +45,7 @@ pub fn circle_layout(n: usize, w: f64, h: f64) -> Vec<(f64, f64)> {
         0 => Vec::new(),
         1 => vec![(cx, cy)],
         _ => {
-            let margin = (DIGRAPH_NODE_R + 14.0).min(w.min(h) / 4.0);
+            let margin = (DIGRAPH_NODE_R + 30.0).min(w.min(h) / 4.0);
             let radius = (w.min(h) / 2.0 - margin).max(0.0);
             (0..n)
                 .map(|k| {
@@ -483,6 +483,27 @@ mod tests {
         // a node at the top gets its loop above it (all path coordinates have y < node y + r)
         let s = loop_shape((200.0, 40.0), centre, 18.0, 12.0);
         assert!(s.head.iter().all(|p| p.1 < 40.0 + 1.0));
+    }
+
+    #[test]
+    fn loops_fit_inside_the_box_for_every_node() {
+        let centre = (DIGRAPH_W / 2.0, DIGRAPH_H / 2.0);
+        for n in 2..=12 {
+            for p in circle_layout(n, DIGRAPH_W, DIGRAPH_H) {
+                let s = loop_shape(p, centre, DIGRAPH_NODE_R, LOOP_R);
+                assert!(clean_shape(&s));
+                let u = unit(p.0 - centre.0, p.1 - centre.1);
+                let far = DIGRAPH_NODE_R + 2.0 * LOOP_R + 2.0;
+                let (x, y) = (p.0 + u.0 * far, p.1 + u.1 * far);
+                assert!(
+                    x >= 0.0 && x <= DIGRAPH_W && y >= 0.0 && y <= DIGRAPH_H,
+                    "{n} {p:?}"
+                );
+                for q in s.head {
+                    assert!(q.0 >= 0.0 && q.0 <= DIGRAPH_W && q.1 >= 0.0 && q.1 <= DIGRAPH_H);
+                }
+            }
+        }
     }
 
     #[test]

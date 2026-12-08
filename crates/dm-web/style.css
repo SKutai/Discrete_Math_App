@@ -127,7 +127,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 }
 .dm-ours { display: inline-block; padding: 1px 8px; border: 1px solid var(--muted); border-radius: 999px; font-size: 0.78rem; font-style: italic; }
 
-/* dm-ui-kit widgets (lane K): FormulaInput, TruthGrid */
+/* dm-ui-kit widgets (lane K): FormulaInput, TruthGrid, ArrowDiagram, RelationDigraph */
 .formula-input { margin: 8px 0; }
 .formula-text { font-size: 1.15rem; width: 100%; max-width: 560px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-family: ui-monospace, Menlo, monospace; }
 .formula-palette { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -150,7 +150,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .diagram .diagram-heading { fill: var(--muted); font-weight: 600; }
 .diagram-node circle { fill: var(--panel); stroke: var(--ink); stroke-width: 1.5; }
 .diagram-node[role="button"] { cursor: pointer; }
-.diagram-node[role="button"]:hover circle { fill: var(--accent-soft); }
+.diagram-node:not(.hl):not(.ok):not(.bad)[role="button"]:hover circle { fill: var(--accent-soft); }
 .diagram-node:focus { outline: none; }
 .diagram-node:focus-visible circle { stroke: var(--accent); stroke-width: 4; }
 .diagram-node.hl circle { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }

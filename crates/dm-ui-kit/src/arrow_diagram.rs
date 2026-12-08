@@ -350,6 +350,7 @@ pub fn ArrowDiagram(
                 let (p, q) = (pos(a.from), pos(a.to));
                 let (s, e) = arrow_endpoints(p, q, NODE_R + 2.0);
                 let dir = unit(e.0 - s.0, e.1 - s.1);
+                let degenerate = s == e;
                 let head = arrow_head(e, dir, 10.0, 5.0);
                 let name = |(c, i): (usize, usize)| aria_of[c][i].clone();
                 let aria = format!("from {} to {}", name(a.from), name(a.to));
@@ -363,7 +364,9 @@ pub fn ArrowDiagram(
                         data-to=format!("{},{}", a.to.0, a.to.1)
                     >
                         <line x1=fnum(s.0) y1=fnum(s.1) x2=fnum(e.0) y2=fnum(e.1) />
-                        <polygon class="diagram-head" points=points_attr(&head) />
+                        {(!degenerate).then(|| view! {
+                            <polygon class="diagram-head" points=points_attr(&head) />
+                        })}
                     </g>
                 }
             })
