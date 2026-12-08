@@ -286,7 +286,7 @@ fn cantor() -> Puzzle {
             Step {
                 id: "suppose",
                 text: r"Suppose, for contradiction, that $f(a) = B$ for some $a \in A$.",
-                after: &["in-power"],
+                after: &["define"],
             },
             Step {
                 id: "case-in",
@@ -301,7 +301,7 @@ fn cantor() -> Puzzle {
             Step {
                 id: "conclude",
                 text: r"Both cases are impossible, so no $a$ has $f(a) = B$. Thus $B \in \mathcal P(A)$ is not a value of $f$, and $f$ is not surjective.",
-                after: &["case-in", "case-out"],
+                after: &["case-in", "case-out", "in-power"],
             },
         ],
         distractors: vec![
@@ -662,6 +662,46 @@ fn subset() -> Puzzle {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// All permutations of `items` (small inputs only).
+    fn perms(items: &[&'static str]) -> Vec<Vec<&'static str>> {
+        if items.len() <= 1 {
+            return vec![items.to_vec()];
+        }
+        let mut out = Vec::new();
+        for i in 0..items.len() {
+            let mut rest = items.to_vec();
+            let x = rest.remove(i);
+            for mut p in perms(&rest) {
+                p.insert(0, x);
+                out.push(p);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn cantor_puzzle_accepts_exactly_the_valid_orders() {
+        // setup, define first; "B in P(A)" may come anywhere after define and before the
+        // conclusion; the supposition precedes both cases; the conclusion is last.
+        let c = cantor();
+        let steps = c.intended_order();
+        let pos = |o: &[&str], id: &str| o.iter().position(|x| *x == id).unwrap();
+        let valid = |o: &[&str]| {
+            pos(o, "setup") == 0
+                && pos(o, "define") == 1
+                && pos(o, "suppose") < pos(o, "case-in")
+                && pos(o, "suppose") < pos(o, "case-out")
+                && pos(o, "conclude") == 6
+        };
+        let all = perms(&steps);
+        let mut n = 0;
+        for o in &all {
+            assert_eq!(c.check(o).solved, valid(o), "{o:?}");
+            n += usize::from(valid(o));
+        }
+        assert_eq!(n, 8);
+    }
 
     #[test]
     fn puzzles_accept_alternative_orders() {
