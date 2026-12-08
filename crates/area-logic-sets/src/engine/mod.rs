@@ -61,12 +61,20 @@
 //! - `builder::Pred::{new, atom, from_text("A & ~B", atoms), check, holds}`: logic expression over letters bound to atoms.
 //! - `builder::list(&Window, &Pred) -> Result<Vec<i64>, BuilderError>`; `builder::subset_witness(&Window, &Pred, &Pred) -> Result<Option<i64>, _>`
 //!   (smallest element of A not in B on the window; `None` = A ⊆ B on the window only); `builder::same_on_window`.
+//! # API summary (§2.2 P1 engine)
+//!
+//! - `cartesian::{cells, overlay, swap, reason}`: `A × B` as `BTreeSet<(i64, i64)>`; `Overlay` of `A × (B ∩ C)` and
+//!   `(A × B) ∩ (A × C)` (`place(cell) -> Place`, `differing()`); `Swap` of `A × B` and `B × A` with a `DifferingPair`.
+//! - `indexed::{analyze, window, contains, indices}`: families `M_k = kℕ` (indices 1..=N) and residues mod N (indices 0..N);
+//!   `Analysis::{union_witness, intersection_witness}`; `Kind`, `IndexedError`.
 
 pub mod builder;
+pub mod cartesian;
 pub mod error;
 pub mod eval;
 pub mod expr;
 pub mod family;
+pub mod indexed;
 pub mod lexer;
 pub mod logic;
 pub mod parser;

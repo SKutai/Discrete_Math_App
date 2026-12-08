@@ -6,6 +6,7 @@ mod s1_5_equivalence_family;
 mod s1_5_truth_table;
 mod s1_6_sqrt2;
 mod s2_1_set_builder;
+mod s2_2_cartesian_family;
 mod s2_2_venn_membership;
 mod widgets;
 
@@ -24,6 +25,9 @@ pub fn lab_view(id: &str) -> Option<AnyView> {
         }
         crate::content::s2_2::LAB_VENN => {
             Some(view! { <s2_2_venn_membership::VennMembershipChecker /> }.into_any())
+        }
+        crate::content::s2_2::LAB_CARTESIAN => {
+            Some(view! { <s2_2_cartesian_family::CartesianFamilyExplorer /> }.into_any())
         }
         _ => None,
     }
