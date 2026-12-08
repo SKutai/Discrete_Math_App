@@ -24,10 +24,10 @@ pub enum ClaimId {
     RationalIneq,
     /// `6 | 7ⁿ − 1` (Notes §4.1, Proposition 4.1.0.10).
     SevenPow,
-    /// `5ⁿ + 5 < 5^{n+1}`; false at 0 only.
-    FivePow,
-    /// `1 + 3 + … + (2n−1) = n²`; true from 1.
-    OddSquares,
+    /// `4ⁿ + 7 < 4^{n+1}`; false at 0 only.
+    FourPow,
+    /// `3 + 7 + … + (4n−1) = n(2n+1)`; true from 1.
+    FourIMinusOne,
     /// `2ⁿ > n²`; true from 5, fails at 2, 3, 4.
     TwoPowGtSquare,
 }
@@ -41,8 +41,8 @@ impl ClaimId {
         ClaimId::PowerIneq,
         ClaimId::RationalIneq,
         ClaimId::SevenPow,
-        ClaimId::FivePow,
-        ClaimId::OddSquares,
+        ClaimId::FourPow,
+        ClaimId::FourIMinusOne,
         ClaimId::TwoPowGtSquare,
     ];
 }
@@ -210,21 +210,21 @@ const STEP_SEVEN_POW: &[StepLine] = &[
     plain(r"\text{So } P(k)\Rightarrow P(k+1) \text{ for every } k \ge 0."),
 ];
 
-const STEP_FIVE_POW: &[StepLine] = &[
-    plain(r"\text{Hypothesis: for some } k \ge 1,\ 5^{k}+5<5^{k+1}"),
-    plain(r"\text{Goal } P(k+1):\ 5^{k+1}+5<5^{k+2}"),
-    hyp(r"5^{k+1}+25<5^{k+2}\quad\text{(hypothesis times 5)}"),
-    plain(r"5^{k+1}+5<5^{k+1}+25<5^{k+2}"),
+const STEP_FOUR_POW: &[StepLine] = &[
+    plain(r"\text{Hypothesis: for some } k \ge 1,\ 4^{k}+7<4^{k+1}"),
+    plain(r"\text{Goal } P(k+1):\ 4^{k+1}+7<4^{k+2}"),
+    hyp(r"4^{k+1}+28<4^{k+2}\quad\text{(hypothesis times 4)}"),
+    plain(r"4^{k+1}+7<4^{k+1}+28<4^{k+2}"),
     plain(
-        r"\text{The step is valid for every } k\ge 0 \text{, but } P(0) \text{ is false (6 is not below 5), so a chain cannot start at } 0 \text{; the base case must be } n=1.",
+        r"\text{The step is valid for every } k\ge 0 \text{, but } P(0) \text{ is false (8 is not below 4), so a chain cannot start at } 0 \text{; the base case must be } n=1.",
     ),
 ];
 
-const STEP_ODD_SQUARES: &[StepLine] = &[
-    plain(r"\text{Hypothesis: for some } k \ge 1,\ 1+3+\cdots+(2k-1)=k^2"),
-    plain(r"\text{Goal } P(k+1):\ 1+3+\cdots+(2k-1)+(2k+1)=(k+1)^2"),
-    hyp(r"1+3+\cdots+(2k-1)+(2k+1)=k^2+(2k+1)\quad\text{(first } k \text{ odd numbers replaced)}"),
-    plain(r"k^2+2k+1=(k+1)^2"),
+const STEP_FOUR_I_MINUS_ONE: &[StepLine] = &[
+    plain(r"\text{Hypothesis: for some } k \ge 1,\ 3+7+\cdots+(4k-1)=k(2k+1)"),
+    plain(r"\text{Goal } P(k+1):\ 3+7+\cdots+(4k-1)+(4k+3)=(k+1)(2k+3)"),
+    hyp(r"3+7+\cdots+(4k-1)+(4k+3)=k(2k+1)+(4k+3)\quad\text{(first } k \text{ terms replaced)}"),
+    plain(r"k(2k+1)+(4k+3)=2k^2+5k+3=(k+1)(2k+3)"),
     plain(r"\text{So } P(k)\Rightarrow P(k+1) \text{ for every } k \ge 1."),
 ];
 
@@ -332,35 +332,35 @@ pub fn claim_info(id: ClaimId) -> ClaimInfo {
             max_exact_n: 45,
             step: STEP_SEVEN_POW,
         },
-        ClaimId::FivePow => ClaimInfo {
+        ClaimId::FourPow => ClaimInfo {
             id,
-            name: "5^n + 5 < 5^(n+1)",
+            name: "4^n + 7 < 4^(n+1)",
             notes_ref: None,
             relation: Relation::Lt,
-            statement_tex: r"5^{n} + 5 < 5^{n+1}",
-            lhs_tex: r"5^{n} + 5",
-            rhs_tex: r"5^{n+1}",
+            statement_tex: r"4^{n} + 7 < 4^{n+1}",
+            lhs_tex: r"4^{n} + 7",
+            rhs_tex: r"4^{n+1}",
             stated_start: 1,
             domain_start: 0,
             step_valid_from: 0,
             max_n: MAX_N,
-            max_exact_n: 53,
-            step: STEP_FIVE_POW,
+            max_exact_n: 62,
+            step: STEP_FOUR_POW,
         },
-        ClaimId::OddSquares => ClaimInfo {
+        ClaimId::FourIMinusOne => ClaimInfo {
             id,
-            name: "Sum of odd numbers",
+            name: "Sum of 3, 7, 11, …",
             notes_ref: None,
             relation: Relation::Eq,
-            statement_tex: r"\sum_{i=1}^{n} (2i-1) = n^{2}",
-            lhs_tex: r"\sum_{i=1}^{n} (2i-1)",
-            rhs_tex: r"n^{2}",
+            statement_tex: r"\sum_{i=1}^{n} (4i-1) = n(2n+1)",
+            lhs_tex: r"\sum_{i=1}^{n} (4i-1)",
+            rhs_tex: r"n(2n+1)",
             stated_start: 1,
             domain_start: 1,
             step_valid_from: 1,
             max_n: MAX_N,
             max_exact_n: MAX_N,
-            step: STEP_ODD_SQUARES,
+            step: STEP_FOUR_I_MINUS_ONE,
         },
         ClaimId::TwoPowGtSquare => ClaimInfo {
             id,
@@ -433,13 +433,13 @@ fn sides(id: ClaimId, n: i64) -> Result<(Rat, Rat), EngineError> {
             Ok((Rat::new(num, den)?, Rat::from_int(1)))
         }
         ClaimId::SevenPow => Ok((Rat::from_int(csub(cpow(7, n)?, 1)?), Rat::from_int(6))),
-        ClaimId::FivePow => Ok((
-            Rat::from_int(cadd(cpow(5, n)?, 5)?),
-            Rat::from_int(cpow(5, next)?),
+        ClaimId::FourPow => Ok((
+            Rat::from_int(cadd(cpow(4, n)?, 7)?),
+            Rat::from_int(cpow(4, next)?),
         )),
-        ClaimId::OddSquares => Ok((
-            Rat::from_int(sum_to(n, |i| csub(cmul(2, i)?, 1))?),
-            Rat::from_int(cmul(nn, nn)?),
+        ClaimId::FourIMinusOne => Ok((
+            Rat::from_int(sum_to(n, |i| csub(cmul(4, i)?, 1))?),
+            Rat::from_int(cmul(nn, cadd(cmul(2, nn)?, 1)?)?),
         )),
         ClaimId::TwoPowGtSquare => Ok((Rat::from_int(cpow(2, n)?), Rat::from_int(cmul(nn, nn)?))),
     }
@@ -608,8 +608,8 @@ mod tests {
                 }
             }
             ClaimId::SevenPow => (7i128.pow(n as u32) - 1) % 6 == 0,
-            ClaimId::FivePow => 5i128.pow(n as u32) + 5 < 5i128.pow(n as u32 + 1),
-            ClaimId::OddSquares => (1..=n).map(|i| 2 * i - 1).sum::<i128>() == n * n,
+            ClaimId::FourPow => 4i128.pow(n as u32) + 7 < 4i128.pow(n as u32 + 1),
+            ClaimId::FourIMinusOne => (1..=n).map(|i| 4 * i - 1).sum::<i128>() == n * (2 * n + 1),
             ClaimId::TwoPowGtSquare => 2i128.pow(n as u32) > n * n,
         }
     }
@@ -646,10 +646,13 @@ mod tests {
             let nn = i128::from(n);
             let r = eval_case(ClaimId::SumFirstN, n).unwrap();
             assert_eq!(r.lhs, Rat::from_int(nn * (nn + 1) / 2));
-            let r = eval_case(ClaimId::OddSquares, n).unwrap();
+            let r = eval_case(ClaimId::FourIMinusOne, n).unwrap();
             assert_eq!(
                 (r.lhs, r.rhs),
-                (Rat::from_int(nn * nn), Rat::from_int(nn * nn))
+                (
+                    Rat::from_int(nn * (2 * nn + 1)),
+                    Rat::from_int(nn * (2 * nn + 1))
+                )
             );
             let r = eval_case(ClaimId::Telescoping, n).unwrap();
             assert_eq!(r.lhs, Rat::new(nn, nn + 1).unwrap());
@@ -678,8 +681,8 @@ mod tests {
     }
 
     #[test]
-    fn five_pow_fails_at_zero_only() {
-        assert_eq!(failures(ClaimId::FivePow, 0, 40), vec![0]);
+    fn four_pow_fails_at_zero_only() {
+        assert_eq!(failures(ClaimId::FourPow, 0, 40), vec![0]);
     }
 
     #[test]
@@ -696,7 +699,7 @@ mod tests {
             ClaimId::SumCubes,
             ClaimId::Telescoping,
             ClaimId::SevenPow,
-            ClaimId::OddSquares,
+            ClaimId::FourIMinusOne,
         ] {
             let d = claim_info(id).domain_start;
             assert_eq!(failures(id, d, 40), Vec::<i64>::new(), "{id:?}");
@@ -728,7 +731,7 @@ mod tests {
             ClaimId::SumFirstN,
             ClaimId::SumCubes,
             ClaimId::Telescoping,
-            ClaimId::OddSquares,
+            ClaimId::FourIMinusOne,
         ] {
             assert!(
                 matches!(eval_case(id, 0), Err(EngineError::OutOfRange(_))),
@@ -739,7 +742,7 @@ mod tests {
             ClaimId::PowerIneq,
             ClaimId::RationalIneq,
             ClaimId::SevenPow,
-            ClaimId::FivePow,
+            ClaimId::FourPow,
             ClaimId::TwoPowGtSquare,
         ] {
             assert!(eval_case(id, 0).is_ok(), "{id:?}");
@@ -827,8 +830,8 @@ mod tests {
         );
         assert_eq!(first_failure(ClaimId::RationalIneq, 7, 40).unwrap(), None);
         assert_eq!(first_failure(ClaimId::RationalIneq, 3, 3).unwrap(), Some(3));
-        assert_eq!(first_failure(ClaimId::FivePow, 0, 0).unwrap(), Some(0));
-        assert_eq!(first_failure(ClaimId::FivePow, 1, 50).unwrap(), None);
+        assert_eq!(first_failure(ClaimId::FourPow, 0, 0).unwrap(), Some(0));
+        assert_eq!(first_failure(ClaimId::FourPow, 1, 50).unwrap(), None);
         assert_eq!(first_failure(ClaimId::TwoPowGtSquare, 5, 4).unwrap(), None);
         assert_eq!(first_failure(ClaimId::SumFirstN, 9, 3).unwrap(), None);
         // cap: exactly MAX_SCAN cases ok, one more is not
@@ -871,7 +874,7 @@ mod tests {
     fn dominoes_other_claims_and_edges() {
         use Domino::*;
         assert_eq!(
-            dominoes(ClaimId::FivePow, 0, 2).unwrap(),
+            dominoes(ClaimId::FourPow, 0, 2).unwrap(),
             vec![Fails, NotReached, NotReached]
         );
         assert_eq!(
@@ -891,7 +894,7 @@ mod tests {
         // a not-reached region is not evaluated, so it cannot overflow
         let d = dominoes(ClaimId::SevenPow, 0, 40).unwrap();
         assert!(d[1..].iter().all(|x| *x == Follows));
-        assert_eq!(dominoes(ClaimId::FivePow, 0, 40).unwrap().len(), 41);
+        assert_eq!(dominoes(ClaimId::FourPow, 0, 40).unwrap().len(), 41);
         // ... but a standing chain that overflows is an error
         assert_eq!(
             dominoes(ClaimId::SevenPow, 30, 71),
@@ -944,7 +947,7 @@ mod tests {
             step_evidence(ClaimId::RationalIneq, 7).unwrap(),
             (true, true)
         );
-        assert_eq!(step_evidence(ClaimId::FivePow, 0).unwrap(), (false, true));
+        assert_eq!(step_evidence(ClaimId::FourPow, 0).unwrap(), (false, true));
         assert_eq!(
             step_evidence(ClaimId::TwoPowGtSquare, 1).unwrap(),
             (true, false)
@@ -988,8 +991,8 @@ mod tests {
             step_evidence(ClaimId::TwoPowGtSquare, 1).unwrap(),
             (true, false)
         );
-        // FivePow: the step is valid from 0, but P(0) is false.
-        assert_eq!(claim_info(ClaimId::FivePow).step_valid_from, 0);
+        // FourPow: the step is valid from 0, but P(0) is false.
+        assert_eq!(claim_info(ClaimId::FourPow).step_valid_from, 0);
     }
 
     #[test]
@@ -1028,7 +1031,7 @@ mod tests {
         for id in [
             ClaimId::TwoPowGtSquare,
             ClaimId::RationalIneq,
-            ClaimId::FivePow,
+            ClaimId::FourPow,
         ] {
             let info = claim_info(id);
             let last = info.step[info.step.len() - 1].tex;
